@@ -172,7 +172,10 @@ describe('marine-licence view details controller', () => {
 
         await viewDetailsController.handler(mockRequest, mockH)
 
-        expect(buildMarinePlanPoliciesData).toHaveBeenCalledWith(marineLicence)
+        expect(buildMarinePlanPoliciesData).toHaveBeenCalledWith(
+          marineLicence,
+          true
+        )
         expect(mockH.view).toHaveBeenCalledWith(
           VIEW_DETAILS_VIEW_ROUTE,
           expect.objectContaining({ marinePlanPolicySections: mockPolicies })
@@ -322,7 +325,10 @@ describe('marine-licence view details controller', () => {
 
         await viewDetailsController.handler(mockRequest, mockH)
 
-        expect(buildMarinePlanPoliciesData).toHaveBeenCalledWith(marineLicence)
+        expect(buildMarinePlanPoliciesData).toHaveBeenCalledWith(
+          marineLicence,
+          false
+        )
         expect(mockH.view).toHaveBeenCalledWith(
           VIEW_DETAILS_VIEW_ROUTE,
           expect.objectContaining({ marinePlanPolicySections: mockPolicies })

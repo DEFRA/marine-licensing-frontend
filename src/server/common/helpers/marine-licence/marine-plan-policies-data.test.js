@@ -20,6 +20,7 @@ describe('buildMarinePlanPoliciesData', () => {
           policyCode: 'S-CAB-1',
           title: 'South Cables 1',
           category: 'Economic',
+          supportingDocuments: [],
           policy: 'Cables wording'
         },
         {

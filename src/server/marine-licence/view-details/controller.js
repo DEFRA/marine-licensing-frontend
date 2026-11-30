@@ -11,6 +11,7 @@ import { buildSiteData } from '#src/server/common/helpers/marine-licence/site-da
 import { waterFrameworkReviewData } from '#src/server/common/helpers/marine-licence/water-framework-directive/water-framework-review-data.js'
 import { buildMarinePlanPoliciesData } from '#src/server/common/helpers/marine-licence/marine-plan-policies-data.js'
 import { buildMarinePlanPolicyDocumentsData } from '#src/server/common/helpers/marine-licence/marine-plan-policy-documents-data.js'
+import { buildPublicRegisterRows } from '#src/server/common/helpers/marine-licence/public-register-rows.js'
 import { PROJECT_STATUS } from '#src/server/common/constants/projects.js'
 import { buildApplicationDetailsCardData } from '#src/server/marine-licence/view-details/utils.js'
 import {
@@ -95,7 +96,7 @@ const buildViewModel = async ({
   return {
     pageTitle: formattedMarineLicence.projectName,
     specialLegalPowers: formattedMarineLicence.specialLegalPowers,
-    publicRegister: formattedMarineLicence.publicRegister,
+    publicRegisterRows: buildPublicRegisterRows(marineLicence.publicRegister),
     harbourAuthority: formattedMarineLicence.harbourAuthority,
     otherAuthorities: formattedMarineLicence.otherAuthorities,
     preferredDates: formattedMarineLicence.preferredDates,

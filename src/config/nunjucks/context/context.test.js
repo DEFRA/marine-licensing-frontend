@@ -86,10 +86,10 @@ describe('#context', () => {
     test('Should derive the content group from the route pattern', () => {
       contextResult = context({
         ...mockRequest,
-        path: '/exemption/task-list',
-        route: { path: '/exemption/task-list' }
+        path: '/exemption/no-such-page',
+        route: { path: '/{any*}' }
       })
-      expect(contextResult.contentGroup).toBe('exemption')
+      expect(contextResult.contentGroup).toBe('other')
     })
 
     test('With valid asset path, should provide expected asset path', () => {

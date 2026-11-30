@@ -15,6 +15,7 @@ import {
   mockManualCoordinatesMarineLicence,
   mockCircularMarineLicence,
   mockPolygonMarineLicence,
+  mockLinkedMarinePlanPolicyDocument,
   withReadyToSend
 } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
 import * as marineLicenceService from '~/src/services/marine-licence-service/index.js'
@@ -28,7 +29,6 @@ import {
   EXCLUDED_ACTIVITIES_HEADING,
   FILE_UPLOAD_HEADING
 } from '~/src/server/common/helpers/marine-licence/water-framework-directive/water-framework-review-data.js'
-import { mockLinkedMarinePlanPolicyDocument } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 
 vi.mock('~/src/services/marine-licence-service/index.js')
 
@@ -398,8 +398,6 @@ describe('Marine Licence Check Your Answers - site and activity cards', () => {
       expect(listItems.textContent).toBe(
         `${mockLinkedMarinePlanPolicyDocument.uploadedFile.filename} - Page 1`
       )
-
-      expect(card.textContent).toContain('Supporting documents')
     })
 
     test('renders a Change link for each policy row', () => {

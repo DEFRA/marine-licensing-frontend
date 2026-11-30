@@ -48,6 +48,7 @@ describe('#context', () => {
         assetPath: '/public/assets',
         breadcrumbs: [],
         clarityProjectId: '',
+        contentGroup: 'other',
         cookiePreferencesSet: false,
         googleTagManagerKey: '',
         enableBrowserLogging: true,
@@ -80,6 +81,15 @@ describe('#context', () => {
           confirmation: expect.stringContaining('https://')
         }
       })
+    })
+
+    test('Should derive the content group from the route pattern', () => {
+      contextResult = context({
+        ...mockRequest,
+        path: '/exemption/task-list',
+        route: { path: '/exemption/task-list' }
+      })
+      expect(contextResult.contentGroup).toBe('exemption')
     })
 
     test('With valid asset path, should provide expected asset path', () => {

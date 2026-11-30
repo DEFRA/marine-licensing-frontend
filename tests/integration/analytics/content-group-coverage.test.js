@@ -1,7 +1,7 @@
 import { config } from '~/src/config/config.js'
-import { createServer } from '~/src/server/index.js'
 import { routes } from '~/src/server/common/constants/routes.js'
 import { findContentGroup } from '~/src/server/common/helpers/content-group.js'
+import { setupTestServer } from '~/tests/integration/shared/test-setup-helpers.js'
 
 const featureFlags = [
   'selfService.enabled',
@@ -23,27 +23,25 @@ const routesWithoutPages = new Set([
 ])
 
 describe('Content group coverage', () => {
-  let server
   const previousFlags = {}
 
-  beforeAll(async () => {
+  beforeAll(() => {
     for (const flag of featureFlags) {
       previousFlags[flag] = config.get(flag)
       config.set(flag, true)
     }
-    server = await createServer()
-    await server.initialize()
   })
 
-  afterAll(async () => {
-    await server?.stop()
+  afterAll(() => {
     for (const flag of featureFlags) {
       config.set(flag, previousFlags[flag])
     }
   })
 
+  const getServer = setupTestServer()
+
   test('every page route has a content group', () => {
-    const uncategorised = server
+    const uncategorised = getServer()
       .table()
       .filter(({ method }) => method === 'get')
       .map(({ path }) => path)

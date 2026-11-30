@@ -72,7 +72,8 @@ export const checkYourAnswersController = {
     if (completeMarineLicence) {
       siteData = buildSiteData(completeMarineLicence)
       marinePlanPolicySections = buildMarinePlanPoliciesData(
-        completeMarineLicence
+        completeMarineLicence,
+        true
       )
       marinePlanPolicyDocuments = buildMarinePlanPolicyDocumentsData(
         completeMarineLicence

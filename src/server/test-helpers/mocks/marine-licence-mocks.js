@@ -263,6 +263,14 @@ export const mockSubmittedMarineLicenceApplication = {
   whoMarineLicenceIsFor: 'Exmouth Oysters Ltd'
 }
 
+export const mockSubmittedMarineLicenceWithLinkedDocument = {
+  ...mockSubmittedMarineLicenceApplication,
+  marinePlanPolicySupportingDocuments: {
+    ...mockSubmittedMarineLicenceApplication.marinePlanPolicySupportingDocuments,
+    linkedDocuments: [mockLinkedMarinePlanPolicyDocument]
+  }
+}
+
 export const mockApplicationTaskContactId = 'contact-with-outstanding-task'
 
 export const mockMarineLicenceWithApplicationTask = {

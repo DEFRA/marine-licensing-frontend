@@ -80,8 +80,7 @@ const buildViewModel = async ({
   request,
   marineLicence,
   marineLicenceId,
-  isApplicantView,
-  isPublicView
+  isApplicantView
 }) => {
   const formattedMarineLicence = buildSummaryData(marineLicence)
   const { coordinatesType, summaryData } = buildSiteData(marineLicence)
@@ -118,10 +117,13 @@ const buildViewModel = async ({
     invoicingData: formattedMarineLicence.invoicing,
     invoicingChangeLink:
       marineLicenceRoutes.MARINE_LICENCE_CHECK_INVOICING_DETAILS,
-    marinePlanPolicySections: buildMarinePlanPoliciesData(marineLicence),
-    marinePlanPolicyDocuments: isPublicView
-      ? []
-      : buildMarinePlanPolicyDocumentsData(marineLicence),
+    marinePlanPolicySections: buildMarinePlanPoliciesData(
+      marineLicence,
+      isApplicantView
+    ),
+    marinePlanPolicyDocuments: isApplicantView
+      ? buildMarinePlanPolicyDocumentsData(marineLicence)
+      : [],
     applicationTasks,
     amount: FEE_ESTIMATE_AMOUNT,
     monitoringAmount: FEE_ESTIMATE_MONITORING_AMOUNT,
@@ -152,8 +154,7 @@ export const viewDetailsController = {
         request,
         marineLicence,
         marineLicenceId,
-        isApplicantView,
-        isPublicView
+        isApplicantView
       })
 
       return h.view(VIEW_DETAILS_VIEW_ROUTE, viewModel)

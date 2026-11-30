@@ -5,7 +5,10 @@ import {
   setupTestServer
 } from '~/tests/integration/shared/test-setup-helpers.js'
 import { loadPage } from '~/tests/integration/shared/app-server.js'
-import { mockSubmittedMarineLicenceApplication } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
+import {
+  mockSubmittedMarineLicenceApplication,
+  mockSubmittedMarineLicenceWithLinkedDocument
+} from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
 import {
   expectedExternalActivityCards,
   expectedWaterFrameworkDirectiveCard
@@ -19,8 +22,11 @@ describe('Marine Licence View Details', () => {
   const getServer = setupTestServer()
   let document
 
-  const loadViewDetailsPage = async (server) => {
-    mockMarineLicence(mockSubmittedMarineLicenceApplication)
+  const loadViewDetailsPage = async (
+    server,
+    marineLicence = mockSubmittedMarineLicenceApplication
+  ) => {
+    mockMarineLicence(marineLicence)
     return loadPage({
       requestUrl: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${mockSubmittedMarineLicenceApplication.id}`,
       server
@@ -121,7 +127,10 @@ describe('Marine Licence View Details', () => {
     let document
 
     beforeEach(async () => {
-      document = await loadViewDetailsPage(getServer())
+      document = await loadViewDetailsPage(
+        getServer(),
+        mockSubmittedMarineLicenceWithLinkedDocument
+      )
     })
 
     test('renders the marine plan policies card with the correct title', () => {
@@ -134,7 +143,7 @@ describe('Marine Licence View Details', () => {
       ).toBe('Marine plan policies – Cross-cutting')
     })
 
-    test('renders the policy code, wording and consideration', () => {
+    test('renders the policy code, wording and consideration without supporting documents', () => {
       const card = document.querySelector(
         '#marine-plan-policies-card-cross-cutting'
       )
@@ -142,6 +151,8 @@ describe('Marine Licence View Details', () => {
       expect(card.textContent).toContain('First policy wording.')
       expect(card.textContent).toContain('My first consideration.')
       expect(card.textContent).toContain(`Applicant's consideration`)
+      expect(card.textContent).not.toContain('Supporting documents')
+      expect(card.textContent).not.toContain('ecological-assessment.docx')
     })
 
     test('does not render a Change link for any row', () => {

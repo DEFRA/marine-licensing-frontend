@@ -14,7 +14,7 @@ const getSupportingDocuments = (marineLicence, policyCode) => {
   return getFormattedLinkedPolicies(associatedDocuments, policyCode)
 }
 
-export const buildMarinePlanPoliciesData = (marineLicence) => {
+export const buildMarinePlanPoliciesData = (marineLicence, showDocuments) => {
   const policies = marineLicence?.marinePlanPolicies ?? []
   const responses = marineLicence?.marinePlanPolicyResponses ?? {}
 
@@ -28,10 +28,12 @@ export const buildMarinePlanPoliciesData = (marineLicence) => {
         wording: policy.policy ?? '',
         response: responses[policy.policyCode]?.response ?? '',
         changeHref: getMarinePlanPolicyLink(policy.policyCode),
-        supportingDocuments: getSupportingDocuments(
-          marineLicence,
-          policy.policyCode
-        )
+        ...(showDocuments && {
+          supportingDocuments: getSupportingDocuments(
+            marineLicence,
+            policy.policyCode
+          )
+        })
       }))
     })
   )

@@ -159,7 +159,8 @@ describe('#checkYourAnswersController', () => {
     expect(buildSiteDataMock).toHaveBeenCalledWith(mockCompleteLicence)
     expect(buildSummaryDataMock).toHaveBeenCalledWith(mockCachedData)
     expect(buildMarinePlanPoliciesData).toHaveBeenCalledWith(
-      mockCompleteLicence
+      mockCompleteLicence,
+      true
     )
     expect(buildMarinePlanPolicyDocumentsData).toHaveBeenCalledWith(
       mockCompleteLicence

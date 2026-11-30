@@ -14,7 +14,8 @@ import {
   mockTransferredMarineLicenceApplication,
   mockRejectedMarineLicenceApplication,
   mockMarineLicenceWithApplicationTask,
-  mockApplicationTaskContactId
+  mockApplicationTaskContactId,
+  mockSubmittedMarineLicenceWithLinkedDocument
 } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
 import { getUserSession } from '~/src/server/common/plugins/auth/utils.js'
 
@@ -31,7 +32,7 @@ import {
   expectedFeeEstimateCard,
   expectedApplicantActivityCards
 } from './fixtures.js'
-import { getCardRow } from './utils.js'
+import { expectReadOnlySupportingDocumentCard, getCardRow } from './utils.js'
 import {
   getPublicRegisterCardRows,
   publicRegisterCardScenarios
@@ -490,7 +491,10 @@ describe('Marine Licence View Details', () => {
     let document
 
     beforeEach(async () => {
-      document = await loadViewDetailsPage(getServer())
+      document = await loadViewDetailsPage(
+        getServer(),
+        mockSubmittedMarineLicenceWithLinkedDocument
+      )
     })
 
     test('renders the marine plan policies card with the correct title', () => {
@@ -503,7 +507,7 @@ describe('Marine Licence View Details', () => {
       ).toBe('Marine plan policies – Cross-cutting')
     })
 
-    test('renders the policy code, wording and consideration', () => {
+    test('renders the policy code, wording, consideration and supporting documents', () => {
       const card = document.querySelector(
         '#marine-plan-policies-card-cross-cutting'
       )
@@ -511,6 +515,8 @@ describe('Marine Licence View Details', () => {
       expect(card.textContent).toContain('First policy wording.')
       expect(card.textContent).toContain('My first consideration.')
       expect(card.textContent).toContain('Your consideration')
+      expect(card.textContent).toContain('Supporting documents')
+      expect(card.textContent).toContain('ecological-assessment.docx - Page 1')
     })
 
     test('does not render a Change link for any row', () => {
@@ -547,5 +553,15 @@ describe('Marine Licence View Details', () => {
       expect(card).not.toBeNull()
       expect(queryByRole(card, 'link', { name: /Change/ })).toBeNull()
     })
+  })
+
+  test('renders a read-only supporting document card', async () => {
+    const document = await loadViewDetailsPage(getServer())
+
+    expectReadOnlySupportingDocumentCard(
+      document,
+      mockSubmittedMarineLicenceApplication.marinePlanPolicySupportingDocuments
+        .linkedDocuments[0].uploadedFile.filename
+    )
   })
 })

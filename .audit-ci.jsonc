@@ -1,13 +1,8 @@
 {
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
-  // Temporary allowlist: picomatch GHSA-fc5q-39xc-vjpf — no patched release (<=4.0.7, 2.x included).
-  // Transitive via vitest/vite, knip, eslint, stylelint, copy-webpack-plugin and chokidar.
-  // Expiry enforced in check-pull-request.yml (2026-12-18).
-  // Remove this entry once picomatch ships a fix or the advisory is withdrawn.
-  //
   // Temporary allowlist: cross-spawn GHSA-ghv9-86vm-4v8m — Windows-only, dev-only (audit-ci, eslint).
   // Patched releases (>=7.1.0) are under the 7-day minimum age; override to ^7.1.2 from 2026-12-06.
   // Expiry enforced in check-pull-request.yml (2026-12-08).
   "high": true,
-  "allowlist": ["GHSA-fc5q-39xc-vjpf", "GHSA-ghv9-86vm-4v8m"]
+  "allowlist": ["GHSA-ghv9-86vm-4v8m"]
 }

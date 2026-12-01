@@ -40,17 +40,11 @@ jobs:
           npm run test:ci
       - name: Security audit
         run: |
-          # Temporary picomatch allowlist in .audit-ci.jsonc — revisit/remove by this date
-          EXPIRES_ON=2026-12-18
+          # Temporary cross-spawn allowlist in .audit-ci.jsonc — revisit/remove by this date
+          EXPIRES_ON=2026-12-08
           TODAY=$(date -u +%F)
           if ! [[ "$TODAY" < "$EXPIRES_ON" ]]; then
-            echo "::error::Temporary npm audit allowlist for GHSA-fc5q-39xc-vjpf expired on ${EXPIRES_ON}. Revisit picomatch or extend the date with team agreement."
-            exit 1
-          fi
-          # Temporary cross-spawn allowlist in .audit-ci.jsonc — revisit/remove by this date
-          CROSS_SPAWN_EXPIRES_ON=2026-12-08
-          if ! [[ "$TODAY" < "$CROSS_SPAWN_EXPIRES_ON" ]]; then
-            echo "::error::Temporary npm audit allowlist for GHSA-ghv9-86vm-4v8m expired on ${CROSS_SPAWN_EXPIRES_ON}. Override cross-spawn to ^7.1.2 or extend the date with team agreement."
+            echo "::error::Temporary npm audit allowlist for GHSA-ghv9-86vm-4v8m expired on ${EXPIRES_ON}. Override cross-spawn to ^7.1.2 or extend the date with team agreement."
             exit 1
           fi
           npm run audit

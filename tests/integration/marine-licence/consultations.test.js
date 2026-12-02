@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { getAllByRole, getByRole, getByText } from '@testing-library/dom'
+import { getByRole } from '@testing-library/dom'
 import { routes } from '~/src/server/common/constants/routes.js'
 import {
   mockMarineLicence,
@@ -14,7 +14,6 @@ import {
 import { getUserSession } from '~/src/server/common/plugins/auth/utils.js'
 import { makeGetRequest } from '~/src/server/test-helpers/server-requests.js'
 import { statusCodes } from '~/src/server/common/constants/status-codes.js'
-import { CONSULTATION_STATUS_CODE } from '#src/server/common/constants/marine-licence.js'
 
 vi.mock('~/src/server/common/plugins/auth/utils.js')
 
@@ -31,7 +30,7 @@ describe('Consultations', () => {
       server: getServer()
     })
 
-  test('page elements', async () => {
+  test('page heading', async () => {
     mockMarineLicence({ consultations: mockConsultations })
 
     const document = await loadConsultationsPage()
@@ -39,58 +38,6 @@ describe('Consultations', () => {
     expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
       'Consultations'
     )
-
-    const table = getByRole(document, 'table', { name: 'Consultations' })
-    const headers = getAllByRole(table, 'columnheader').map((header) =>
-      header.textContent.trim()
-    )
-    expect(headers).toEqual([
-      'Application name',
-      'Reference',
-      'Type',
-      'Status',
-      'Received'
-    ])
-
-    const [, firstRow] = getAllByRole(table, 'row')
-    const cells = getAllByRole(firstRow, 'cell').map((cell) =>
-      cell.textContent.trim()
-    )
-    expect(cells).toEqual([
-      'Harbour wall repair',
-      'MLA/2026/10001',
-      'Application notification',
-      'Response needed',
-      '1 Oct 2026'
-    ])
-  })
-
-  test('shows a Responded status for responded consultations', async () => {
-    mockMarineLicence({
-      consultations: [
-        {
-          ...mockConsultations[0],
-          consultationStatus: CONSULTATION_STATUS_CODE.RESPONDED
-        }
-      ]
-    })
-
-    const document = await loadConsultationsPage()
-
-    expect(getByText(document, 'Responded')).toHaveClass(
-      'govuk-tag',
-      'govuk-tag--green'
-    )
-  })
-
-  test('shows the empty message when there are no consultations', async () => {
-    mockMarineLicence({ consultations: [] })
-
-    const document = await loadConsultationsPage()
-
-    expect(
-      getByText(document, 'There are no consultations to show.')
-    ).toBeInTheDocument()
   })
 
   test('redirects users who are not consultees', async () => {

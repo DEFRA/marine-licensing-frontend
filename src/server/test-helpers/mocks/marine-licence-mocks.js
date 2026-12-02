@@ -16,7 +16,8 @@ export const mockMarineLicenceTaskList = {
   publicConsultation: 'COMPLETED',
   waterFrameworkDirective: 'COMPLETED',
   feeEstimate: 'COMPLETED',
-  invoicing: 'COMPLETED'
+  invoicing: 'COMPLETED',
+  marinePlanPolicies: 'COMPLETED'
 }
 
 export const mockEmptyActivityDetails = {
@@ -260,6 +261,14 @@ export const mockSubmittedMarineLicenceApplication = {
   applicationReference: 'MLA/2026/10264',
   submittedAt: '2026-05-26T10:00:00Z',
   whoMarineLicenceIsFor: 'Exmouth Oysters Ltd'
+}
+
+export const mockSubmittedMarineLicenceWithLinkedDocument = {
+  ...mockSubmittedMarineLicenceApplication,
+  marinePlanPolicySupportingDocuments: {
+    ...mockSubmittedMarineLicenceApplication.marinePlanPolicySupportingDocuments,
+    linkedDocuments: [mockLinkedMarinePlanPolicyDocument]
+  }
 }
 
 export const mockApplicationTaskContactId = 'contact-with-outstanding-task'

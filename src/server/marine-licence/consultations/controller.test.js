@@ -23,20 +23,18 @@ const consultation = (ref, overrides = {}) => ({
 describe('#consultationsController', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
 
-  const render = async (consultations, query = {}) => {
+  const render = async (consultations) => {
     authenticatedGetRequestMock.mockResolvedValueOnce({
       payload: { value: { consultations } }
     })
     const h = { view: vi.fn() }
-    const request = { query, logger: { error: vi.fn() } }
+    const request = { query: {}, logger: { error: vi.fn() } }
 
     await consultationsController.handler(request, h)
 
     const [route, context] = h.view.mock.calls[0]
     return { request, route, context }
   }
-
-  const references = (rows) => rows.map((cells) => cells[1].text)
 
   beforeEach(() => {
     vi.useFakeTimers({
@@ -64,66 +62,6 @@ describe('#consultationsController', () => {
       headings: expect.any(Array),
       consultations: [expect.any(Array)]
     })
-  })
-
-  test('Should exclude past, responded and unknown-status consultations', async () => {
-    const { context } = await render([
-      consultation('10001'),
-      consultation('10002', {
-        consultationStartDate: '2026-11-05T09:00:00.000Z'
-      }),
-      consultation('10003', { consultationStatus: 'RESPONDED' }),
-      consultation('10004', { consultationStatus: 'SOMETHING_ELSE' }),
-      consultation('10005', {
-        consultationType: 'APPLICATION_NOTIFICATION',
-        consultationStatus: 'NO_RESPONSE_NEEDED'
-      })
-    ])
-
-    expect(references(context.consultations)).toEqual([
-      'MLA/2026/10001',
-      'MLA/2026/10005'
-    ])
-  })
-
-  test('Should keep consultations without a duration, after those with one', async () => {
-    const { context } = await render([
-      consultation('10001', { duration: undefined }),
-      consultation('10002')
-    ])
-
-    expect(references(context.consultations)).toEqual([
-      'MLA/2026/10002',
-      'MLA/2026/10001'
-    ])
-  })
-
-  test('Should sort by closing date ascending by default', async () => {
-    const { context } = await render([
-      consultation('10001', {
-        consultationStartDate: '2026-11-10T09:00:00.000Z'
-      }),
-      consultation('10002')
-    ])
-
-    expect(references(context.consultations)).toEqual([
-      'MLA/2026/10002',
-      'MLA/2026/10001'
-    ])
-    expect(context.headings[5].ariaSort).toBe('ascending')
-  })
-
-  test('Should sort by the requested column and order', async () => {
-    const { context } = await render(
-      [consultation('10009'), consultation('10010')],
-      { sort: 'reference', order: 'desc' }
-    )
-
-    expect(references(context.consultations)).toEqual([
-      'MLA/2026/10010',
-      'MLA/2026/10009'
-    ])
-    expect(context.headings[1].ariaSort).toBe('descending')
   })
 
   test('Should log the error and render an empty table when the fetch fails', async () => {

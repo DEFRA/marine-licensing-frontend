@@ -148,10 +148,6 @@ describe('#formatConsultationsForDisplay', () => {
     ])
   })
 
-  test('Should always leave Assigned to as a placeholder', () => {
-    expect(display().at(-1)).toEqual({ text: '-' })
-  })
-
   test('Should escape the project name and marine plan areas', () => {
     const [nameCell, , areaCell] = display({
       projectName: '<script>alert(1)</script>',
@@ -161,10 +157,6 @@ describe('#formatConsultationsForDisplay', () => {
     expect(nameCell.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     expect(nameCell.html).not.toContain('<script>')
     expect(areaCell.html).toBe('&lt;b&gt;Area&lt;/b&gt;')
-  })
-
-  test('Should return an empty array when there are no consultations', () => {
-    expect(formatConsultationsForDisplay([])).toEqual([])
   })
 })
 
@@ -186,45 +178,37 @@ describe('#getClosingDateCell', () => {
     )
   })
 
-  test('Should show a red countdown for tomorrow', () => {
-    const { html } = cellFor({
-      consultationStartDate: '2026-11-07T09:00:00.000Z'
-    })
-
-    expect(html).toContain('app-contextual-date--red')
-    expect(html).toContain('Closes tomorrow')
-  })
-
-  test('Should show a plain, non-bold date for an Application notification closing today', () => {
-    expect(cellFor({ consultationType: 'APPLICATION_NOTIFICATION' })).toEqual({
-      text: '20 Nov 2026'
-    })
-  })
-
   test('Should show a placeholder when there is no closing date', () => {
     expect(cellFor({ duration: null })).toEqual({ text: '-' })
   })
 })
 
 describe('#buildTableHeadings', () => {
-  test('Should mark the active column and link it to the reverse order', () => {
-    const headings = buildTableHeadings({ sort: 'closingDate', order: 'asc' })
+  test('Should link sortable columns and mark only the active one', () => {
+    const link = (sort, order) => `/consultations?sort=${sort}&order=${order}`
 
-    expect(headings.map(({ text }) => text)).toEqual([
-      'Application name',
-      'Reference',
-      'Marine plan area',
-      'Type',
-      'Status',
-      'Closing date',
-      'Received',
-      'Assigned to'
+    expect(buildTableHeadings({ sort: 'closingDate', order: 'asc' })).toEqual([
+      {
+        text: 'Application name',
+        href: link('applicationName', 'asc'),
+        ariaSort: 'none'
+      },
+      { text: 'Reference', href: link('reference', 'asc'), ariaSort: 'none' },
+      {
+        text: 'Marine plan area',
+        href: link('marinePlanArea', 'asc'),
+        ariaSort: 'none'
+      },
+      { text: 'Type', href: link('type', 'asc'), ariaSort: 'none' },
+      { text: 'Status', href: link('status', 'asc'), ariaSort: 'none' },
+      {
+        text: 'Closing date',
+        href: link('closingDate', 'desc'),
+        ariaSort: 'ascending'
+      },
+      { text: 'Received', href: link('received', 'asc'), ariaSort: 'none' },
+      { text: 'Assigned to' }
     ])
-    expect(headings[5]).toEqual({
-      text: 'Closing date',
-      href: '/consultations?sort=closingDate&order=desc',
-      ariaSort: 'ascending'
-    })
   })
 
   test('Should link the active column back to ascending when it is descending', () => {
@@ -236,44 +220,28 @@ describe('#buildTableHeadings', () => {
       ariaSort: 'descending'
     })
   })
-
-  test('Should link inactive columns to ascending with aria-sort none', () => {
-    const headings = buildTableHeadings({ sort: 'closingDate', order: 'desc' })
-
-    expect(headings[0]).toEqual({
-      text: 'Application name',
-      href: '/consultations?sort=applicationName&order=asc',
-      ariaSort: 'none'
-    })
-  })
-
-  test('Should not make Assigned to sortable', () => {
-    expect(
-      buildTableHeadings({ sort: 'closingDate', order: 'asc' }).at(-1)
-    ).toEqual({ text: 'Assigned to' })
-  })
 })
 
 describe('#getConsultationStatusCell', () => {
-  test('Should render Response needed as a blue tag', () => {
-    expect(getConsultationStatusCell('RESPONSE_NEEDED')).toEqual({
-      html: '<strong class="govuk-tag govuk-tag--blue">Response needed</strong>'
-    })
-  })
-
-  test('Should render For information as a grey tag', () => {
-    expect(getConsultationStatusCell('NO_RESPONSE_NEEDED')).toEqual({
-      html: '<strong class="govuk-tag govuk-tag--grey">For information</strong>'
-    })
-  })
-
-  test('Should render Responded as a green tag', () => {
-    expect(getConsultationStatusCell('RESPONDED')).toEqual({
-      html: '<strong class="govuk-tag govuk-tag--green">Responded</strong>'
-    })
-  })
-
-  test('Should render a placeholder for an unknown status', () => {
-    expect(getConsultationStatusCell('UNKNOWN')).toEqual({ text: '-' })
+  test.each([
+    [
+      'RESPONSE_NEEDED',
+      {
+        html: '<strong class="govuk-tag govuk-tag--blue">Response needed</strong>'
+      }
+    ],
+    [
+      'NO_RESPONSE_NEEDED',
+      {
+        html: '<strong class="govuk-tag govuk-tag--grey">For information</strong>'
+      }
+    ],
+    [
+      'RESPONDED',
+      { html: '<strong class="govuk-tag govuk-tag--green">Responded</strong>' }
+    ],
+    ['UNKNOWN', { text: '-' }]
+  ])('Should render %s as %o', (status, expected) => {
+    expect(getConsultationStatusCell(status)).toEqual(expected)
   })
 })

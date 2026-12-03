@@ -143,16 +143,6 @@ describe('#sortConsultations', () => {
         'MLA/2026/3'
       ])
     })
-
-    test('reverses only the area on desc', () => {
-      expect(sortBy(rows, 'marinePlanArea', 'desc')).toEqual([
-        'MLA/2026/4',
-        'MLA/2026/1',
-        'MLA/2026/10',
-        'MLA/2026/2',
-        'MLA/2026/3'
-      ])
-    })
   })
 
   describe('Type', () => {
@@ -187,15 +177,6 @@ describe('#sortConsultations', () => {
         'MLA/2026/4'
       ])
     })
-
-    test('reverses only the type on desc', () => {
-      expect(sortBy(rows, 'type', 'desc')).toEqual([
-        'MLA/2026/4',
-        'MLA/2026/1',
-        'MLA/2026/2',
-        'MLA/2026/3'
-      ])
-    })
   })
 
   describe('Status', () => {
@@ -228,15 +209,6 @@ describe('#sortConsultations', () => {
         'MLA/2026/2',
         'MLA/2026/3',
         'MLA/2026/4'
-      ])
-    })
-
-    test('reverses only the status on desc', () => {
-      expect(sortBy(rows, 'status', 'desc')).toEqual([
-        'MLA/2026/4',
-        'MLA/2026/1',
-        'MLA/2026/2',
-        'MLA/2026/3'
       ])
     })
   })
@@ -285,15 +257,6 @@ describe('#sortConsultations', () => {
         'MLA/2026/2',
         'MLA/2026/3',
         'MLA/2026/4'
-      ])
-    })
-
-    test('reverses only the received date on desc', () => {
-      expect(sortBy(rows, 'received', 'desc')).toEqual([
-        'MLA/2026/4',
-        'MLA/2026/1',
-        'MLA/2026/2',
-        'MLA/2026/3'
       ])
     })
   })

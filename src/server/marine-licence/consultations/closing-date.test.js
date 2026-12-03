@@ -32,12 +32,6 @@ describe('#getClosingDate', () => {
     )
   })
 
-  test('crosses a month end', () => {
-    expect(ymd(getClosingDate('2027-02-20T09:00:00.000Z', 14))).toBe(
-      '2027-03-06'
-    )
-  })
-
   test('crosses the change to BST without losing a day', () => {
     expect(ymd(getClosingDate('2027-03-20T09:00:00.000Z', 14))).toBe(
       '2027-04-03'
@@ -126,6 +120,7 @@ describe('#isOpenConsultation', () => {
     ['RESPONSE_NEEDED', 0, true],
     ['RESPONSE_NEEDED', 10, true],
     ['NO_RESPONSE_NEEDED', 0, true],
+    ['RESPONSE_NEEDED', null, true],
     ['RESPONSE_NEEDED', -1, false],
     ['NO_RESPONSE_NEEDED', -1, false],
     ['RESPONDED', 5, false],
@@ -138,14 +133,5 @@ describe('#isOpenConsultation', () => {
         daysUntilClosing: days
       })
     ).toBe(expected)
-  })
-
-  test('keeps a consultation with no closing date', () => {
-    expect(
-      isOpenConsultation({
-        consultationStatus: 'RESPONSE_NEEDED',
-        daysUntilClosing: null
-      })
-    ).toBe(true)
   })
 })

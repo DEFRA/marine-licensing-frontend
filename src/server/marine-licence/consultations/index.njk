@@ -1,3 +1,5 @@
+{%- from "govuk/components/table/macro.njk" import govukTable -%}
+{%- from "moj/components/scrollable-pane/macro.njk" import mojScrollablePane -%}
 {%- from "moj/components/sub-navigation/macro.njk" import mojSubNavigation -%}
 {% extends "layouts/page.njk" %}
 
@@ -18,51 +20,15 @@
       }) }}
 
       {% if consultations.length > 0 %}
-        <div class="moj-scrollable-pane" role="region" tabindex="0" aria-label="Open consultations">
-          <table class="govuk-table app-consultations-table">
-            <caption class="govuk-table__caption govuk-visually-hidden">Open consultations</caption>
-            <thead class="govuk-table__head">
-              <tr class="govuk-table__row">
-                {% for column in headings %}
-                  <th scope="col" class="govuk-table__header"{% if column.ariaSort %} aria-sort="{{ column.ariaSort }}"{% endif %}>
-                    {% if column.href %}
-                      <a href="{{ column.href }}" class="govuk-link govuk-link--no-visited-state app-sort-link">
-                        {{- column.text -}}
-                        <svg width="22" height="22" focusable="false" aria-hidden="true" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          {%- if column.ariaSort == "ascending" -%}
-                            <path d="M6.5625 15.5L11 6.63125L15.4375 15.5H6.5625Z" fill="currentColor"/>
-                          {%- elif column.ariaSort == "descending" -%}
-                            <path d="M15.4375 7L11 15.8687L6.5625 7L15.4375 7Z" fill="currentColor"/>
-                          {%- else -%}
-                            <path d="M8.1875 9.5L10.9609 3.95703L13.7344 9.5H8.1875Z" fill="currentColor"/>
-                            <path d="M13.7344 12.0781L10.9609 17.6211L8.1875 12.0781H13.7344Z" fill="currentColor"/>
-                          {%- endif -%}
-                        </svg>
-                      </a>
-                    {% else %}
-                      {{ column.text }}
-                    {% endif %}
-                  </th>
-                {% endfor %}
-              </tr>
-            </thead>
-            <tbody class="govuk-table__body">
-              {% for row in consultations %}
-                <tr class="govuk-table__row">
-                  {% for cell in row %}
-                    <td class="govuk-table__cell">
-                      {%- if cell.html -%}
-                        {{ cell.html | safe }}
-                      {%- else -%}
-                        {{ cell.text }}
-                      {%- endif -%}
-                    </td>
-                  {% endfor %}
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+        {% call mojScrollablePane({ label: "Open consultations" }) %}
+          {{ govukTable({
+            caption: "Open consultations",
+            captionClasses: "govuk-visually-hidden",
+            classes: "app-consultations-table",
+            head: headings,
+            rows: consultations
+          }) }}
+        {% endcall %}
       {% else %}
         <p class="govuk-body" data-testid="no-open-consultations">There are no open consultations.</p>
       {% endif %}

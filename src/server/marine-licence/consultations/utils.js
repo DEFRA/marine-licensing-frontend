@@ -134,15 +134,29 @@ const ARIA_SORT = {
   [SORT_ORDER.DESC]: 'descending'
 }
 
+const SORT_ARROW_PATHS = {
+  ascending:
+    '<path d="M6.5625 15.5L11 6.63125L15.4375 15.5H6.5625Z" fill="currentColor"/>',
+  descending:
+    '<path d="M15.4375 7L11 15.8687L6.5625 7L15.4375 7Z" fill="currentColor"/>',
+  none: '<path d="M8.1875 9.5L10.9609 3.95703L13.7344 9.5H8.1875Z" fill="currentColor"/><path d="M13.7344 12.0781L10.9609 17.6211L8.1875 12.0781H13.7344Z" fill="currentColor"/>'
+}
+
+const getSortArrow = (ariaSort) =>
+  `<svg width="22" height="22" focusable="false" aria-hidden="true" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">${SORT_ARROW_PATHS[ariaSort]}</svg>`
+
 const buildSortableHeading = ({ text, sortKey }, { sort, order }) => {
   const isActive = sortKey === sort
   const nextOrder =
     isActive && order === SORT_ORDER.ASC ? SORT_ORDER.DESC : SORT_ORDER.ASC
+  const ariaSort = isActive ? ARIA_SORT[order] : 'none'
+  const href = escapeHtml(
+    `${routes.CONSULTATIONS}?sort=${sortKey}&order=${nextOrder}`
+  )
 
   return {
-    text,
-    href: `${routes.CONSULTATIONS}?sort=${sortKey}&order=${nextOrder}`,
-    ariaSort: isActive ? ARIA_SORT[order] : 'none'
+    html: `<a href="${href}" class="govuk-link govuk-link--no-visited-state app-sort-link">${text}${getSortArrow(ariaSort)}</a>`,
+    attributes: { 'aria-sort': ariaSort }
   }
 }
 

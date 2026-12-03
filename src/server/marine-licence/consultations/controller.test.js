@@ -5,20 +5,9 @@ import {
 } from './controller.js'
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { apiRoutes } from '#src/server/common/constants/routes.js'
+import { createMockConsultation } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
-
-const consultation = (ref, overrides = {}) => ({
-  id: `id-${ref}`,
-  projectName: `Project ${ref}`,
-  applicationReference: `MLA/2026/${ref}`,
-  marinePlanAreas: ['South inshore'],
-  consultationType: 'REQUEST_FOR_ADVICE',
-  consultationStatus: 'RESPONSE_NEEDED',
-  consultationStartDate: '2026-11-06T09:00:00.000Z',
-  duration: 14,
-  ...overrides
-})
 
 describe('#consultationsController', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
@@ -48,7 +37,9 @@ describe('#consultationsController', () => {
   })
 
   test('Should fetch consultations and render the template', async () => {
-    const { request, route, context } = await render([consultation('10001')])
+    const { request, route, context } = await render([
+      createMockConsultation('10001')
+    ])
 
     expect(authenticatedGetRequestMock).toHaveBeenCalledWith(
       request,

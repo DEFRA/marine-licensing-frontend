@@ -12,27 +12,18 @@ import {
   marineLicenceConsultationDetailsRoutes
 } from '#src/server/common/constants/routes.js'
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
-import { mockConsultations } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import {
+  createMockConsultation,
+  mockConsultations
+} from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
-const consultation = (overrides = {}) => ({
-  id: 'test-consultation-id',
-  projectName: 'Test Project',
-  applicationReference: 'MLA/2026/10001',
-  marinePlanAreas: ['South inshore'],
-  consultationType: 'REQUEST_FOR_ADVICE',
-  consultationStatus: 'RESPONSE_NEEDED',
-  consultationStartDate: '2026-11-06T09:00:00.000Z',
-  duration: 14,
-  ...overrides
-})
-
 const display = (overrides) =>
   formatConsultationsForDisplay([
-    toConsultationViewModel(consultation(overrides), NOW)
+    toConsultationViewModel(createMockConsultation('10001', overrides), NOW)
   ])[0]
 
 describe('#fetchConsultations', () => {
@@ -61,7 +52,7 @@ describe('#fetchConsultations', () => {
 
 describe('#toConsultationViewModel', () => {
   test('Should work out the received date, closing date and days left', () => {
-    const result = toConsultationViewModel(consultation(), NOW)
+    const result = toConsultationViewModel(createMockConsultation(), NOW)
 
     expect(result.receivedDate.format('YYYY-MM-DD')).toBe('2026-11-06')
     expect(result.closingDate.format('YYYY-MM-DD')).toBe('2026-11-20')
@@ -71,7 +62,7 @@ describe('#toConsultationViewModel', () => {
   test('Should sort marine plan areas alphabetically without changing the input', () => {
     const areas = ['South West inshore', 'South East inshore', 'south inshore']
     const result = toConsultationViewModel(
-      consultation({ marinePlanAreas: areas }),
+      createMockConsultation('10001', { marinePlanAreas: areas }),
       NOW
     )
 
@@ -85,7 +76,7 @@ describe('#toConsultationViewModel', () => {
 
   test('Should leave the closing date empty when there is no duration', () => {
     const result = toConsultationViewModel(
-      consultation({ duration: undefined }),
+      createMockConsultation('10001', { duration: undefined }),
       NOW
     )
 
@@ -95,8 +86,10 @@ describe('#toConsultationViewModel', () => {
 
   test('Should default marine plan areas to an empty list', () => {
     expect(
-      toConsultationViewModel(consultation({ marinePlanAreas: undefined }), NOW)
-        .marinePlanAreas
+      toConsultationViewModel(
+        createMockConsultation('10001', { marinePlanAreas: undefined }),
+        NOW
+      ).marinePlanAreas
     ).toEqual([])
   })
 })
@@ -106,14 +99,14 @@ describe('#formatConsultationsForDisplay', () => {
     const expectedLink =
       marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_DETAILS.replace(
         '{marineLicenceId}',
-        'test-consultation-id'
+        'id-10001'
       )
 
     expect(
       display({ marinePlanAreas: ['South West inshore', 'South inshore'] })
     ).toEqual([
       {
-        html: `<a href="${expectedLink}" class="govuk-link govuk-link--no-visited-state">Test Project</a>`
+        html: `<a href="${expectedLink}" class="govuk-link govuk-link--no-visited-state">Project 10001</a>`
       },
       { text: 'MLA/2026/10001' },
       { html: 'South inshore<br>South West inshore' },
@@ -162,7 +155,9 @@ describe('#formatConsultationsForDisplay', () => {
 
 describe('#getClosingDateCell', () => {
   const cellFor = (overrides) =>
-    getClosingDateCell(toConsultationViewModel(consultation(overrides), NOW))
+    getClosingDateCell(
+      toConsultationViewModel(createMockConsultation('10001', overrides), NOW)
+    )
 
   test('Should show a plain date for a Request for advice more than 7 days away', () => {
     expect(
@@ -184,41 +179,63 @@ describe('#getClosingDateCell', () => {
 })
 
 describe('#buildTableHeadings', () => {
+  const sortLink = (heading) => {
+    const href = /href="([^"]+)"/.exec(heading.html)?.[1]
+    return href?.replaceAll('&amp;', '&')
+  }
+
   test('Should link sortable columns and mark only the active one', () => {
+    const headings = buildTableHeadings({ sort: 'closingDate', order: 'asc' })
     const link = (sort, order) => `/consultations?sort=${sort}&order=${order}`
 
-    expect(buildTableHeadings({ sort: 'closingDate', order: 'asc' })).toEqual([
-      {
-        text: 'Application name',
-        href: link('applicationName', 'asc'),
-        ariaSort: 'none'
-      },
-      { text: 'Reference', href: link('reference', 'asc'), ariaSort: 'none' },
-      {
-        text: 'Marine plan area',
-        href: link('marinePlanArea', 'asc'),
-        ariaSort: 'none'
-      },
-      { text: 'Type', href: link('type', 'asc'), ariaSort: 'none' },
-      { text: 'Status', href: link('status', 'asc'), ariaSort: 'none' },
-      {
-        text: 'Closing date',
-        href: link('closingDate', 'desc'),
-        ariaSort: 'ascending'
-      },
-      { text: 'Received', href: link('received', 'asc'), ariaSort: 'none' },
-      { text: 'Assigned to' }
+    expect(headings.map(sortLink)).toEqual([
+      link('applicationName', 'asc'),
+      link('reference', 'asc'),
+      link('marinePlanArea', 'asc'),
+      link('type', 'asc'),
+      link('status', 'asc'),
+      link('closingDate', 'desc'),
+      link('received', 'asc'),
+      undefined
     ])
+    expect(
+      headings.map((heading) => heading.attributes?.['aria-sort'])
+    ).toEqual([
+      'none',
+      'none',
+      'none',
+      'none',
+      'none',
+      'ascending',
+      'none',
+      undefined
+    ])
+  })
+
+  test('Should show the column name and a hidden sort arrow in the link', () => {
+    const [applicationName] = buildTableHeadings({
+      sort: 'closingDate',
+      order: 'asc'
+    })
+
+    expect(applicationName.html).toMatch(
+      /^<a href="[^"]+" class="govuk-link govuk-link--no-visited-state app-sort-link">Application name<svg [^>]*aria-hidden="true"[^>]*>.*<\/svg><\/a>$/
+    )
   })
 
   test('Should link the active column back to ascending when it is descending', () => {
     const headings = buildTableHeadings({ sort: 'reference', order: 'desc' })
 
-    expect(headings[1]).toEqual({
-      text: 'Reference',
-      href: '/consultations?sort=reference&order=asc',
-      ariaSort: 'descending'
-    })
+    expect(sortLink(headings[1])).toBe(
+      '/consultations?sort=reference&order=asc'
+    )
+    expect(headings[1].attributes).toEqual({ 'aria-sort': 'descending' })
+  })
+
+  test('Should not make Assigned to sortable', () => {
+    const headings = buildTableHeadings({ sort: 'closingDate', order: 'asc' })
+
+    expect(headings.at(-1)).toEqual({ text: 'Assigned to' })
   })
 })
 

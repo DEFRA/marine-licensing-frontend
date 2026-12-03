@@ -6,7 +6,10 @@ import {
   setupTestServer
 } from '~/tests/integration/shared/test-setup-helpers.js'
 import { loadPage } from '~/tests/integration/shared/app-server.js'
-import { mockConsultations } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import {
+  createMockConsultation,
+  mockConsultations
+} from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 import {
   consulteeSession,
   employeeSession
@@ -19,34 +22,28 @@ vi.mock('~/src/server/common/plugins/auth/utils.js')
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
-const consultation = (ref, overrides = {}) => ({
-  id: `id-${ref}`,
-  projectName: `Project ${ref}`,
-  applicationReference: `MLA/2026/${ref}`,
-  marinePlanAreas: ['South inshore'],
-  consultationType: 'REQUEST_FOR_ADVICE',
-  consultationStatus: 'RESPONSE_NEEDED',
-  consultationStartDate: '2026-11-06T09:00:00.000Z',
-  duration: 14,
-  ...overrides
-})
-
 const consultations = [
-  consultation('10024'),
-  consultation('10029', {
+  createMockConsultation('10024'),
+  createMockConsultation('10029', {
     marinePlanAreas: ['South West inshore', 'South inshore'],
     consultationStartDate: '2026-11-07T09:00:00.000Z'
   }),
-  consultation('10027', {
+  createMockConsultation('10027', {
     consultationType: 'APPLICATION_NOTIFICATION',
     consultationStatus: 'NO_RESPONSE_NEEDED',
     consultationStartDate: '2026-11-08T09:00:00.000Z'
   }),
-  consultation('10031', { consultationStartDate: '2026-11-09T09:00:00.000Z' }),
-  consultation('10041', { consultationStartDate: '2026-11-16T09:00:00.000Z' }),
-  consultation('10050', { duration: undefined }),
-  consultation('10001', { consultationStartDate: '2026-11-05T09:00:00.000Z' }),
-  consultation('10002', { consultationStatus: 'RESPONDED' })
+  createMockConsultation('10031', {
+    consultationStartDate: '2026-11-09T09:00:00.000Z'
+  }),
+  createMockConsultation('10041', {
+    consultationStartDate: '2026-11-16T09:00:00.000Z'
+  }),
+  createMockConsultation('10050', { duration: undefined }),
+  createMockConsultation('10001', {
+    consultationStartDate: '2026-11-05T09:00:00.000Z'
+  }),
+  createMockConsultation('10002', { consultationStatus: 'RESPONDED' })
 ]
 
 describe('Consultations', () => {
@@ -198,7 +195,7 @@ describe('Consultations', () => {
 
     test('shows an empty state when there are no open consultations', async () => {
       const document = await loadOpenConsultations([
-        consultation('10002', { consultationStatus: 'RESPONDED' })
+        createMockConsultation('10002', { consultationStatus: 'RESPONDED' })
       ])
 
       expect(document.querySelector('table')).toBeNull()

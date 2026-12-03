@@ -15,8 +15,12 @@ import {
   getClosingDate,
   getDaysUntilClosing,
   getLondonDate
-} from './closing-date.js'
-import { SORT_COLUMN, SORT_ORDER } from './sort.js'
+} from '#src/server/marine-licence/consultations/closing-date.js'
+import {
+  compareText,
+  SORT_COLUMN,
+  SORT_ORDER
+} from '#src/server/marine-licence/consultations/sort.js'
 
 const DISPLAY_DATE_FORMAT = 'D MMM YYYY'
 const EMPTY_CELL = { text: '-' }
@@ -56,8 +60,8 @@ export const toConsultationViewModel = (consultation, now = new Date()) => {
 
   return {
     ...consultation,
-    marinePlanAreas: [...(consultation.marinePlanAreas ?? [])].sort((a, b) =>
-      a.localeCompare(b, 'en', { sensitivity: 'base' })
+    marinePlanAreas: [...(consultation.marinePlanAreas ?? [])].sort(
+      compareText
     ),
     receivedDate: getLondonDate(consultation.consultationStartDate),
     closingDate,

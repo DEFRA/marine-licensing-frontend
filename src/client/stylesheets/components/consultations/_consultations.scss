@@ -1,11 +1,5 @@
 @use 'govuk-frontend' as *;
 
-.app-extra-wide-template {
-  .govuk-width-container {
-    @include govuk-width-container(1920px);
-  }
-}
-
 .app-consultations-table {
   .app-sort-link {
     display: inline-flex;

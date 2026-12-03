@@ -43,28 +43,40 @@ const orderIndex = (order, value) => {
   return index === -1 ? null : index
 }
 
-const compareText = (a, b) => collator.compare(a, b)
+export const compareText = (a, b) => collator.compare(a, b)
 const compareNumber = (a, b) => a - b
 
 const field = (getValue, compare) => ({ getValue, compare })
 
 const FIELDS = {
-  applicationName: field((row) => row.projectName || null, compareText),
-  reference: field((row) => row.applicationReference || null, compareText),
-  marinePlanArea: field((row) => row.marinePlanAreas[0] ?? null, compareText),
-  type: field(
+  [SORT_COLUMN.APPLICATION_NAME]: field(
+    (row) => row.projectName || null,
+    compareText
+  ),
+  [SORT_COLUMN.REFERENCE]: field(
+    (row) => row.applicationReference || null,
+    compareText
+  ),
+  [SORT_COLUMN.MARINE_PLAN_AREA]: field(
+    (row) => row.marinePlanAreas[0] ?? null,
+    compareText
+  ),
+  [SORT_COLUMN.TYPE]: field(
     (row) => orderIndex(TYPE_ORDER, row.consultationType),
     compareNumber
   ),
-  status: field(
+  [SORT_COLUMN.STATUS]: field(
     (row) => orderIndex(STATUS_ORDER, row.consultationStatus),
     compareNumber
   ),
-  closingDate: field(
+  [SORT_COLUMN.CLOSING_DATE]: field(
     (row) => row.closingDate?.valueOf() ?? null,
     compareNumber
   ),
-  received: field((row) => row.receivedDate?.valueOf() ?? null, compareNumber)
+  [SORT_COLUMN.RECEIVED]: field(
+    (row) => row.receivedDate?.valueOf() ?? null,
+    compareNumber
+  )
 }
 
 const compareField =
@@ -80,14 +92,18 @@ const compareField =
     return direction * compare(valueA, valueB)
   }
 
+const byReference = FIELDS[SORT_COLUMN.REFERENCE]
+const byClosingDate = FIELDS[SORT_COLUMN.CLOSING_DATE]
+const byReceived = FIELDS[SORT_COLUMN.RECEIVED]
+
 const TIE_BREAKS = {
-  applicationName: [FIELDS.reference],
-  reference: [],
-  marinePlanArea: [FIELDS.closingDate, FIELDS.reference],
-  type: [FIELDS.closingDate, FIELDS.reference],
-  status: [FIELDS.closingDate, FIELDS.reference],
-  closingDate: [FIELDS.received, FIELDS.reference],
-  received: [FIELDS.closingDate, FIELDS.reference]
+  [SORT_COLUMN.APPLICATION_NAME]: [byReference],
+  [SORT_COLUMN.REFERENCE]: [],
+  [SORT_COLUMN.MARINE_PLAN_AREA]: [byClosingDate, byReference],
+  [SORT_COLUMN.TYPE]: [byClosingDate, byReference],
+  [SORT_COLUMN.STATUS]: [byClosingDate, byReference],
+  [SORT_COLUMN.CLOSING_DATE]: [byReceived, byReference],
+  [SORT_COLUMN.RECEIVED]: [byClosingDate, byReference]
 }
 
 export const parseSortQuery = (query = {}) => {

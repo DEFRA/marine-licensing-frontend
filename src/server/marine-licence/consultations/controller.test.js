@@ -28,7 +28,7 @@ describe('#consultationsController', () => {
       payload: { value: { consultations } }
     })
     const h = { view: vi.fn() }
-    const request = { query, logger: { error: vi.fn(), warn: vi.fn() } }
+    const request = { query, logger: { error: vi.fn() } }
 
     await consultationsController.handler(request, h)
 
@@ -86,8 +86,8 @@ describe('#consultationsController', () => {
     ])
   })
 
-  test('Should keep and log consultations without a duration', async () => {
-    const { request, context } = await render([
+  test('Should keep consultations without a duration, after those with one', async () => {
+    const { context } = await render([
       consultation('10001', { duration: undefined }),
       consultation('10002')
     ])
@@ -96,15 +96,6 @@ describe('#consultationsController', () => {
       'MLA/2026/10002',
       'MLA/2026/10001'
     ])
-    expect(request.logger.warn).toHaveBeenCalledWith(
-      'Open consultations without a closing date: MLA/2026/10001'
-    )
-  })
-
-  test('Should not log a warning when every consultation has a duration', async () => {
-    const { request } = await render([consultation('10001')])
-
-    expect(request.logger.warn).not.toHaveBeenCalled()
   })
 
   test('Should sort by closing date ascending by default', async () => {
@@ -138,7 +129,7 @@ describe('#consultationsController', () => {
   test('Should log the error and render an empty table when the fetch fails', async () => {
     authenticatedGetRequestMock.mockRejectedValueOnce(new Error('API Error'))
     const h = { view: vi.fn() }
-    const request = { query: {}, logger: { error: vi.fn(), warn: vi.fn() } }
+    const request = { query: {}, logger: { error: vi.fn() } }
 
     await consultationsController.handler(request, h)
 

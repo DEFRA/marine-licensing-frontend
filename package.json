@@ -86,7 +86,7 @@
     "@babel/preset-env": "^8.0.7",
     "@faker-js/faker": "^10.6.0",
     "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@vitest/coverage-v8": "^5.1.0",
     "@vitest/ui": "^5.1.0",
     "allure-commandline": "^2.46.1",

@@ -1,10 +1,7 @@
-@use 'govuk-frontend' as *;
-
 .app-consultations-table {
   .app-sort-link {
     display: inline-flex;
     align-items: center;
-    font-weight: $govuk-font-weight-bold;
     text-decoration: none;
   }
 

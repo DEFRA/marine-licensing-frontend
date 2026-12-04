@@ -42,9 +42,9 @@ describe('Activity description (marine licence)', () => {
     })
     expect(textbox).toHaveAttribute('id', 'activityDescription')
     expect(textbox).toHaveAttribute('rows', '8')
-    expect(
-      getByText(document, 'Enter a maximum of 2,000 characters')
-    ).toBeInTheDocument()
+    expect(textbox).toHaveAccessibleDescription(
+      'Enter a maximum of 2,000 characters'
+    )
 
     expect(
       getByRole(document, 'heading', { name: 'What to include' })
@@ -75,6 +75,54 @@ describe('Activity description (marine licence)', () => {
 
     expect(
       getByRole(document, 'button', { name: 'Save and continue' })
+    ).toBeInTheDocument()
+  })
+
+  test('explains how to describe details that are not confirmed yet', async () => {
+    mockMarineLicence(mockMarineLicenceApplication)
+
+    const document = await loadPage({
+      requestUrl: pageUrl,
+      server: getServer()
+    })
+
+    const expectedCopy = [
+      "For anything you're not sure about, either:",
+      'give the maximum, for example ‘no more than 200 tonnes of armour stone’',
+      'name the alternatives, for example ‘vibro piling, or impact piling if ground conditions do not allow it’',
+      "We'll assess the maximum, or every alternative you give us.",
+      'Do not use words like ‘approximately’, ‘where practicable’ or ‘may be required’ without giving a limit. We cannot assess them.'
+    ]
+    for (const text of expectedCopy) {
+      expect(getByText(document, text)).toBeInTheDocument()
+    }
+  })
+
+  test('shows both activity description examples', async () => {
+    mockMarineLicence(mockMarineLicenceApplication)
+
+    const document = await loadPage({
+      requestUrl: pageUrl,
+      server: getServer()
+    })
+
+    expect(
+      getByRole(document, 'heading', { name: 'Example one' })
+    ).toBeInTheDocument()
+    expect(
+      getByRole(document, 'heading', { name: 'Example two' })
+    ).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'A timber pontoon will be installed against the quay wall. The piles will be installed first, then the pontoon sections will be floated into position at high tide and fixed to the piles.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'When the work is finished, the barge will leave and any surplus materials will be taken to a licensed waste facility.'
+      )
     ).toBeInTheDocument()
   })
 

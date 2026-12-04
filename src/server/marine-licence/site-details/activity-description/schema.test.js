@@ -1,5 +1,8 @@
 import { activityDescriptionSchema } from '#src/server/marine-licence/site-details/activity-description/schema.js'
-import { ACTIVITY_DESCRIPTION_MAX_LENGTH } from '#src/server/marine-licence/site-details/activity-description/constants.js'
+import {
+  ACTIVITY_DESCRIPTION_MAX_LENGTH,
+  activityDescriptionErrorMessages
+} from '#src/server/marine-licence/site-details/activity-description/constants.js'
 
 describe('#activityDescriptionSchema', () => {
   test('passes with valid input', () => {
@@ -38,5 +41,27 @@ describe('#activityDescriptionSchema', () => {
     })
 
     expect(error).toBeUndefined()
+  })
+
+  test('accepts 2,000 characters', () => {
+    const { error } = activityDescriptionSchema.validate({
+      activityDescription: 'a'.repeat(2000)
+    })
+
+    expect(error).toBeUndefined()
+  })
+
+  test('rejects 2,001 characters', () => {
+    const { error } = activityDescriptionSchema.validate({
+      activityDescription: 'a'.repeat(2001)
+    })
+
+    expect(error.message).toBe('ACTIVITY_DESCRIPTION_MAX_LENGTH')
+  })
+
+  test('max length error message formats the limit with a thousands separator', () => {
+    expect(
+      activityDescriptionErrorMessages.ACTIVITY_DESCRIPTION_MAX_LENGTH
+    ).toBe('Activity description must be 2,000 characters or less')
   })
 })

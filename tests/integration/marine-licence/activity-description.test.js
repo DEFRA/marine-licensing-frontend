@@ -82,6 +82,26 @@ describe('Activity description (marine licence)', () => {
     )
   })
 
+  test('shows max length error when over 2,000 characters', async () => {
+    mockMarineLicence(mockMarineLicenceApplication)
+
+    const { document } = await submitForm({
+      requestUrl: pageUrl,
+      server: getServer(),
+      formData: { activityDescription: 'a'.repeat(2001) }
+    })
+
+    validateErrors(
+      [
+        {
+          field: 'activityDescription',
+          message: 'Activity description must be 2,000 characters or less'
+        }
+      ],
+      document
+    )
+  })
+
   test('redirects to review site details with anchor after submission', async () => {
     mockMarineLicence(mockMarineLicenceApplication)
 

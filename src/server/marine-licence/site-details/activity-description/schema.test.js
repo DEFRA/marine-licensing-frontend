@@ -1,5 +1,5 @@
-import { activityDescriptionSchema } from '#src/server/common/validation/activity-description/schema.js'
-import { ACTIVITY_DESCRIPTION_MAX_LENGTH } from '#src/server/common/validation/activity-description/constants.js'
+import { activityDescriptionSchema } from '#src/server/marine-licence/site-details/activity-description/schema.js'
+import { ACTIVITY_DESCRIPTION_MAX_LENGTH } from '#src/server/marine-licence/site-details/activity-description/constants.js'
 
 describe('#activityDescriptionSchema', () => {
   test('passes with valid input', () => {

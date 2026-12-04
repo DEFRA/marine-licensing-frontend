@@ -5,15 +5,14 @@ import {
 import { marineLicenceRoutes } from '#src/server/common/constants/routes.js'
 
 export const BEFORE_YOU_START_SITE_DETAILS_VIEW_ROUTE =
-  'templates/before-you-start'
+  'marine-licence/site-details/before-you-start/index'
 
 const beforeYouStartSettings = {
   backLink: marineLicenceRoutes.MARINE_LICENCE_TASK_LIST,
   cancelLink: `${marineLicenceRoutes.MARINE_LICENCE_TASK_LIST}?cancel=site-details`,
   continueLink: marineLicenceRoutes.MARINE_LICENCE_COORDINATES_TYPE_CHOICE,
   pageTitle: 'Sites and activities',
-  heading: 'Sites and activities',
-  isMarineLicence: true
+  heading: 'Sites and activities'
 }
 export const beforeYouStartController = {
   async handler(request, h) {

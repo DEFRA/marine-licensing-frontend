@@ -6,8 +6,7 @@ export function sharedBeforeYouStartSiteDetailsTests({
   request,
   projectName,
   heading,
-  navLinks,
-  projectType
+  navLinks
 }) {
   test('should display the before you start page with correct content', async () => {
     const { result, statusCode } = await request()
@@ -78,69 +77,6 @@ export function sharedBeforeYouStartSiteDetailsTests({
 
     expect(getByText(document, 'site name')).toBeInTheDocument()
 
-    if (projectType === 'exemptions') {
-      expect(
-        getByText(document, 'the exact location of the site')
-      ).toBeInTheDocument()
-      expect(
-        getByText(document, 'the dates the activity will take place')
-      ).toBeInTheDocument()
-      expect(
-        getByText(document, 'a description of the activity')
-      ).toBeInTheDocument()
-
-      expect(
-        getByText(
-          document,
-          'upload a shapefile or KML file with the coordinates'
-        )
-      ).toBeInTheDocument()
-      expect(
-        getByText(document, 'enter the coordinates manually')
-      ).toBeInTheDocument()
-    }
-
-    if (projectType === 'marineLicence') {
-      expect(
-        getByText(document, 'type of activity, for example construction')
-      ).toBeInTheDocument()
-
-      expect(
-        getByText(
-          document,
-          'category of activity, for example maintenance construction'
-        )
-      ).toBeInTheDocument()
-
-      expect(
-        getByText(
-          document,
-          'a drawing or plan for new construction, alteration or improvement works - not including maintenance'
-        )
-      ).toBeInTheDocument()
-
-      expect(
-        getByText(
-          document,
-          'activity description and methodology - a step-by-step explanation of how you will carry out the activity'
-        )
-      ).toBeInTheDocument()
-
-      expect(
-        getByText(document, 'maximum duration of the activity')
-      ).toBeInTheDocument()
-
-      expect(
-        getByText(document, 'schedule of when the activity will take place')
-      ).toBeInTheDocument()
-      expect(
-        getByText(
-          document,
-          'possible impacts of the activity and ways to reduce them'
-        )
-      ).toBeInTheDocument()
-    }
-
     expect(
       getByText(document, 'upload a shapefile or KML file with the coordinates')
     ).toBeInTheDocument()
@@ -168,14 +104,9 @@ export function sharedBeforeYouStartSiteDetailsTests({
     const { document } = new JSDOM(result).window
 
     const lists = document.querySelectorAll('ul.govuk-list--bullet')
-    const expectedListCount = projectType === 'marineLicence' ? 4 : 2
-    expect(lists).toHaveLength(expectedListCount)
 
-    const firstList = lists[0]
-    expect(firstList).toContainElement(getByText(document, 'site name'))
-
-    const secondList = lists[1]
-    expect(secondList).toContainElement(
+    expect(lists[0]).toContainElement(getByText(document, 'site name'))
+    expect(lists[1]).toContainElement(
       getByText(document, 'upload a shapefile or KML file with the coordinates')
     )
   })

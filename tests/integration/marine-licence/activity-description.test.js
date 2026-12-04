@@ -1,4 +1,4 @@
-import { getByRole, getByText } from '@testing-library/dom'
+import { getByRole, getByText, queryByText } from '@testing-library/dom'
 import { marineLicenceRoutes } from '~/src/server/common/constants/routes.js'
 import {
   mockMarineLicence,
@@ -37,9 +37,41 @@ describe('Activity description (marine licence)', () => {
     expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
       'Activity description'
     )
+    const textbox = getByRole(document, 'textbox', {
+      name: "Describe how you'll carry out this activity"
+    })
+    expect(textbox).toHaveAttribute('id', 'activityDescription')
+    expect(textbox).toHaveAttribute('rows', '8')
     expect(
-      getByRole(document, 'textbox', { name: /Activity description/i })
+      getByText(document, 'Enter a maximum of 2,000 characters')
     ).toBeInTheDocument()
+
+    expect(
+      getByRole(document, 'heading', { name: 'What to include' })
+    ).toBeInTheDocument()
+    expect(
+      getByRole(document, 'heading', {
+        name: 'If some details are not confirmed yet'
+      })
+    ).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        "Tell us step by step how you'll carry out this activity. This is sometimes called a methodology."
+      )
+    ).toBeInTheDocument()
+    expect(
+      getByText(document, 'Activity description examples')
+    ).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'Up to 15 timber fenders and their fixings will be removed from the quay face, one at a time, at low tide.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      queryByText(document, /This is a summary of what you're going to do/)
+    ).toBeNull()
 
     expect(
       getByRole(document, 'button', { name: 'Save and continue' })
@@ -90,6 +122,10 @@ describe('Activity description (marine licence)', () => {
       server: getServer(),
       formData: { activityDescription: 'a'.repeat(2001) }
     })
+
+    expect(
+      document.querySelector('textarea#activityDescription').textContent
+    ).toBe('a'.repeat(2001))
 
     validateErrors(
       [

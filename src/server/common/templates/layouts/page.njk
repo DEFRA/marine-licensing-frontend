@@ -34,6 +34,12 @@
     {% if analyticsEnabled %}
     gtag('consent', 'update', { analytics_storage: 'granted' });
     {% endif %}
+    dataLayer.push({
+      primary_publishing_organisation: 'marine management organisation',
+      service_team: 'marine licensing',
+      service_name: 'get permission for marine work',
+      content_group: {{ contentGroup | dump | safe }}
+    });
     {% endif %}
   </script>
   {% if googleTagManagerKey and analyticsEnabled %}

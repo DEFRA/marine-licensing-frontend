@@ -9,7 +9,7 @@
     {% if document.policies | length %}
       <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-0">
         {% for policy in document.policies %}
-          <li>{{ policy.title }} - {{ policy.location }}</li>
+          <li>{{ policy.title }} – {{ policy.location }}</li>
         {% endfor %}
       </ul>
     {% endif %}

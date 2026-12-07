@@ -43,8 +43,8 @@ describe('Marine Licence Marine Plan Policy Documents Card Component', () => {
         .map((_, el) => $(el).text().trim())
         .get()
     ).toEqual([
-      'South Climate change 1 (S-CC-1) - Page 1',
-      'South Climate change 2 (S-CC-2) - Page 2'
+      'South Climate change 1 (S-CC-1) – Page 1',
+      'South Climate change 2 (S-CC-2) – Page 2'
     ])
   })
 

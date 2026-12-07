@@ -30,6 +30,8 @@ function gtag() { dataLayer.push(arguments) }
 gtag('consent', 'default', { ad_user_data: 'denied', ad_personalization: 'denied', ad_storage: 'denied', analytics_storage: 'denied' })
 // only when analytics cookies are accepted
 gtag('consent', 'update', { analytics_storage: 'granted' })
+// only when GOOGLE_TAG_MANAGER_KEY is configured - see "Data layer values"
+dataLayer.push({ primary_publishing_organisation: …, service_team: …, service_name: …, content_group: … })
 ```
 
 When a container key is configured **and** analytics is accepted, the layout also includes Google's Part A snippet in `<head>` (`partials/google-tag-manager/head.njk`) and Part B noscript iframe immediately after govuk-frontend's own inline body script (the `bodyStart` block) (`partials/google-tag-manager/body.njk`). Neither renders for undecided or rejecting users, so no Google cookies are set before consent.
@@ -37,6 +39,40 @@ When a container key is configured **and** analytics is accepted, the layout als
 Two departures from Google's paste-as-is snippets, both sanctioned by Google's CSP guide: Part A carries `nonce="{{ cspNonce }}"` and Google's nonce-aware line that copies the nonce onto the injected `gtm.js` element; Part B uses the `app-gtm-noscript` class instead of an inline `style` attribute, which `style-src 'self'` would block.
 
 Consent reaches the container through Google Consent Mode commands, not a custom event. `gtag()` here is only the one-line shim Google documents; it writes `arguments` objects into `dataLayer`, which GTM recognises as consent state and feeds to every Google tag's consent checks. The default denies all four consent types on every page; the update grants `analytics_storage` only when the user has accepted, and ad-related storage stays denied throughout. Because GTM is loaded only after consent, this is Consent Mode's "basic" form: tags are blocked outright rather than loaded in a denied state, so no cookieless pings are sent before consent.
+
+## Data layer values
+
+Every page pushes one object to `dataLayer`, with no `event` key and no user data:
+
+| Key                               | Value                            |
+| --------------------------------- | -------------------------------- |
+| `primary_publishing_organisation` | `marine management organisation` |
+| `service_team`                    | `marine licensing`               |
+| `service_name`                    | `get permission for marine work` |
+| `content_group`                   | Depends on the page (see below)  |
+
+The push is rendered only when a container key is configured. It comes after the consent commands and before the GTM snippet, so the values are in the data layer when the container loads. Values are lowercase, and multi-word values use spaces.
+
+`content_group` is chosen from the hapi route pattern (`request.route.path`) by the ordered rules in `src/server/common/helpers/content-group.js`. Prefixes match whole path segments, and the first match wins, so exceptions sit above the general rule for their journey. A 404 is served by the `/{any*}` route and is `other`. An error page on a known route keeps that route's group.
+
+| Group             | Covers                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `home`            | Service home                                                                            |
+| `submission`      | Submissions dashboard                                                                   |
+| `exemption`       | Exemption journey                                                                       |
+| `marine licence`  | Marine licence journey                                                                  |
+| `iat`             | Interactive assistance tool (`/journey/self-service`)                                   |
+| `consultation`    | Consultations list, details and responses                                               |
+| `public register` | Public register                                                                         |
+| `view details`    | Exemption and marine licence details, including the public and internal exemption views |
+| `guidance`        | Defra ID guidance pages                                                                 |
+| `help`            | Cookies and privacy                                                                     |
+| `admin`           | Internal admin pages and marine licence redaction                                       |
+| `other`           | Post-login pages, declaration, about and 404                                            |
+
+Licence types (self service, low complexity and full) all share `marine licence` for now.
+
+`tests/integration/analytics/content-group-coverage.test.js` fails if a GET page route matches no rule. When you add a page, check which rule it matches. The test cannot catch a page that matches an existing prefix but belongs in another group: that page inherits the prefix's group until it gets its own rule.
 
 ## Client-side cleanup
 

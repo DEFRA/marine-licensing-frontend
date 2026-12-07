@@ -11,7 +11,7 @@ import {
   apiRoutes,
   marineLicenceConsultationDetailsRoutes
 } from '#src/server/common/constants/routes.js'
-import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
+import { authenticatedPostRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import {
   createMockConsultation,
   mockConsultations
@@ -28,25 +28,50 @@ const display = (overrides) =>
 
 describe('#fetchConsultations', () => {
   const request = {}
+  const filters = { show: 'unassigned' }
 
-  test('Should request consultations and return the value', async () => {
-    vi.mocked(authenticatedGetRequest).mockResolvedValueOnce({
-      payload: { value: { consultations: mockConsultations } }
+  test('Should post the filters and return the value', async () => {
+    const value = {
+      consultations: mockConsultations,
+      openCount: 4,
+      assignees: [{ contactId: 'a', name: 'Alex' }],
+      appliedFilters: filters
+    }
+    vi.mocked(authenticatedPostRequest).mockResolvedValueOnce({
+      payload: { value }
     })
 
-    const result = await fetchConsultations(request)
+    const result = await fetchConsultations(request, filters)
 
-    expect(authenticatedGetRequest).toHaveBeenCalledWith(
+    expect(authenticatedPostRequest).toHaveBeenCalledWith(
       request,
-      apiRoutes.GET_CONSULTATIONS
+      apiRoutes.GET_CONSULTATIONS,
+      filters
     )
-    expect(result).toEqual(mockConsultations)
+    expect(result).toEqual(value)
   })
 
-  test('Should return an empty array when there is no value', async () => {
-    vi.mocked(authenticatedGetRequest).mockResolvedValueOnce({ payload: {} })
+  test('Should fall back to empty values and the requested filters when there is no value', async () => {
+    vi.mocked(authenticatedPostRequest).mockResolvedValueOnce({ payload: {} })
 
-    expect(await fetchConsultations(request)).toEqual([])
+    expect(await fetchConsultations(request, filters)).toEqual({
+      consultations: [],
+      openCount: 0,
+      assignees: [],
+      appliedFilters: filters
+    })
+  })
+
+  test('Should post an empty filter object by default', async () => {
+    vi.mocked(authenticatedPostRequest).mockResolvedValueOnce({ payload: {} })
+
+    await fetchConsultations(request)
+
+    expect(authenticatedPostRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.GET_CONSULTATIONS,
+      {}
+    )
   })
 })
 
@@ -120,6 +145,12 @@ describe('#formatConsultationsForDisplay', () => {
       { text: '6 Nov 2026' },
       { text: '-' }
     ])
+  })
+
+  test('Should show the assignee name in the Assigned to column', () => {
+    expect(
+      display({ assignedTo: { contactId: 'a', name: 'Jordan Lee' } }).at(-1)
+    ).toEqual({ text: 'Jordan Lee' })
   })
 
   test('Should show placeholders when optional fields are missing', () => {

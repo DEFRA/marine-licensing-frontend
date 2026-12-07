@@ -1,4 +1,4 @@
-import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
+import { authenticatedPostRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import escapeHtml from 'lodash/escape.js'
 import {
   apiRoutes,
@@ -25,13 +25,20 @@ import {
 const DISPLAY_DATE_FORMAT = 'D MMM YYYY'
 const EMPTY_CELL = { text: '-' }
 
-export const fetchConsultations = async (request) => {
-  const { payload } = await authenticatedGetRequest(
+export const fetchConsultations = async (request, filters = {}) => {
+  const { payload } = await authenticatedPostRequest(
     request,
-    apiRoutes.GET_CONSULTATIONS
+    apiRoutes.GET_CONSULTATIONS,
+    filters
   )
+  const value = payload?.value ?? {}
 
-  return payload?.value?.consultations ?? []
+  return {
+    consultations: value.consultations ?? [],
+    openCount: value.openCount ?? 0,
+    assignees: value.assignees ?? [],
+    appliedFilters: value.appliedFilters ?? filters
+  }
 }
 
 const consultationStatusTagClasses = {
@@ -115,7 +122,7 @@ export const formatConsultationsForDisplay = (consultations) =>
         ? consultation.receivedDate.format(DISPLAY_DATE_FORMAT)
         : '-'
     },
-    EMPTY_CELL
+    { text: consultation.assignedTo?.name || '-' }
   ])
 
 const TABLE_COLUMNS = [

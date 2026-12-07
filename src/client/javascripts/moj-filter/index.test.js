@@ -410,4 +410,137 @@ describe('MojFilter', () => {
       expect($status.textContent).toBe('1 result')
     })
   })
+
+  describe('configured by data attributes', () => {
+    const buildConsultationsMarkup = ({ startHidden = 'true' } = {}) => `
+      <form class="app-filter-form" action="/consultations">
+        <input type="hidden" name="csrfToken" value="test-token" />
+        <input type="hidden" name="sort" value="reference" />
+        <input type="hidden" name="order" value="desc" />
+        <div data-module="moj-filter"
+          data-results-id="app-consultation-results"
+          data-row-selector="tbody tr"
+          data-default-show="all-consultations"
+          data-clear-href="/consultations?sort=reference&order=desc&clear=true"
+          data-start-hidden="${startHidden}">
+          <div class="moj-filter__selected">
+            <div class="moj-filter__heading-action"><p><a href="/consultations?clear=true">Clear filters</a></p></div>
+            <a class="moj-filter__tag" href="#filter-area-south-inshore">South Inshore</a>
+          </div>
+          <input type="radio" id="filter-show-all-consultations" name="show" value="all-consultations" />
+          <input type="radio" id="filter-show-unassigned" name="show" value="unassigned" checked />
+          <input type="checkbox" id="filter-area-south-inshore" name="area" value="South Inshore" checked />
+        </div>
+      </form>
+      <div id="app-consultation-results"><table><tbody><tr></tr></tbody></table></div>
+      <div id="app-consultation-results-status"></div>
+    `
+
+    test('starts the pane open when data-start-hidden is false', () => {
+      document.body.innerHTML = buildConsultationsMarkup({
+        startHidden: 'false'
+      })
+
+      const init = () => new MojFilter()
+      init()
+
+      expect(FilterToggleButton).toHaveBeenLastCalledWith(
+        expect.any(HTMLDivElement),
+        expect.objectContaining({ startHidden: false })
+      )
+    })
+
+    test('starts the pane hidden by default', () => {
+      document.body.innerHTML = buildConsultationsMarkup()
+
+      const init = () => new MojFilter()
+      init()
+
+      expect(FilterToggleButton).toHaveBeenLastCalledWith(
+        expect.any(HTMLDivElement),
+        expect.objectContaining({ startHidden: true })
+      )
+    })
+
+    test('a tag on first load unticks the input its href points at and resubmits', () => {
+      document.body.innerHTML = buildConsultationsMarkup()
+      const requestSubmitSpy = vi
+        .spyOn(HTMLFormElement.prototype, 'requestSubmit')
+        .mockImplementation(() => {})
+
+      const init = () => new MojFilter()
+      init()
+
+      document
+        .querySelector('.moj-filter__tag')
+        .dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        )
+
+      expect(document.getElementById('filter-area-south-inshore').checked).toBe(
+        false
+      )
+      expect(requestSubmitSpy).toHaveBeenCalledTimes(1)
+    })
+
+    test('Clear filters resets to the configured default and keeps the sort', async () => {
+      document.body.innerHTML = buildConsultationsMarkup()
+
+      const init = () => new MojFilter()
+      init()
+
+      document
+        .querySelector('.moj-filter__heading-action a')
+        .dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        )
+
+      await vi.waitFor(() => {
+        expect(fetchMock).toHaveBeenCalled()
+      })
+
+      expect(
+        document.getElementById('filter-show-all-consultations').checked
+      ).toBe(true)
+      expect(document.getElementById('filter-area-south-inshore').checked).toBe(
+        false
+      )
+      const [url, options] = fetchMock.mock.calls[0]
+      expect(url).toContain('/consultations')
+      expect(options.body.toString()).toBe(
+        'csrfToken=test-token&sort=reference&order=desc'
+      )
+    })
+
+    test('falls back to the clear href when the clear request fails', async () => {
+      fetchMock.mockRejectedValueOnce(new Error('network'))
+      document.body.innerHTML = buildConsultationsMarkup()
+
+      const init = () => new MojFilter()
+      init()
+
+      document
+        .querySelector('.moj-filter__heading-action a')
+        .dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        )
+
+      await vi.waitFor(() => {
+        expect(assignSpy).toHaveBeenCalledWith(
+          '/consultations?sort=reference&order=desc&clear=true'
+        )
+      })
+    })
+
+    test('announces the count using the configured results id and row selector', () => {
+      document.body.innerHTML = buildConsultationsMarkup()
+
+      const mojFilter = new MojFilter()
+      mojFilter.announceResultCount()
+
+      expect(
+        document.getElementById('app-consultation-results-status').textContent
+      ).toBe('1 result')
+    })
+  })
 })

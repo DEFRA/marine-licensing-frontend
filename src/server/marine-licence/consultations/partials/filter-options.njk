@@ -1,0 +1,113 @@
+{%- from "govuk/components/radios/macro.njk" import govukRadios -%}
+{%- from "govuk/components/checkboxes/macro.njk" import govukCheckboxes -%}
+{%- from "govuk/components/details/macro.njk" import govukDetails -%}
+
+{%- set assigneeHtml %}
+  {{ govukCheckboxes({
+    idPrefix: "filter-assignee",
+    name: "assignee",
+    classes: "govuk-checkboxes--small",
+    fieldset: {
+      legend: {
+        text: "Assigned to",
+        classes: "govuk-visually-hidden"
+      }
+    },
+    items: assigneeOptions
+  }) }}
+{% endset -%}
+
+{%- set areaHtml %}
+  {{ govukCheckboxes({
+    idPrefix: "filter-area",
+    name: "area",
+    classes: "govuk-checkboxes--small",
+    formGroup: {
+      classes: "govuk-!-margin-bottom-0"
+    },
+    items: areaOptions
+  }) }}
+{% endset -%}
+
+{%- set show = filters.show or "all-consultations" -%}
+
+<div id="app-filter-options">
+  {{ govukRadios({
+    idPrefix: "filter-show",
+    name: "show",
+    classes: "govuk-radios--small",
+    fieldset: {
+      legend: {
+        text: "Show",
+        classes: "govuk-fieldset__legend--s"
+      }
+    },
+    items: [
+      {
+        value: "all-consultations",
+        id: "filter-show-all-consultations",
+        text: "All " + organisationName + " consultations",
+        checked: show == "all-consultations"
+      },
+      {
+        value: "assigned-to-me",
+        id: "filter-show-assigned-to-me",
+        text: "Assigned to me",
+        checked: show == "assigned-to-me"
+      },
+      {
+        value: "unassigned",
+        id: "filter-show-unassigned",
+        text: "Unassigned",
+        checked: show == "unassigned"
+      },
+      {
+        value: "assigned-to-someone-else",
+        id: "filter-show-assigned-to-someone-else",
+        text: "Assigned to someone else",
+        checked: show == "assigned-to-someone-else",
+        conditional: {
+          html: assigneeHtml
+        }
+      } if showAssignedToSomeoneElse
+    ]
+  }) }}
+
+  {{ govukCheckboxes({
+    idPrefix: "filter-type",
+    name: "type",
+    classes: "govuk-checkboxes--small",
+    fieldset: {
+      legend: {
+        text: "Type",
+        classes: "govuk-fieldset__legend--s"
+      }
+    },
+    items: typeOptions
+  }) }}
+
+  {{ govukCheckboxes({
+    idPrefix: "filter-closingSoon",
+    name: "closingSoon",
+    classes: "govuk-checkboxes--small",
+    fieldset: {
+      legend: {
+        text: "Closing date",
+        classes: "govuk-fieldset__legend--s"
+      }
+    },
+    items: closingSoonOptions
+  }) }}
+
+  <div class="govuk-form-group">
+    <fieldset class="govuk-fieldset">
+      <legend class="govuk-fieldset__legend govuk-fieldset__legend--s">Marine plan area</legend>
+      {{ govukDetails({
+        summaryText: "Select areas",
+        html: areaHtml,
+        open: filters.area and filters.area.length > 0,
+        classes: "govuk-!-margin-bottom-0"
+      }) }}
+    </fieldset>
+  </div>
+</div>

@@ -1,9 +1,12 @@
-{%- from "govuk/components/table/macro.njk" import govukTable -%}
-{%- from "moj/components/scrollable-pane/macro.njk" import mojScrollablePane -%}
 {%- from "moj/components/sub-navigation/macro.njk" import mojSubNavigation -%}
+{%- from "filter-panel/macro.njk" import appFilterPanel -%}
 {% extends "layouts/page.njk" %}
 
 {% set bodyClasses = "app-extra-wide-template" %}
+
+{%- set filterOptionsHtml %}
+  {% include "marine-licence/consultations/partials/filter-options.njk" %}
+{% endset -%}
 
 {% block content %}
   <div class="govuk-grid-row">
@@ -13,25 +16,52 @@
       {{ mojSubNavigation({
         label: "Consultations by status",
         items: [{
-          text: "Open (" + consultations.length + ")",
+          text: "Open (" + openCount + ")",
           href: openConsultationsPath,
           active: true
         }]
       }) }}
 
-      {% if consultations.length > 0 %}
-        {% call mojScrollablePane({ label: "Open consultations" }) %}
-          {{ govukTable({
-            caption: "Open consultations",
-            captionClasses: "govuk-visually-hidden",
-            classes: "app-consultations-table",
-            head: headings,
-            rows: consultations
+      <div class="moj-filter-layout">
+        <form method="post" class="app-filter-form" novalidate>
+          <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+          <input type="hidden" name="sort" value="{{ sortState.sort }}" />
+          <input type="hidden" name="order" value="{{ sortState.order }}" />
+
+          {{ appFilterPanel({
+            attributes: {
+              "data-results-id": "app-consultation-results",
+              "data-row-selector": "tbody .govuk-table__row",
+              "data-default-show": "all-consultations",
+              "data-clear-href": clearHref,
+              "data-start-hidden": "false" if isFilterApplied else "true"
+            },
+            selectedFilters: {
+              heading: {
+                text: "Selected filters"
+              },
+              clearLink: {
+                text: "Clear filters",
+                href: clearHref
+              },
+              categories: filterCategories
+            },
+            optionsHtml: filterOptionsHtml
           }) }}
-        {% endcall %}
-      {% else %}
-        <p class="govuk-body" data-testid="no-open-consultations">There are no open consultations.</p>
-      {% endif %}
+        </form>
+
+        <div class="moj-filter-layout__content">
+          <div class="moj-action-bar">
+            <div class="moj-action-bar__filter"></div>
+          </div>
+
+          <div class="govuk-visually-hidden" aria-live="polite" role="status" id="app-consultation-results-status"></div>
+
+          <div id="app-consultation-results">
+            {% include "marine-licence/consultations/partials/results.njk" %}
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 {% endblock %}

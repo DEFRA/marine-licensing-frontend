@@ -8,6 +8,10 @@ const SELECTED_FILTERS_SELECTOR = '.moj-filter__selected'
 const TAG_SELECTOR = '.moj-filter__tag'
 const FILTER_OPTIONS_ID = 'app-filter-options'
 
+const DEFAULT_RESULTS_ID = 'app-project-results'
+const DEFAULT_ROW_SELECTOR = '.app-project-row'
+const DEFAULT_SHOW_VALUE = 'my-projects'
+
 export class MojFilter {
   constructor() {
     this.$root = document.querySelector('[data-module="moj-filter"]')
@@ -18,7 +22,7 @@ export class MojFilter {
 
     this.filterToggleButton = new FilterToggleButton(this.$root, {
       bigModeMediaQuery: '(min-width: 48.0625em)',
-      startHidden: true,
+      startHidden: this.$root.dataset.startHidden !== 'false',
       toggleButton: {
         showText: 'Show filter',
         hideText: 'Hide filter',
@@ -33,17 +37,30 @@ export class MojFilter {
     // leaves it visible before the toggle button has decided the correct state
     this.$root.classList.add('app-filter-ready')
 
+    const {
+      resultsId = DEFAULT_RESULTS_ID,
+      rowSelector = DEFAULT_ROW_SELECTOR,
+      defaultShow = DEFAULT_SHOW_VALUE,
+      clearHref
+    } = this.$root.dataset
+
     this.$form = this.$root.closest('form')
-    this.$results = document.getElementById('app-project-results')
-    this.$status = document.getElementById('app-project-results-status')
+    this.resultsId = resultsId
+    this.rowSelector = rowSelector
+    this.defaultShow = defaultShow
+    this.clearHref = clearHref ?? this.$form?.action
+    this.$results = document.getElementById(resultsId)
+    this.$status = document.getElementById(`${resultsId}-status`)
     this.$submitButton = this.$form?.querySelector('[type="submit"]')
     this.isSubmitting = false
+    this.boundTags = new WeakSet()
 
     if (this.$form instanceof HTMLFormElement && this.$results) {
       this.$form.addEventListener('submit', (event) => this.onSubmit(event))
     }
 
     this.initClearFiltersLink()
+    this.initSelectedFilterTags()
   }
 
   async onSubmit(event, { clear = false } = {}) {
@@ -65,9 +82,7 @@ export class MojFilter {
         method: 'POST',
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
         body: clear
-          ? new URLSearchParams({
-              csrfToken: this.$form.elements.csrfToken.value
-            })
+          ? this.getHiddenInputValues()
           : new URLSearchParams(new FormData(this.$form)),
         signal: abortController.signal
       })
@@ -79,7 +94,7 @@ export class MojFilter {
       const template = document.createElement('template')
       template.innerHTML = await response.text()
 
-      const $newResults = template.content.getElementById('app-project-results')
+      const $newResults = template.content.getElementById(this.resultsId)
       this.$results.innerHTML = $newResults.innerHTML
 
       const $newSelectedFilters = template.content.querySelector(
@@ -104,7 +119,7 @@ export class MojFilter {
     } catch {
       // On failure, reset page or submit form without JS as a fallback
       if (clear) {
-        window.location.assign(this.$form.action)
+        window.location.assign(this.clearHref)
       } else {
         this.$form.submit()
       }
@@ -113,6 +128,16 @@ export class MojFilter {
       this.isSubmitting = false
       this.$submitButton?.removeAttribute('disabled')
     }
+  }
+
+  getHiddenInputValues() {
+    const params = new URLSearchParams()
+
+    for (const $input of this.$form.querySelectorAll('input[type="hidden"]')) {
+      params.append($input.name, $input.value)
+    }
+
+    return params
   }
 
   replaceFilterOptions(template) {
@@ -135,27 +160,37 @@ export class MojFilter {
     }
 
     for (const $tag of $selectedFilters.querySelectorAll(TAG_SELECTOR)) {
-      $tag.addEventListener('click', (event) => this.onTagRemove(event))
+      if (!this.boundTags.has($tag)) {
+        this.boundTags.add($tag)
+        $tag.addEventListener('click', (event) => this.onTagRemove(event))
+      }
     }
   }
 
   onTagRemove(event) {
     event.preventDefault()
 
-    // data-value and data-field will contain remove details
-    const { field, value } = event.currentTarget.dataset
-    if (!field || !value) {
-      return
-    }
+    const $input = this.findTagInput(event.currentTarget)
 
-    const $checkbox = this.$form.querySelector(
-      `input[name="${field}"][value="${value}"]`
-    )
-
-    if ($checkbox) {
-      $checkbox.checked = false
+    if ($input) {
+      $input.checked = false
       this.$form.requestSubmit()
     }
+  }
+
+  findTagInput($tag) {
+    const { field, value } = $tag.dataset
+
+    if (field && value) {
+      return this.$form.querySelector(
+        `input[name="${field}"][value="${value}"]`
+      )
+    }
+
+    // Tags rendered by the MOJ filter macro can't carry data attributes, so
+    // they link to the id of the input they remove instead
+    const id = $tag.getAttribute('href')?.replace(/^#/, '')
+    return id ? document.getElementById(id) : null
   }
 
   initClearFiltersLink() {
@@ -174,11 +209,13 @@ export class MojFilter {
   }
 
   resetForm() {
-    // Reset 'show' value
-    const $myProjectsRadio = this.$form.querySelector(
-      'input[value="my-projects"]'
+    const $defaultShowRadio = this.$form.querySelector(
+      `input[name="show"][value="${this.defaultShow}"]`
     )
-    $myProjectsRadio.checked = true
+
+    if ($defaultShowRadio) {
+      $defaultShowRadio.checked = true
+    }
 
     for (const $checkbox of this.$form.querySelectorAll(
       'input[type="checkbox"]'
@@ -189,7 +226,7 @@ export class MojFilter {
 
   announceResultCount() {
     // Accessibility to allow screen readers to announce the results of a fetch
-    const count = this.$results.querySelectorAll('.app-project-row').length
+    const count = this.$results.querySelectorAll(this.rowSelector).length
     this.$status.textContent = count === 1 ? '1 result' : `${count} results`
   }
 

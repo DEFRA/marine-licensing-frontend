@@ -30,6 +30,10 @@
 - `siteNumber` is **1-based** (the display number, not the array index). If you only have `siteIndex`, pass `siteIndex + 1`.
 - Example: `` `${marineLicenceRoutes.MARINE_LICENCE_REVIEW_SITE_DETAILS}${getSiteDetailsAnchor(siteNumber)}` ``
 
+## Analytics
+
+- Every page has a Google Analytics `content_group`, chosen from its route pattern by the ordered rules in `src/server/common/helpers/content-group.js`. When you add a page, check which rule it matches. A new section of the service may need a new rule or a new group. `tests/integration/analytics/content-group-coverage.test.js` fails if a GET page route matches no rule.
+
 ## Logging
 
 - Don't write `event.category` from log calls. ECS defines it as a `keyword`

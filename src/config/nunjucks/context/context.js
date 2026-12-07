@@ -11,6 +11,7 @@ import {
   areAnalyticsCookiesAccepted,
   areCookiePreferencesSet
 } from '#src/server/common/helpers/cookie-preferences.js'
+import { getContentGroup } from '#src/server/common/helpers/content-group.js'
 import { getExemptionCache } from '#src/server/common/helpers/exemptions/session-cache/utils.js'
 import { getMarineLicenceCache } from '#src/server/common/helpers/marine-licence/session-cache/utils.js'
 
@@ -118,6 +119,7 @@ export function context(request) {
     surveyUrls: getSurveyUrls(request),
     clarityProjectId: config.get('clarityProjectId'),
     googleTagManagerKey: config.get('googleTagManagerKey'),
+    contentGroup: getContentGroup(request?.route?.path),
     cookiePreferencesSet,
     enableBrowserLogging: config.get('enableBrowserLogging'),
     getAssetPath(asset) {

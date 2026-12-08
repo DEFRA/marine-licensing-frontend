@@ -74,9 +74,11 @@ describe('#toConsultationViewModel', () => {
     expect(areas[0]).toBe('South West inshore')
   })
 
-  test('Should leave the closing date empty when there is no duration', () => {
+  test('Should leave the closing date empty when there is no daysToRespondForConsultees', () => {
     const result = toConsultationViewModel(
-      createMockConsultation('10001', { duration: undefined }),
+      createMockConsultation('10001', {
+        daysToRespondForConsultees: undefined
+      }),
       NOW
     )
 
@@ -174,7 +176,7 @@ describe('#getClosingDateCell', () => {
   })
 
   test('Should show a placeholder when there is no closing date', () => {
-    expect(cellFor({ duration: null })).toEqual({ text: '-' })
+    expect(cellFor({ daysToRespondForConsultees: null })).toEqual({ text: '-' })
   })
 })
 

@@ -723,7 +723,7 @@ export const createMockConsultation = (
   consultationType: 'REQUEST_FOR_ADVICE',
   consultationStatus: 'RESPONSE_NEEDED',
   consultationStartDate: '2026-11-06T09:00:00.000Z',
-  duration: 14,
+  daysToRespondForConsultees: 14,
   ...overrides
 })
 

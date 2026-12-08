@@ -55,7 +55,7 @@ export const getConsultationStatusCell = (status) => {
 export const toConsultationViewModel = (consultation, now = new Date()) => {
   const closingDate = getClosingDate(
     consultation.consultationStartDate,
-    consultation.duration
+    consultation.daysToRespondForConsultees
   )
 
   return {

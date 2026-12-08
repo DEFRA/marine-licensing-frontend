@@ -89,7 +89,7 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
-    "allure-commandline": "^2.46.1",
+    "allure-commandline": "^2.46.2",
     "allure-vitest": "^3.15.0",
     "audit-ci": "7.1.0",
     "autoprefixer": "^10.7.0",

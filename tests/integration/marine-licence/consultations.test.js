@@ -52,11 +52,7 @@ const consultations = [
   createMockConsultation('10041', {
     consultationStartDate: '2026-11-16T09:00:00.000Z'
   }),
-  createMockConsultation('10050', { daysToRespondForConsultees: undefined }),
-  createMockConsultation('10001', {
-    consultationStartDate: '2026-11-05T09:00:00.000Z'
-  }),
-  createMockConsultation('10002', { consultationStatus: 'RESPONDED' })
+  createMockConsultation('10050', { daysToRespondForConsultees: undefined })
 ]
 
 const backendResponse = (overrides = {}) => ({

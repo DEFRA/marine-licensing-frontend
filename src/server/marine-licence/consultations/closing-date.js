@@ -17,14 +17,21 @@ export const getLondonDate = (isoDateTime) => {
   return Number.isNaN(date.getTime()) ? null : londonToday(date)
 }
 
-export const getClosingDate = (consultationStartDate, duration) => {
+export const getClosingDate = (
+  consultationStartDate,
+  daysToRespondForConsultees
+) => {
   const receivedDate = getLondonDate(consultationStartDate)
 
-  if (!receivedDate || !Number.isInteger(duration) || duration < 0) {
+  if (
+    !receivedDate ||
+    !Number.isInteger(daysToRespondForConsultees) ||
+    daysToRespondForConsultees < 0
+  ) {
     return null
   }
 
-  return receivedDate.add(duration, 'day')
+  return receivedDate.add(daysToRespondForConsultees, 'day')
 }
 
 export const getDaysUntilClosing = (closingDate, now = new Date()) =>

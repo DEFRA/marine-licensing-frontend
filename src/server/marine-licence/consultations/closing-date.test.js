@@ -25,7 +25,7 @@ describe('#getLondonDate', () => {
 })
 
 describe('#getClosingDate', () => {
-  test('adds the duration in days to the received date', () => {
+  test('adds daysToRespondForConsultees to the received date', () => {
     expect(ymd(getClosingDate('2026-11-01T09:00:00.000Z', 14))).toBe(
       '2026-11-15'
     )
@@ -43,16 +43,18 @@ describe('#getClosingDate', () => {
     )
   })
 
-  test('a duration of 0 closes on the received date', () => {
+  test('a daysToRespondForConsultees of 0 closes on the received date', () => {
     expect(ymd(getClosingDate('2026-11-01T09:00:00.000Z', 0))).toBe(
       '2026-11-01'
     )
   })
 
   test.each([undefined, null, -1, 1.5, '14'])(
-    'returns null when duration is %s',
-    (duration) => {
-      expect(getClosingDate('2026-11-01T09:00:00.000Z', duration)).toBeNull()
+    'returns null when daysToRespondForConsultees is %s',
+    (daysToRespondForConsultees) => {
+      expect(
+        getClosingDate('2026-11-01T09:00:00.000Z', daysToRespondForConsultees)
+      ).toBeNull()
     }
   )
 

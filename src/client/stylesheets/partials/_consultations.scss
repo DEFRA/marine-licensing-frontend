@@ -1,0 +1,11 @@
+.app-consultations-table {
+  .app-sort-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+
+  .app-sort-link:hover {
+    text-decoration: underline;
+  }
+}

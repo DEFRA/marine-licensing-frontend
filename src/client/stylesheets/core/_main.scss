@@ -6,6 +6,12 @@
   }
 }
 
+.app-extra-wide-template {
+  .govuk-width-container {
+    @include govuk-width-container(1920px);
+  }
+}
+
 .govuk-table {
   .govuk-table__cell--nowrap {
     white-space: nowrap;

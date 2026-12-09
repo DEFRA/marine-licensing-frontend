@@ -9,8 +9,10 @@ import {
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
 import { mockMarineLicenceWithConsultationApplication } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
+vi.mock('~/src/server/common/plugins/auth/utils.js')
 
 describe('#consultation-details', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
@@ -24,6 +26,12 @@ describe('#consultation-details', () => {
         value: { consultation: { ...consultation, consultationType } }
       }
     })
+
+  beforeEach(() => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      contactId: consultation.assignedTo
+    })
+  })
 
   describe('#consultationDetailsController', () => {
     test.each([
@@ -71,7 +79,7 @@ describe('#consultation-details', () => {
         heading: 'Notification of a marine licence application',
         marineLicenceId,
         projectName: consultation.projectName,
-        hasResponded: false,
+        canRespond: true,
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
         assignPath: '/marine-licence/assign-consultation',
@@ -96,7 +104,7 @@ describe('#consultation-details', () => {
         heading: 'Request for advice for a marine licence application',
         marineLicenceId,
         projectName: consultation.projectName,
-        hasResponded: false,
+        canRespond: true,
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
         assignPath: '/marine-licence/assign-consultation',
@@ -104,4 +112,23 @@ describe('#consultation-details', () => {
       })
     })
   })
+
+  test.each([
+    ['assigned to someone else', { contactId: 'another-contact-id' }],
+    ['the user has no contact id', {}]
+  ])(
+    'Should not let the user respond when %s',
+    async (_description, userSession) => {
+      vi.mocked(getUserSession).mockResolvedValue(userSession)
+      mockGetConsultation('REQUEST_FOR_ADVICE')
+      const h = { view: vi.fn() }
+
+      await requestForAdviceController.handler(request, h)
+
+      expect(h.view).toHaveBeenCalledWith(
+        requestForAdviceViewRoute,
+        expect.objectContaining({ canRespond: false })
+      )
+    }
+  )
 })

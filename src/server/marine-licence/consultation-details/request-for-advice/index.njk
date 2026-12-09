@@ -28,7 +28,7 @@
       <p class="govuk-body">{{ notes | escape | nl2br }}</p>
     {% endif %}
 
-    {% if not hasResponded %}
+    {% if canRespond %}
       {{ govukButton({
         text: "Respond to the request",
         href: responseLink

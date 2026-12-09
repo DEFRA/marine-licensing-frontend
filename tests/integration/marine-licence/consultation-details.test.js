@@ -51,9 +51,24 @@ describe('Consultation details', () => {
       }
     })
 
+  const assignedContactId =
+    mockMarineLicenceWithConsultationApplication.consultation.assignedTo
+
   beforeEach(() => {
-    vi.mocked(getUserSession).mockResolvedValue(consulteeSession)
+    vi.mocked(getUserSession).mockResolvedValue({
+      ...consulteeSession,
+      contactId: assignedContactId
+    })
   })
+
+  const loadAsUnassignedUser = (requestUrl) => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      ...consulteeSession,
+      contactId: 'another-contact-id'
+    })
+
+    return loadPage({ requestUrl, server: getServer() })
+  }
 
   describe('Parent page redirects', () => {
     test.each([
@@ -164,6 +179,19 @@ describe('Consultation details', () => {
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
 
+    test('hides the respond link when assigned to someone else', async () => {
+      mockConsultation({ consultationType: 'APPLICATION_NOTIFICATION' })
+
+      const document = await loadAsUnassignedUser(notificationOfApplicationUrl)
+
+      expect(
+        queryByRole(document, 'heading', { name: 'If you need to respond' })
+      ).toBeNull()
+      expect(
+        queryByRole(document, 'link', { name: 'Respond to the notification' })
+      ).toBeNull()
+    })
+
     test('returns not found when the consultation is a request for advice', async () => {
       mockConsultation({ consultationType: 'REQUEST_FOR_ADVICE' })
 
@@ -259,6 +287,16 @@ describe('Consultation details', () => {
       })
 
       expect(response.statusCode).toBe(statusCodes.notFound)
+    })
+
+    test('hides the respond button when assigned to someone else', async () => {
+      mockConsultation({ consultationType: 'REQUEST_FOR_ADVICE' })
+
+      const document = await loadAsUnassignedUser(requestForAdviceUrl)
+
+      expect(
+        queryByRole(document, 'button', { name: 'Respond to the request' })
+      ).toBeNull()
     })
 
     test('returns not found when the consultation is a notification of application', async () => {

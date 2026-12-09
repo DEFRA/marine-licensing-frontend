@@ -7,6 +7,7 @@ import {
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
 import { fetchConsultation } from '#src/server/common/helpers/marine-licence/consultation/fetch-consultation.js'
 import { hasResponded } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 
 export const notificationOfApplicationViewRoute =
   'marine-licence/consultation-details/notification-of-application/index'
@@ -38,6 +39,16 @@ export const consultationDetailsController = {
   }
 }
 
+const canRespond = async (request, consultation) => {
+  const userSession = await getUserSession(request, request.state?.userSession)
+
+  return (
+    !hasResponded(consultation) &&
+    Boolean(userSession?.contactId) &&
+    consultation.assignedTo === userSession.contactId
+  )
+}
+
 const createConsultationPageController = (
   consultationType,
   viewRoute,
@@ -56,13 +67,15 @@ const createConsultationPageController = (
 
     const { response } = consultation
 
+    const canRespondToConsultation = await canRespond(request, consultation)
+
     return h.view(viewRoute, {
       pageTitle: heading,
       heading,
       marineLicenceId,
       notes: consultation.notes,
       projectName: consultation.projectName,
-      hasResponded: hasResponded(consultation),
+      canRespond: canRespondToConsultation,
       consulteeResponse: response,
       viewApplicationLink: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS}/${marineLicenceId}`,
       responseLink:

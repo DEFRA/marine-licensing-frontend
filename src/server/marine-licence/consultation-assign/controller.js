@@ -60,7 +60,7 @@ const fetchAssignableUsers = async (request) => {
   return assignableUsers
 }
 
-const toConsultationIds = (payload) => [].concat(payload?.consultationIds ?? [])
+const toConsultationIds = (payload) => [payload?.consultationIds ?? []].flat()
 
 const renderAssignPage = async (request, h, errorContext = {}) => {
   const [consultations, assignableUsers] = await Promise.all([

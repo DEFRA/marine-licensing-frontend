@@ -11,8 +11,10 @@ const row = ({
   type = 'REQUEST_FOR_ADVICE',
   status = 'RESPONSE_NEEDED',
   closing = '2026-12-10',
-  received = '2026-11-26'
+  received = '2026-11-26',
+  assignee
 }) => ({
+  assignee,
   projectName: name,
   applicationReference: ref,
   marinePlanAreas: areas,
@@ -42,7 +44,7 @@ describe('#parseSortQuery', () => {
   })
 
   test('falls back to the default for an unknown column', () => {
-    expect(parseSortQuery({ sort: 'assignedTo', order: 'desc' })).toEqual(
+    expect(parseSortQuery({ sort: 'unknown', order: 'desc' })).toEqual(
       DEFAULT_SORT
     )
   })
@@ -257,6 +259,34 @@ describe('#sortConsultations', () => {
         'MLA/2026/2',
         'MLA/2026/3',
         'MLA/2026/4'
+      ])
+    })
+  })
+
+  describe('Assigned to', () => {
+    const rows = [
+      row({ ref: 'MLA/2026/5', assignee: 'Sally Self' }),
+      row({
+        ref: 'MLA/2026/4',
+        assignee: 'Casey Consultee',
+        closing: '2026-12-11'
+      }),
+      row({
+        ref: 'MLA/2026/3',
+        assignee: 'Casey Consultee',
+        closing: '2026-12-10'
+      }),
+      row({ ref: 'MLA/2026/2', closing: '2026-12-11' }),
+      row({ ref: 'MLA/2026/1', closing: '2026-12-11' })
+    ]
+
+    test('unassigned first, then forename, then closing date, then reference', () => {
+      expect(sortBy(rows, 'assignedTo')).toEqual([
+        'MLA/2026/1',
+        'MLA/2026/2',
+        'MLA/2026/3',
+        'MLA/2026/4',
+        'MLA/2026/5'
       ])
     })
   })

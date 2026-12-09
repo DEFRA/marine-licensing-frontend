@@ -86,6 +86,25 @@ describe('#toConsultationViewModel', () => {
     expect(result.daysUntilClosing).toBeNull()
   })
 
+  test('Should look up the assignee name from the users', () => {
+    const users = { 'user-1': 'Casey Consultee' }
+
+    expect(
+      toConsultationViewModel(
+        createMockConsultation('10001', { assignedTo: 'user-1' }),
+        NOW,
+        users
+      ).assignee
+    ).toBe('Casey Consultee')
+    expect(
+      toConsultationViewModel(
+        createMockConsultation('10001', { assignedTo: 'user-2' }),
+        NOW,
+        users
+      ).assignee
+    ).toBeUndefined()
+  })
+
   test('Should default marine plan areas to an empty list', () => {
     expect(
       toConsultationViewModel(
@@ -125,6 +144,18 @@ describe('#formatConsultationsForDisplay', () => {
       { text: '6 Nov 2026' },
       { text: '-' }
     ])
+  })
+
+  test('Should show the assignee name in the last column', () => {
+    const [cells] = formatConsultationsForDisplay([
+      toConsultationViewModel(
+        createMockConsultation('10001', { assignedTo: 'user-1' }),
+        NOW,
+        { 'user-1': 'Casey Consultee' }
+      )
+    ])
+
+    expect(cells.at(-1)).toEqual({ text: 'Casey Consultee' })
   })
 
   test('Should show placeholders when optional fields are missing', () => {
@@ -217,7 +248,7 @@ describe('#buildTableHeadings', () => {
       link('status', 'asc'),
       link('closingDate', 'desc'),
       link('received', 'asc'),
-      undefined
+      link('assignedTo', 'asc')
     ])
     expect(
       headings.map((heading) => heading.attributes?.['aria-sort'])
@@ -230,7 +261,7 @@ describe('#buildTableHeadings', () => {
       'none',
       'ascending',
       'none',
-      undefined
+      'none'
     ])
   })
 
@@ -264,12 +295,6 @@ describe('#buildTableHeadings', () => {
       html: '<span class="govuk-visually-hidden">Select</span>',
       attributes: { id: 'select-all' }
     })
-  })
-
-  test('Should not make Assigned to sortable', () => {
-    const headings = buildTableHeadings({ sort: 'closingDate', order: 'asc' })
-
-    expect(headings.at(-1)).toEqual({ text: 'Assigned to' })
   })
 })
 

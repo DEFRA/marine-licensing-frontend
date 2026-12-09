@@ -158,7 +158,7 @@ describe('Consultations', () => {
       ).toHaveTextContent('20 Nov 2026Closes today')
     })
 
-    test('marks the default sort on Closing date and leaves Assigned to unsortable', async () => {
+    test('marks the default sort on Closing date', async () => {
       const document = await loadOpenConsultations(consultations)
       const headers = document.querySelectorAll('thead th')
 
@@ -168,8 +168,7 @@ describe('Consultations', () => {
         '/consultations?sort=closingDate&order=desc'
       )
       expect(headers[1]).toHaveAttribute('aria-sort', 'none')
-      expect(headers[8]).not.toHaveAttribute('aria-sort')
-      expect(within(headers[8]).queryByRole('link')).toBeNull()
+      expect(headers[8]).toHaveAttribute('aria-sort', 'none')
     })
 
     test('sorts by the column in the query string', async () => {

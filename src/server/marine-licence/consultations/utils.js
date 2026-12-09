@@ -52,7 +52,11 @@ export const getConsultationStatusCell = (status) => {
   }
 }
 
-export const toConsultationViewModel = (consultation, now = new Date()) => {
+export const toConsultationViewModel = (
+  consultation,
+  now = new Date(),
+  users = {}
+) => {
   const closingDate = getClosingDate(
     consultation.consultationStartDate,
     consultation.daysToRespondForConsultees
@@ -65,7 +69,8 @@ export const toConsultationViewModel = (consultation, now = new Date()) => {
     ),
     receivedDate: getLondonDate(consultation.consultationStartDate),
     closingDate,
-    daysUntilClosing: getDaysUntilClosing(closingDate, now)
+    daysUntilClosing: getDaysUntilClosing(closingDate, now),
+    assignee: users[consultation.assignedTo]
   }
 }
 
@@ -133,7 +138,7 @@ export const formatConsultationsForDisplay = (consultations) =>
         ? consultation.receivedDate.format(DISPLAY_DATE_FORMAT)
         : '-'
     },
-    EMPTY_CELL
+    { text: consultation.assignee || '-' }
   ])
 
 const TABLE_COLUMNS = [
@@ -144,7 +149,7 @@ const TABLE_COLUMNS = [
   { text: 'Status', sortKey: SORT_COLUMN.STATUS },
   { text: 'Closing date', sortKey: SORT_COLUMN.CLOSING_DATE },
   { text: 'Received', sortKey: SORT_COLUMN.RECEIVED },
-  { text: 'Assigned to' }
+  { text: 'Assigned to', sortKey: SORT_COLUMN.ASSIGNED_TO }
 ]
 
 const ARIA_SORT = {

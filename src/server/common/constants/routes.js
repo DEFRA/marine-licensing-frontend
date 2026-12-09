@@ -216,8 +216,7 @@ export const marineLicenceConsultationDetailsRoutes = {
     '/marine-licence/request-for-advice/{marineLicenceId}',
   MARINE_LICENCE_CONSULTATION_RESPONSE:
     '/marine-licence/consultation-response/{marineLicenceId}',
-  MARINE_LICENCE_CONSULTATION_ASSIGN:
-    '/marine-licence/assign-consultation'
+  MARINE_LICENCE_CONSULTATION_ASSIGN: '/marine-licence/assign-consultation'
 }
 
 export const defraIdGuidanceRoutes = {

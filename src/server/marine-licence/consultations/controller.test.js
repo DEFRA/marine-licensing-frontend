@@ -8,8 +8,12 @@ import { apiRoutes } from '#src/server/common/constants/routes.js'
 import { createMockConsultation } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
+import { getCachedUsers } from '#src/server/common/helpers/users-cache/users-cache.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
+vi.mock('~/src/server/common/plugins/auth/utils.js')
+vi.mock('~/src/server/common/helpers/users-cache/users-cache.js')
 
 describe('#consultationsController', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
@@ -56,6 +60,20 @@ describe('#consultationsController', () => {
       assignPath: '/marine-licence/assign-consultation',
       headings: expect.any(Array),
       consultations: [expect.any(Array)]
+    })
+  })
+
+  test('Should show assignee names from the users cache', async () => {
+    vi.mocked(getUserSession).mockResolvedValue({ organisationId: 'org-1' })
+    vi.mocked(getCachedUsers).mockResolvedValue({ 'user-1': 'Casey Consultee' })
+
+    const { request, context } = await render([
+      createMockConsultation('10001', { assignedTo: 'user-1' })
+    ])
+
+    expect(getCachedUsers).toHaveBeenCalledWith(request, 'org-1')
+    expect(context.consultations[0].at(-1)).toEqual({
+      text: 'Casey Consultee'
     })
   })
 

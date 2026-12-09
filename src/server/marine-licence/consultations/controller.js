@@ -16,6 +16,8 @@ import {
 } from '#src/server/common/constants/routes.js'
 import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
 import { errorDescriptionByFieldName } from '#src/server/common/helpers/errors.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
+import { getCachedUsers } from '#src/server/common/helpers/users-cache/users-cache.js'
 
 export const CONSULTATIONS_VIEW_ROUTE = 'marine-licence/consultations/index'
 
@@ -29,6 +31,12 @@ const getAssignErrors = (request) => {
   }
 
   return { errorSummary, errors: errorDescriptionByFieldName(errorSummary) }
+}
+
+const getCachedUserNames = async (request) => {
+  const userSession = await getUserSession(request, request.state?.userSession)
+
+  return (await getCachedUsers(request, userSession?.organisationId)) ?? {}
 }
 
 const fetchConsultationsOrEmpty = async (request) => {
@@ -47,8 +55,9 @@ export const consultationsController = {
   handler: async (request, h) => {
     const now = new Date()
     const sortState = parseSortQuery(request.query)
+    const users = await getCachedUserNames(request)
     const open = (await fetchConsultationsOrEmpty(request))
-      .map((consultation) => toConsultationViewModel(consultation, now))
+      .map((consultation) => toConsultationViewModel(consultation, now, users))
       .filter(isOpenConsultation)
 
     return h.view(CONSULTATIONS_VIEW_ROUTE, {

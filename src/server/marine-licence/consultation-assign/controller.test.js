@@ -19,6 +19,7 @@ import {
   createMockH
 } from '#src/server/test-helpers/mocks/helpers.js'
 import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
+import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
@@ -82,6 +83,35 @@ describe('#consultationAssignSubmitController', () => {
     )
 
     expect(setCachedUsers).not.toHaveBeenCalled()
+  })
+
+  test('reads the error and redirects to consultations when none are selected', async () => {
+    const request = buildRequest({})
+    const h = createMockH()
+    const { error } =
+      consultationAssignSubmitController.options.validate.payload.validate(
+        request.payload
+      )
+
+    await consultationAssignSubmitController.options.validate.failAction(
+      request,
+      h,
+      error
+    )
+
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATIONS_ERROR_KEY,
+      [
+        {
+          field: ['consultationIds'],
+          href: '#consultationIds',
+          text: 'Select the consultations you want to assign'
+        }
+      ],
+      true
+    )
+    expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)
+    expect(h.view).not.toHaveBeenCalled()
   })
 
   test('sends a single consultation id to the api as an array', async () => {

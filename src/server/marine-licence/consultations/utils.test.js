@@ -108,6 +108,9 @@ describe('#formatConsultationsForDisplay', () => {
       display({ marinePlanAreas: ['South West inshore', 'South inshore'] })
     ).toEqual([
       {
+        html: '<div class="govuk-checkboxes govuk-checkboxes--small"><div class="govuk-checkboxes__item"><input class="govuk-checkboxes__input" id="consultationIds" name="consultationIds" type="checkbox" value="id-10001"><label class="govuk-label govuk-checkboxes__label" for="consultationIds"><span class="govuk-visually-hidden">Select Project 10001</span></label></div></div>'
+      },
+      {
         html: `<a href="${expectedLink}" class="govuk-link govuk-link--no-visited-state">Project 10001</a>`
       },
       { text: 'MLA/2026/10001' },
@@ -132,7 +135,7 @@ describe('#formatConsultationsForDisplay', () => {
       )
     ])
 
-    expect(cells.slice(1)).toEqual([
+    expect(cells.slice(2)).toEqual([
       { text: '-' },
       { text: '-' },
       { text: '-' },
@@ -144,7 +147,7 @@ describe('#formatConsultationsForDisplay', () => {
   })
 
   test('Should escape the project name and marine plan areas', () => {
-    const [nameCell, , areaCell] = display({
+    const [selectCell, nameCell, , areaCell] = display({
       projectName: '<script>alert(1)</script>',
       marinePlanAreas: ['<b>Area</b>']
     })
@@ -152,6 +155,21 @@ describe('#formatConsultationsForDisplay', () => {
     expect(nameCell.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     expect(nameCell.html).not.toContain('<script>')
     expect(areaCell.html).toBe('&lt;b&gt;Area&lt;/b&gt;')
+    expect(selectCell.html).toContain(
+      'Select &lt;script&gt;alert(1)&lt;/script&gt;'
+    )
+  })
+
+  test('Should give each row checkbox a unique id, using consultationIds for the first', () => {
+    const rows = formatConsultationsForDisplay(
+      ['10001', '10002'].map((ref) =>
+        toConsultationViewModel(createMockConsultation(ref), NOW)
+      )
+    )
+
+    expect(rows[0][0].html).toContain('id="consultationIds"')
+    expect(rows[1][0].html).toContain('id="consultationIds-2"')
+    expect(rows[1][0].html).toContain('value="id-10002"')
   })
 })
 
@@ -191,6 +209,7 @@ describe('#buildTableHeadings', () => {
     const link = (sort, order) => `/consultations?sort=${sort}&order=${order}`
 
     expect(headings.map(sortLink)).toEqual([
+      undefined,
       link('applicationName', 'asc'),
       link('reference', 'asc'),
       link('marinePlanArea', 'asc'),
@@ -203,6 +222,7 @@ describe('#buildTableHeadings', () => {
     expect(
       headings.map((heading) => heading.attributes?.['aria-sort'])
     ).toEqual([
+      undefined,
       'none',
       'none',
       'none',
@@ -215,7 +235,7 @@ describe('#buildTableHeadings', () => {
   })
 
   test('Should show the column name and a hidden sort arrow in the link', () => {
-    const [applicationName] = buildTableHeadings({
+    const [, applicationName] = buildTableHeadings({
       sort: 'closingDate',
       order: 'asc'
     })
@@ -228,10 +248,22 @@ describe('#buildTableHeadings', () => {
   test('Should link the active column back to ascending when it is descending', () => {
     const headings = buildTableHeadings({ sort: 'reference', order: 'desc' })
 
-    expect(sortLink(headings[1])).toBe(
+    expect(sortLink(headings[2])).toBe(
       '/consultations?sort=reference&order=asc'
     )
-    expect(headings[1].attributes).toEqual({ 'aria-sort': 'descending' })
+    expect(headings[2].attributes).toEqual({ 'aria-sort': 'descending' })
+  })
+
+  test('Should start with a select all column for the MOJ multi select', () => {
+    const [selectAll] = buildTableHeadings({
+      sort: 'closingDate',
+      order: 'asc'
+    })
+
+    expect(selectAll).toEqual({
+      html: '<span class="govuk-visually-hidden">Select</span>',
+      attributes: { id: 'select-all' }
+    })
   })
 
   test('Should not make Assigned to sortable', () => {

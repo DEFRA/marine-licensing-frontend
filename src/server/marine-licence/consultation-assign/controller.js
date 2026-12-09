@@ -15,11 +15,13 @@ import {
   getCachedUsers,
   setCachedUsers
 } from '#src/server/common/helpers/users-cache/users-cache.js'
+import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
 
 export const CONSULTATION_ASSIGN_VIEW_ROUTE =
   'marine-licence/consultation-assign/index'
 
 export const consultationAssignErrorMessages = {
+  CONSULTATIONS_REQUIRED: 'Select the consultations you want to assign',
   CONSULTATION_USER_REQUIRED: 'Select who you want to assign to'
 }
 
@@ -106,9 +108,16 @@ export const consultationAssignSubmitController = {
           err.details,
           consultationAssignErrorMessages
         )
+        const errors = errorDescriptionByFieldName(errorSummary)
+
+        if (errors.consultationIds) {
+          request.yar.flash(CONSULTATIONS_ERROR_KEY, errorSummary, true)
+          return h.redirect(routes.CONSULTATIONS).takeover()
+        }
+
         const response = await renderAssignPage(request, h, {
           payload: request.payload,
-          errors: errorDescriptionByFieldName(errorSummary),
+          errors,
           errorSummary
         })
 

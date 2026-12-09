@@ -6,18 +6,21 @@ import {
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { apiRoutes } from '#src/server/common/constants/routes.js'
 import { createMockConsultation } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
+import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 
 describe('#consultationsController', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
 
-  const render = async (consultations) => {
+  const render = async (consultations, flashed = []) => {
     authenticatedGetRequestMock.mockResolvedValueOnce({
       payload: { value: { consultations } }
     })
     const h = { view: vi.fn() }
-    const request = { query: {}, logger: { error: vi.fn() } }
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue(flashed)
 
     await consultationsController.handler(request, h)
 
@@ -50,6 +53,7 @@ describe('#consultationsController', () => {
       pageTitle: 'Consultations',
       heading: 'Consultations',
       openConsultationsPath: '/consultations',
+      assignPath: '/marine-licence/assign-consultation',
       headings: expect.any(Array),
       consultations: [expect.any(Array)]
     })
@@ -58,7 +62,8 @@ describe('#consultationsController', () => {
   test('Should log the error and render an empty table when the fetch fails', async () => {
     authenticatedGetRequestMock.mockRejectedValueOnce(new Error('API Error'))
     const h = { view: vi.fn() }
-    const request = { query: {}, logger: { error: vi.fn() } }
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue([])
 
     await consultationsController.handler(request, h)
 
@@ -69,6 +74,27 @@ describe('#consultationsController', () => {
     expect(h.view).toHaveBeenCalledWith(
       CONSULTATIONS_VIEW_ROUTE,
       expect.objectContaining({ consultations: [] })
+    )
+  })
+
+  test('Should show the yar flash error from the assign page', async () => {
+    const error = {
+      field: ['consultationIds'],
+      href: '#consultationIds',
+      text: 'Select the consultations you want to assign'
+    }
+
+    const { request, context } = await render(
+      [createMockConsultation('10001')],
+      [error]
+    )
+
+    expect(request.yar.flash).toHaveBeenCalledWith(CONSULTATIONS_ERROR_KEY)
+    expect(context).toEqual(
+      expect.objectContaining({
+        errorSummary: [error],
+        errors: { consultationIds: error }
+      })
     )
   })
 })

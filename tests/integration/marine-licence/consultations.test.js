@@ -1,6 +1,9 @@
 import { vi } from 'vitest'
 import { getByRole, within } from '@testing-library/dom'
-import { routes } from '~/src/server/common/constants/routes.js'
+import {
+  marineLicenceConsultationDetailsRoutes,
+  routes
+} from '~/src/server/common/constants/routes.js'
 import {
   mockMarineLicence,
   setupTestServer
@@ -15,7 +18,11 @@ import {
   employeeSession
 } from '~/tests/integration/shared/session-fixtures.js'
 import { getUserSession } from '~/src/server/common/plugins/auth/utils.js'
-import { makeGetRequest } from '~/src/server/test-helpers/server-requests.js'
+import {
+  makeGetRequest,
+  makePostRequest
+} from '~/src/server/test-helpers/server-requests.js'
+import { JSDOM } from 'jsdom'
 import { statusCodes } from '~/src/server/common/constants/status-codes.js'
 
 vi.mock('~/src/server/common/plugins/auth/utils.js')
@@ -98,7 +105,7 @@ describe('Consultations', () => {
 
     const rowReferences = (document) =>
       [...document.querySelectorAll('tbody tr')].map((row) =>
-        row.querySelectorAll('td')[1].textContent.trim()
+        row.querySelectorAll('td')[2].textContent.trim()
       )
 
     test('shows only open consultations, by closing date, with the count in the sub-navigation', async () => {
@@ -125,6 +132,7 @@ describe('Consultations', () => {
         th.textContent.trim()
       )
       expect(headers).toEqual([
+        'Select',
         'Application name',
         'Reference',
         'Marine plan area',
@@ -141,12 +149,12 @@ describe('Consultations', () => {
           .querySelectorAll('td')
 
       const today = cells('MLA/2026/10024')
-      expect(today[1].textContent.trim()).toBe('MLA/2026/10024')
-      expect(cells('MLA/2026/10029')[2].innerHTML).toBe(
+      expect(today[2].textContent.trim()).toBe('MLA/2026/10024')
+      expect(cells('MLA/2026/10029')[3].innerHTML).toBe(
         'South inshore<br>South West inshore'
       )
       expect(
-        today[5].querySelector('.app-contextual-date--red')
+        today[6].querySelector('.app-contextual-date--red')
       ).toHaveTextContent('20 Nov 2026Closes today')
     })
 
@@ -154,14 +162,14 @@ describe('Consultations', () => {
       const document = await loadOpenConsultations(consultations)
       const headers = document.querySelectorAll('thead th')
 
-      expect(headers[5]).toHaveAttribute('aria-sort', 'ascending')
-      expect(within(headers[5]).getByRole('link')).toHaveAttribute(
+      expect(headers[6]).toHaveAttribute('aria-sort', 'ascending')
+      expect(within(headers[6]).getByRole('link')).toHaveAttribute(
         'href',
         '/consultations?sort=closingDate&order=desc'
       )
-      expect(headers[0]).toHaveAttribute('aria-sort', 'none')
-      expect(headers[7]).not.toHaveAttribute('aria-sort')
-      expect(within(headers[7]).queryByRole('link')).toBeNull()
+      expect(headers[1]).toHaveAttribute('aria-sort', 'none')
+      expect(headers[8]).not.toHaveAttribute('aria-sort')
+      expect(within(headers[8]).queryByRole('link')).toBeNull()
     })
 
     test('sorts by the column in the query string', async () => {
@@ -179,8 +187,8 @@ describe('Consultations', () => {
         'MLA/2026/10024'
       ])
       const headers = document.querySelectorAll('thead th')
-      expect(headers[1]).toHaveAttribute('aria-sort', 'descending')
-      expect(headers[5]).toHaveAttribute('aria-sort', 'none')
+      expect(headers[2]).toHaveAttribute('aria-sort', 'descending')
+      expect(headers[6]).toHaveAttribute('aria-sort', 'none')
     })
 
     test('wraps the table in a focusable, labelled scrollable pane', async () => {
@@ -191,6 +199,56 @@ describe('Consultations', () => {
       expect(pane).toHaveAttribute('tabindex', '0')
       expect(pane).toHaveAttribute('aria-label', 'Open consultations')
       expect(pane.querySelector('table')).not.toBeNull()
+    })
+
+    test('posts the selected consultations to the assign page', async () => {
+      const document = await loadOpenConsultations(consultations)
+      const form = document.querySelector(
+        `form[action="${marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN}"]`
+      )
+
+      expect(within(form).getByRole('button', { name: 'Assign' })).toHaveClass(
+        'govuk-button--secondary'
+      )
+      expect(
+        within(form).getByRole('checkbox', { name: 'Select Project 10024' })
+      ).toHaveAttribute('value', 'id-10024')
+      expect(form.querySelector('table')).toHaveAttribute(
+        'data-module',
+        'moj-multi-select'
+      )
+    })
+
+    test('shows an error when assign is clicked without a selection', async () => {
+      mockMarineLicence({ consultations })
+      const response = await makePostRequest({
+        url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
+        server: getServer()
+      })
+
+      expect(response.statusCode).toBe(statusCodes.redirect)
+      expect(response.headers.location).toBe(routes.CONSULTATIONS)
+
+      const page = await makeGetRequest({
+        url: routes.CONSULTATIONS,
+        server: getServer(),
+        headers: { cookie: response.headers['set-cookie'][0].split(';')[0] }
+      })
+      const { document } = new JSDOM(page.result).window
+
+      expect(
+        within(document.querySelector('.govuk-error-summary')).getByRole(
+          'link',
+          { name: 'Select the consultations you want to assign' }
+        )
+      ).toHaveAttribute('href', '#consultationIds')
+      expect(document.querySelector('#consultationIds')).toHaveAttribute(
+        'value',
+        'id-10024'
+      )
+      expect(
+        document.querySelector('.govuk-form-group--error table')
+      ).not.toBeNull()
     })
 
     test('shows an empty state when there are no open consultations', async () => {

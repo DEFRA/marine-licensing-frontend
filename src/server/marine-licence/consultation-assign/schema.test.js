@@ -21,7 +21,7 @@ describe('#consultationAssignSchema', () => {
 
   test('fails when consultationIds is missing', () => {
     const { error } = consultationAssignSchema.validate({ user: userId })
-    expect(error).toBeDefined()
+    expect(error?.message).toBe('CONSULTATIONS_REQUIRED')
   })
 
   test('fails when user is empty', () => {

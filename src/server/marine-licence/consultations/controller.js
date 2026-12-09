@@ -10,11 +10,26 @@ import {
   sortConsultations
 } from '#src/server/marine-licence/consultations/sort.js'
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
-import { routes } from '#src/server/common/constants/routes.js'
+import {
+  marineLicenceConsultationDetailsRoutes,
+  routes
+} from '#src/server/common/constants/routes.js'
+import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
+import { errorDescriptionByFieldName } from '#src/server/common/helpers/errors.js'
 
 export const CONSULTATIONS_VIEW_ROUTE = 'marine-licence/consultations/index'
 
 const CONSULTATIONS_PAGE_TITLE = 'Consultations'
+
+const getAssignErrors = (request) => {
+  const errorSummary = request.yar.flash(CONSULTATIONS_ERROR_KEY)
+
+  if (!errorSummary.length) {
+    return {}
+  }
+
+  return { errorSummary, errors: errorDescriptionByFieldName(errorSummary) }
+}
 
 const fetchConsultationsOrEmpty = async (request) => {
   try {
@@ -40,10 +55,13 @@ export const consultationsController = {
       pageTitle: CONSULTATIONS_PAGE_TITLE,
       heading: CONSULTATIONS_PAGE_TITLE,
       openConsultationsPath: routes.CONSULTATIONS,
+      assignPath:
+        marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
       headings: buildTableHeadings(sortState),
       consultations: formatConsultationsForDisplay(
         sortConsultations(open, sortState)
-      )
+      ),
+      ...getAssignErrors(request)
     })
   }
 }

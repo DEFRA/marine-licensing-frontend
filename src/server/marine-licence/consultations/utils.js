@@ -102,8 +102,26 @@ export const getClosingDateCell = ({
   }
 }
 
+const getSelectCell = ({ id, projectName }, index) => {
+  const inputId = index ? `consultationIds-${index + 1}` : 'consultationIds'
+
+  return {
+    html: [
+      '<div class="govuk-checkboxes govuk-checkboxes--small">',
+      '<div class="govuk-checkboxes__item">',
+      `<input class="govuk-checkboxes__input" id="${inputId}" name="consultationIds" type="checkbox" value="${escapeHtml(id)}">`,
+      `<label class="govuk-label govuk-checkboxes__label" for="${inputId}">`,
+      `<span class="govuk-visually-hidden">Select ${escapeHtml(projectName)}</span>`,
+      '</label>',
+      '</div>',
+      '</div>'
+    ].join('')
+  }
+}
+
 export const formatConsultationsForDisplay = (consultations) =>
-  consultations.map((consultation) => [
+  consultations.map((consultation, index) => [
+    getSelectCell(consultation, index),
     getApplicationNameCell(consultation),
     { text: consultation.applicationReference || '-' },
     getMarinePlanAreaCell(consultation),
@@ -160,9 +178,16 @@ const buildSortableHeading = ({ text, sortKey }, { sort, order }) => {
   }
 }
 
-export const buildTableHeadings = (sortState) =>
-  TABLE_COLUMNS.map((column) =>
+const SELECT_ALL_HEADING = {
+  html: '<span class="govuk-visually-hidden">Select</span>',
+  attributes: { id: 'select-all' }
+}
+
+export const buildTableHeadings = (sortState) => [
+  SELECT_ALL_HEADING,
+  ...TABLE_COLUMNS.map((column) =>
     column.sortKey
       ? buildSortableHeading(column, sortState)
       : { text: column.text }
   )
+]

@@ -1,4 +1,13 @@
-import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
+import {
+  apiRoutes,
+  marineLicenceConsultationDetailsRoutes,
+  routes
+} from '#src/server/common/constants/routes.js'
+import {
+  clearStoredReferrer,
+  getBackUrl,
+  storeReferrer
+} from '#src/server/common/helpers/referrer-validation.js'
 import {
   authenticatedGetRequest,
   authenticatedPatchRequest
@@ -19,6 +28,9 @@ import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
 
 export const CONSULTATION_ASSIGN_VIEW_ROUTE =
   'marine-licence/consultation-assign/index'
+
+const ASSIGN_PATH =
+  marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN
 
 export const consultationAssignErrorMessages = {
   CONSULTATIONS_REQUIRED: 'Select the consultations you want to assign',
@@ -62,6 +74,9 @@ const fetchAssignableUsers = async (request) => {
 
 const toConsultationIds = (payload) => [payload?.consultationIds ?? []].flat()
 
+const getReturnLink = (request) =>
+  getBackUrl(request, routes.CONSULTATIONS, [ASSIGN_PATH])
+
 const renderAssignPage = async (request, h, errorContext = {}) => {
   const [consultations, assignableUsers] = await Promise.all([
     getSelectedConsultations(request, toConsultationIds(request.payload)),
@@ -72,9 +87,11 @@ const renderAssignPage = async (request, h, errorContext = {}) => {
     return h.redirect(routes.CONSULTATIONS)
   }
 
+  storeReferrer(request, request.headers?.referer, [ASSIGN_PATH])
+
   return h.view(CONSULTATION_ASSIGN_VIEW_ROUTE, {
     ...consultationAssignSettings,
-    backLink: routes.CONSULTATIONS,
+    backLink: getReturnLink(request),
     consultationIds: consultations.map(({ id }) => id),
     consultations: consultations.map((consultation) => ({
       projectName: consultation.projectName,
@@ -132,7 +149,10 @@ export const consultationAssignSubmitController = {
         user: request.payload.user
       })
 
-      return h.redirect(routes.CONSULTATIONS)
+      const returnLink = getReturnLink(request)
+      clearStoredReferrer(request)
+
+      return h.redirect(returnLink)
     }
 
     return renderAssignPage(request, h)

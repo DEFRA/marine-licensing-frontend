@@ -74,6 +74,7 @@ describe('#consultation-details', () => {
         hasResponded: false,
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
+        assignPath: '/marine-licence/assign-consultation',
         backLink: routes.CONSULTATIONS
       })
     })
@@ -98,6 +99,7 @@ describe('#consultation-details', () => {
         hasResponded: false,
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
+        assignPath: '/marine-licence/assign-consultation',
         backLink: routes.CONSULTATIONS
       })
     })

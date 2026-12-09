@@ -18,6 +18,7 @@ import {
 } from '~/src/server/test-helpers/server-requests.js'
 import { statusCodes } from '~/src/server/common/constants/status-codes.js'
 import { vi } from 'vitest'
+import { JSDOM } from 'jsdom'
 import { expectInputError } from '~/tests/integration/shared/expect-utils.js'
 import {
   mockConsultation,
@@ -124,6 +125,52 @@ describe('Assign consultation', () => {
       { ids: [mockConsultation.id, unassignedConsultation.id], user: userId }
     )
     expect(response.headers.location).toBe(routes.CONSULTATIONS)
+  })
+
+  describe('from the consultation details page', () => {
+    const detailsUrl =
+      marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_REQUEST_FOR_ADVICE.replace(
+        '{marineLicenceId}',
+        mockConsultation.id
+      )
+
+    const openFromDetails = () =>
+      makePostRequest({
+        url: consultationAssignUrl,
+        server: getServer(),
+        formData: { consultationIds: mockConsultation.id },
+        headers: { referer: `http://localhost${detailsUrl}` }
+      })
+
+    test('links back to the consultation details', async () => {
+      const response = await openFromDetails()
+      const { document } = new JSDOM(response.result).window
+
+      expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
+        'href',
+        detailsUrl
+      )
+      expect(getByRole(document, 'link', { name: 'Cancel' })).toHaveAttribute(
+        'href',
+        detailsUrl
+      )
+    })
+
+    test('assigns and redirects to the consultation details', async () => {
+      const page = await openFromDetails()
+
+      const response = await makePostRequest({
+        url: consultationAssignUrl,
+        server: getServer(),
+        formData: { consultationIds: mockConsultation.id, user: userId },
+        headers: {
+          cookie: page.headers['set-cookie'][0].split(';')[0],
+          referer: `http://localhost${consultationAssignUrl}`
+        }
+      })
+
+      expect(response.headers.location).toBe(detailsUrl)
+    })
   })
 
   test('shows an error when submitted without a selection', async () => {

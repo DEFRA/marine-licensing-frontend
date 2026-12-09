@@ -1,5 +1,6 @@
 {% extends 'layouts/page.njk' %}
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
 
 {% block beforeContent %}
 {{ super() }}
@@ -35,6 +36,17 @@
 
       <p class="govuk-body">{{ consulteeResponse | escape | nl2br }}</p>
     {% endif %}
+
+    <form method="POST" action="{{ assignPath }}" novalidate>
+      <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+      <input type="hidden" name="consultationIds" value="{{ marineLicenceId }}" />
+
+      {{ govukButton({
+        text: "Assign",
+        classes: "govuk-button--secondary",
+        preventDoubleClick: true
+      }) }}
+    </form>
 
   </div>
 </div>

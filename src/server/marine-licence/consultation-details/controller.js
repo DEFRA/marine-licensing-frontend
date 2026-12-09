@@ -70,6 +70,8 @@ const createConsultationPageController = (
           '{marineLicenceId}',
           marineLicenceId
         ),
+      assignPath:
+        marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
       backLink: routes.CONSULTATIONS
     })
   }

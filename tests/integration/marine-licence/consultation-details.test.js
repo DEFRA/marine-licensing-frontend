@@ -272,4 +272,31 @@ describe('Consultation details', () => {
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
   })
+
+  describe('Assign button', () => {
+    test.each([
+      ['APPLICATION_NOTIFICATION', notificationOfApplicationUrl],
+      ['REQUEST_FOR_ADVICE', requestForAdviceUrl]
+    ])(
+      'posts the consultation id to the assign page from %s',
+      async (consultationType, url) => {
+        mockConsultation({ consultationType })
+
+        const document = await loadPage({
+          requestUrl: url,
+          server: getServer()
+        })
+        const form = document.querySelector(
+          `form[action="${marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN}"]`
+        )
+
+        expect(getByRole(form, 'button', { name: 'Assign' })).toHaveClass(
+          'govuk-button--secondary'
+        )
+        expect(form.querySelector('input[name="consultationIds"]')).toHaveValue(
+          marineLicenceId
+        )
+      }
+    )
+  })
 })

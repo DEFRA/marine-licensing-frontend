@@ -41,6 +41,17 @@
       <p class="govuk-body">{{ consulteeResponse | escape | nl2br }}</p>
     {% endif %}
 
+    <form method="POST" action="{{ assignPath }}" novalidate>
+      <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+      <input type="hidden" name="consultationIds" value="{{ marineLicenceId }}" />
+
+      {{ govukButton({
+        text: "Assign",
+        classes: "govuk-button--secondary",
+        preventDoubleClick: true
+      }) }}
+    </form>
+
   </div>
 </div>
 {% endblock %}

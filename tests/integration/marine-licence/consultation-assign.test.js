@@ -1,0 +1,157 @@
+import { getByRole, getByText } from '@testing-library/dom'
+import {
+  apiRoutes,
+  marineLicenceConsultationDetailsRoutes,
+  routes
+} from '~/src/server/common/constants/routes.js'
+import {
+  mockConsultationAssign,
+  setupTestServer
+} from '~/tests/integration/shared/test-setup-helpers.js'
+import { authenticatedPatchRequest } from '~/src/server/common/helpers/authenticated-requests.js'
+import { submitForm } from '~/tests/integration/shared/app-server.js'
+import { getUserSession } from '~/src/server/common/plugins/auth/utils.js'
+import { consulteeSession } from '~/tests/integration/shared/session-fixtures.js'
+import {
+  makeGetRequest,
+  makePostRequest
+} from '~/src/server/test-helpers/server-requests.js'
+import { statusCodes } from '~/src/server/common/constants/status-codes.js'
+import { vi } from 'vitest'
+import { expectInputError } from '~/tests/integration/shared/expect-utils.js'
+import {
+  mockConsultation,
+  mockConsultations
+} from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
+
+vi.mock('~/src/server/common/plugins/auth/utils.js')
+
+describe('Assign consultation', () => {
+  const getServer = setupTestServer()
+  const consultationAssignUrl =
+    marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN
+  const selectLabel = 'Who do you want to assign it to?'
+  const userId = crypto.randomUUID()
+  const unassignedConsultation = mockConsultations[1]
+
+  beforeEach(() => {
+    vi.mocked(getUserSession).mockResolvedValue(consulteeSession)
+    mockConsultationAssign({
+      consultations: [
+        { ...mockConsultation, assignedTo: userId },
+        ...mockConsultations
+      ],
+      users: { [userId]: 'Casey Consultee' }
+    })
+  })
+
+  test('page elements', async () => {
+    const { document } = await submitForm({
+      requestUrl: consultationAssignUrl,
+      server: getServer(),
+      formData: { consultationIds: mockConsultation.id }
+    })
+
+    expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
+      'Assign consultation'
+    )
+    expect(
+      getByText(document, 'You have selected 1 consultation:')
+    ).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'Test Marine Project (MLA/2026/10003) – currently assigned to Casey Consultee'
+      )
+    ).toBeInTheDocument()
+    expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      routes.CONSULTATIONS
+    )
+    expect(getByRole(document, 'link', { name: 'Cancel' })).toHaveAttribute(
+      'href',
+      routes.CONSULTATIONS
+    )
+    expect(
+      getByRole(document, 'button', { name: 'Assign' })
+    ).toBeInTheDocument()
+
+    const select = getByRole(document, 'combobox', { name: selectLabel })
+    expect(select).toHaveValue('')
+    expect(
+      getByRole(select, 'option', { name: 'Casey Consultee' })
+    ).toHaveValue(userId)
+  })
+
+  test('lists multiple selected consultations', async () => {
+    const { document } = await submitForm({
+      requestUrl: consultationAssignUrl,
+      server: getServer(),
+      formData: {
+        consultationIds: [mockConsultation.id, unassignedConsultation.id]
+      }
+    })
+
+    expect(
+      getByText(document, 'You have selected 2 consultations:')
+    ).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'Slipway extension (MLA/2026/10002) – currently unassigned'
+      )
+    ).toBeInTheDocument()
+    expect(
+      getByRole(document, 'combobox', {
+        name: 'Who do you want to assign them to?'
+      })
+    ).toBeInTheDocument()
+  })
+
+  test('assigns the consultations and redirects', async () => {
+    const response = await makePostRequest({
+      url: consultationAssignUrl,
+      server: getServer(),
+      formData: {
+        consultationIds: [mockConsultation.id, unassignedConsultation.id],
+        user: userId
+      }
+    })
+
+    expect(authenticatedPatchRequest).toHaveBeenCalledWith(
+      expect.anything(),
+      apiRoutes.ASSIGN_CONSULTATION,
+      { ids: [mockConsultation.id, unassignedConsultation.id], user: userId }
+    )
+    expect(response.headers.location).toBe(routes.CONSULTATIONS)
+  })
+
+  test('shows an error when submitted without a selection', async () => {
+    const { document } = await submitForm({
+      requestUrl: consultationAssignUrl,
+      server: getServer(),
+      formData: { consultationIds: mockConsultation.id, user: '' }
+    })
+
+    expectInputError({
+      document,
+      inputLabel: selectLabel,
+      errorMessage: 'Select who you want to assign to'
+    })
+    expect(
+      getByRole(document, 'heading', { level: 2, name: selectLabel }).closest(
+        '.govuk-form-group'
+      )
+    ).toHaveClass('govuk-form-group--error')
+  })
+
+  test('redirects to consultations when the url is accessed directly', async () => {
+    const response = await makeGetRequest({
+      url: consultationAssignUrl,
+      server: getServer()
+    })
+
+    expect(response.statusCode).toBe(statusCodes.redirect)
+    expect(response.headers.location).toBe(routes.CONSULTATIONS)
+  })
+})

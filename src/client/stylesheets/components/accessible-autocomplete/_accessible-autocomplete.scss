@@ -14,6 +14,10 @@
   }
 }
 
+.autocomplete__wrapper--small {
+  max-width: 20em;
+}
+
 .autocomplete__wrapper * {
   @include govuk-typography-common($font-family: $govuk-font-family);
 }

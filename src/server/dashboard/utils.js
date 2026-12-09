@@ -15,6 +15,10 @@ import {
   WITHDRAWABLE_MARINE_LICENCE_STATUSES
 } from '#src/server/common/constants/projects.js'
 import { getTagStyle } from '#src/server/common/helpers/ui/get-tag-style.js'
+import {
+  getCachedUsers,
+  setCachedUsers
+} from '#src/server/common/helpers/users-cache/users-cache.js'
 import escapeHtml from 'lodash/escape.js'
 import {
   MARINE_LICENCE_TYPE,
@@ -120,9 +124,8 @@ const resolveMissingUsers = async (request, missingContactIds) => {
 export const fetchProjects = async (request, payload = {}) => {
   const userSession = await getUserSession(request, request.state?.userSession)
   const organisationId = userSession?.organisationId
-  const cache = request.server?.app.dashboardUsersCache
 
-  const cachedUsers = organisationId ? await cache.get(organisationId) : null
+  const cachedUsers = await getCachedUsers(request, organisationId)
   const requestPayload = cachedUsers ? { ...payload, skipUsers: true } : payload
 
   const result = await authenticatedPostRequest(
@@ -131,14 +134,11 @@ export const fetchProjects = async (request, payload = {}) => {
     requestPayload
   )
 
-  const setCachedUsers = (usersToCache) =>
-    organisationId ? cache.set(organisationId, usersToCache) : null
-
   let users = cachedUsers ?? result.payload?.value?.users ?? {}
 
   if (!cachedUsers) {
     if (Object.keys(users).length) {
-      await setCachedUsers(users)
+      await setCachedUsers(request, organisationId, users)
     }
     return result
   }
@@ -151,7 +151,7 @@ export const fetchProjects = async (request, payload = {}) => {
 
     if (Object.keys(resolvedUsers).length) {
       users = { ...users, ...resolvedUsers }
-      await setCachedUsers(users)
+      await setCachedUsers(request, organisationId, users)
     }
   }
 

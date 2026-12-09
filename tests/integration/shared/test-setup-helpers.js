@@ -24,6 +24,7 @@ import {
   setMarineLicenceCache
 } from '~/src/server/common/helpers/marine-licence/session-cache/utils.js'
 import { mockExemptionMcmsContext as mockExemptionMcmsContextMock } from '~/tests/integration/shared/test-setup-helpers.js'
+import { apiRoutes } from '~/src/server/common/constants/routes.js'
 
 vi.mock('~/src/server/common/helpers/exemptions/session-cache/utils.js')
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
@@ -246,4 +247,18 @@ export const mockMarineLicence = (m) => {
     authenticatedGetRequest,
     authenticatedPostRequest
   }
+}
+
+export const mockConsultationAssign = ({ consultations, users }) => {
+  vi.mocked(authenticatedGetRequest).mockImplementation((_request, endpoint) =>
+    Promise.resolve({
+      payload: {
+        message: 'success',
+        value:
+          endpoint === apiRoutes.GET_CONSULTATION_USERS
+            ? users
+            : { consultations }
+      }
+    })
+  )
 }

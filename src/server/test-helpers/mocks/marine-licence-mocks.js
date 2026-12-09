@@ -704,7 +704,13 @@ export const mockConsultation = {
   consultationType: 'REQUEST_FOR_ADVICE',
   applicationReference: 'MLA/2026/10003',
   consultationStatus: 'RESPONSE_NEEDED',
-  consultationStartDate: '2026-10-20T09:00:00.000Z'
+  consultationStartDate: '2026-10-20T09:00:00.000Z',
+  assignedTo: '3f9c2a1e-0000-4000-8000-000000000001'
+}
+
+export const mockAssignableUsers = {
+  '3f9c2a1e-0000-4000-8000-000000000001': 'Casey Consultee',
+  '3f9c2a1e-0000-4000-8000-000000000002': 'Advisor'
 }
 
 export const mockMarineLicenceWithConsultationApplication = {

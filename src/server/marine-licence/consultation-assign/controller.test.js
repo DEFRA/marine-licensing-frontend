@@ -1,0 +1,104 @@
+import { vi } from 'vitest'
+import { consultationAssignSubmitController } from '#src/server/marine-licence/consultation-assign/controller.js'
+import {
+  authenticatedGetRequest,
+  authenticatedPatchRequest
+} from '#src/server/common/helpers/authenticated-requests.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
+import {
+  getCachedUsers,
+  setCachedUsers
+} from '#src/server/common/helpers/users-cache/users-cache.js'
+import {
+  mockAssignableUsers,
+  mockConsultation,
+  mockConsultations
+} from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import {
+  createMockRequest,
+  createMockH
+} from '#src/server/test-helpers/mocks/helpers.js'
+import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
+
+vi.mock('~/src/server/common/helpers/authenticated-requests.js')
+vi.mock('~/src/server/common/plugins/auth/utils.js')
+vi.mock('~/src/server/common/helpers/users-cache/users-cache.js')
+
+describe('#consultationAssignSubmitController', () => {
+  const cachedUsers = { 'owner-contact-id': 'Owner Name' }
+
+  const mockApi = (users) => {
+    vi.mocked(authenticatedGetRequest).mockImplementation(
+      (_request, endpoint) =>
+        Promise.resolve({
+          payload: {
+            value:
+              endpoint === apiRoutes.GET_CONSULTATION_USERS
+                ? users
+                : { consultations: [mockConsultation, ...mockConsultations] }
+          }
+        })
+    )
+  }
+
+  const buildRequest = (payload) => createMockRequest({ payload })
+
+  beforeEach(() => {
+    mockApi(mockAssignableUsers)
+    vi.mocked(getUserSession).mockResolvedValue({ organisationId: 'org-1' })
+    vi.mocked(getCachedUsers).mockResolvedValue(cachedUsers)
+  })
+
+  test('redirects to consultations when no selected id belongs to the organisation', async () => {
+    const h = createMockH()
+
+    await consultationAssignSubmitController.handler(
+      buildRequest({ consultationIds: ['unknown-id'] }),
+      h
+    )
+
+    expect(h.view).not.toHaveBeenCalled()
+    expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)
+  })
+
+  test('merges assignable users into the users cache', async () => {
+    const request = buildRequest({ consultationIds: [mockConsultation.id] })
+
+    await consultationAssignSubmitController.handler(request, createMockH())
+
+    expect(getCachedUsers).toHaveBeenCalledWith(request, 'org-1')
+    expect(setCachedUsers).toHaveBeenCalledWith(request, 'org-1', {
+      ...cachedUsers,
+      ...mockAssignableUsers
+    })
+  })
+
+  test('does not cache an empty user list', async () => {
+    mockApi({})
+
+    await consultationAssignSubmitController.handler(
+      buildRequest({ consultationIds: [mockConsultation.id] }),
+      createMockH()
+    )
+
+    expect(setCachedUsers).not.toHaveBeenCalled()
+  })
+
+  test('sends a single consultation id to the api as an array', async () => {
+    const request = buildRequest({
+      consultationIds: mockConsultation.id,
+      user: '3f9c2a1e-0000-4000-8000-000000000001'
+    })
+
+    await consultationAssignSubmitController.handler(request, createMockH())
+
+    expect(authenticatedPatchRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.ASSIGN_CONSULTATION,
+      {
+        ids: [mockConsultation.id],
+        user: '3f9c2a1e-0000-4000-8000-000000000001'
+      }
+    )
+  })
+})

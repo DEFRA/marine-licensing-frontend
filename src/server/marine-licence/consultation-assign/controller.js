@@ -1,0 +1,131 @@
+import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
+import {
+  authenticatedGetRequest,
+  authenticatedPatchRequest
+} from '#src/server/common/helpers/authenticated-requests.js'
+import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
+import { fetchConsultations } from '#src/server/marine-licence/consultations/utils.js'
+import { consultationAssignSchema } from '#src/server/marine-licence/consultation-assign/schema.js'
+import {
+  errorDescriptionByFieldName,
+  mapErrorsForDisplay
+} from '#src/server/common/helpers/errors.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
+import {
+  getCachedUsers,
+  setCachedUsers
+} from '#src/server/common/helpers/users-cache/users-cache.js'
+
+export const CONSULTATION_ASSIGN_VIEW_ROUTE =
+  'marine-licence/consultation-assign/index'
+
+export const consultationAssignErrorMessages = {
+  CONSULTATION_USER_REQUIRED: 'Select who you want to assign to'
+}
+
+export const consultationAssignSettings = {
+  pageTitle: 'Assign consultation',
+  heading: 'Assign consultation'
+}
+
+const getSelectedConsultations = async (request, consultationIds) => {
+  const consultations = await fetchConsultations(request)
+
+  return consultations.filter(({ id }) => consultationIds.includes(id))
+}
+
+const fetchAssignableUsers = async (request) => {
+  const { payload } = await authenticatedGetRequest(
+    request,
+    apiRoutes.GET_CONSULTATION_USERS
+  )
+  const assignableUsers = payload?.value ?? {}
+
+  if (Object.keys(assignableUsers).length) {
+    const userSession = await getUserSession(
+      request,
+      request.state?.userSession
+    )
+    const organisationId = userSession?.organisationId
+    const cachedUsers = await getCachedUsers(request, organisationId)
+
+    await setCachedUsers(request, organisationId, {
+      ...cachedUsers,
+      ...assignableUsers
+    })
+  }
+
+  return assignableUsers
+}
+
+const toConsultationIds = (payload) => [].concat(payload?.consultationIds ?? [])
+
+const renderAssignPage = async (request, h, errorContext = {}) => {
+  const [consultations, assignableUsers] = await Promise.all([
+    getSelectedConsultations(request, toConsultationIds(request.payload)),
+    fetchAssignableUsers(request)
+  ])
+
+  if (!consultations.length) {
+    return h.redirect(routes.CONSULTATIONS)
+  }
+
+  return h.view(CONSULTATION_ASSIGN_VIEW_ROUTE, {
+    ...consultationAssignSettings,
+    backLink: routes.CONSULTATIONS,
+    consultationIds: consultations.map(({ id }) => id),
+    consultations: consultations.map((consultation) => ({
+      projectName: consultation.projectName,
+      applicationReference: consultation.applicationReference,
+      assignee: assignableUsers[consultation.assignedTo]
+    })),
+    users: Object.entries(assignableUsers).map(([value, text]) => ({
+      value,
+      text
+    })),
+    ...errorContext
+  })
+}
+
+export const consultationAssignController = {
+  options: {
+    pre: [validateConsulteeUserSession]
+  },
+  handler(_request, h) {
+    return h.redirect(routes.CONSULTATIONS)
+  }
+}
+
+export const consultationAssignSubmitController = {
+  options: {
+    pre: [validateConsulteeUserSession],
+    validate: {
+      payload: consultationAssignSchema,
+      failAction: async (request, h, err) => {
+        const errorSummary = mapErrorsForDisplay(
+          err.details,
+          consultationAssignErrorMessages
+        )
+        const response = await renderAssignPage(request, h, {
+          payload: request.payload,
+          errors: errorDescriptionByFieldName(errorSummary),
+          errorSummary
+        })
+
+        return response.takeover()
+      }
+    }
+  },
+  async handler(request, h) {
+    if (request.payload?.user !== undefined) {
+      await authenticatedPatchRequest(request, apiRoutes.ASSIGN_CONSULTATION, {
+        ids: toConsultationIds(request.payload),
+        user: request.payload.user
+      })
+
+      return h.redirect(routes.CONSULTATIONS)
+    }
+
+    return renderAssignPage(request, h)
+  }
+}

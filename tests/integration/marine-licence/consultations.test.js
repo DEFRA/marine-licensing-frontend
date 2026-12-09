@@ -504,8 +504,10 @@ describe('Consultations', () => {
       const tag = document.querySelector(
         '.moj-filter__selected .moj-filter__tag'
       )
-      expect(tag).toHaveAttribute('data-field', 'show')
-      expect(tag).toHaveAttribute('data-value', 'unassigned')
+      expect(tag).toHaveAttribute('href', '#filter-show-unassigned')
+      expect(
+        document.querySelector('.moj-filter__heading-action a')
+      ).toHaveAttribute('href', `${routes.CONSULTATIONS}?clear=true`)
       expect(document.getElementById('app-filter-options')).not.toBeNull()
     })
 

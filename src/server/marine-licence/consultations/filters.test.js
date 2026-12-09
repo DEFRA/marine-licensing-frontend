@@ -121,8 +121,6 @@ describe('option builders', () => {
 describe('#getFilterCategories', () => {
   const tag = (field, value, text) => ({
     text,
-    field,
-    value,
     href: `#${getFilterInputId(field, value)}`
   })
 

@@ -38,8 +38,6 @@ const toItem = (name, value, text, selected = []) => ({
 
 const toTag = (field, value, text) => ({
   text,
-  field,
-  value,
   href: `#${getFilterInputId(field, value)}`
 })
 

@@ -25,7 +25,7 @@ import {
 const DISPLAY_DATE_FORMAT = 'D MMM YYYY'
 const EMPTY_CELL = { text: '-' }
 
-export const fetchConsultations = async (request, filters = {}) => {
+export const fetchConsultations = async (request, filters) => {
   const { payload } = await authenticatedPostRequest(
     request,
     apiRoutes.GET_CONSULTATIONS,

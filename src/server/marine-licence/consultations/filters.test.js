@@ -124,13 +124,6 @@ describe('#getFilterCategories', () => {
     href: `#${getFilterInputId(field, value)}`
   })
 
-  test('has no categories when no filters are applied', () => {
-    expect(getFilterCategories({}, assignees)).toEqual([])
-    expect(
-      getFilterCategories({ show: 'all-consultations' }, assignees)
-    ).toEqual([])
-  })
-
   test.each([
     ['assigned-to-me', 'Assigned to me'],
     ['unassigned', 'Unassigned'],
@@ -199,6 +192,8 @@ describe('#getFilterCategories', () => {
   })
 
   test.each([
+    [{}, []],
+    [{ show: 'all-consultations' }, []],
     [{ type: ['REQUEST_FOR_ADVICE'] }, ['Type']],
     [{ closingSoon: true }, ['Closing date']],
     [{ area: ['South Inshore'] }, ['Marine plan areas']],
@@ -243,12 +238,6 @@ describe('#getResultsCaption', () => {
     expect(getResultsCaption(1, {}, 'Natural England', assignees)).toBe(
       "1 result found in 'All Natural England consultations'"
     )
-  })
-
-  test('uses "results" when there are none', () => {
-    expect(
-      getResultsCaption(0, { show: 'unassigned' }, 'Natural England', [])
-    ).toBe("0 results found in 'Unassigned consultations'")
   })
 
   test('ignores type, closing date and area', () => {

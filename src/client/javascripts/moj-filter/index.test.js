@@ -301,7 +301,7 @@ describe('MojFilter', () => {
       return event
     }
 
-    test('should uncheck the matching checkbox and resubmit the form when a filter tag is clicked', () => {
+    test('should uncheck the matching checkbox and resubmit the form once when a filter tag is clicked, even if tags are initialised twice', () => {
       document.body.innerHTML = buildTagMarkup()
 
       const requestSubmitSpy = vi
@@ -322,7 +322,7 @@ describe('MojFilter', () => {
       expect(requestSubmitSpy).toHaveBeenCalledTimes(1)
     })
 
-    test('should not resubmit the form when the tag is missing data-field or data-value', () => {
+    test('should not resubmit the form when the tag has no data-field/data-value pair and no input href', () => {
       document.body.innerHTML = buildTagMarkup({
         tagAttributes: 'data-field="status"'
       })
@@ -436,31 +436,23 @@ describe('MojFilter', () => {
       <div id="app-consultation-results-status"></div>
     `
 
-    test('starts the pane open when data-start-hidden is false', () => {
-      document.body.innerHTML = buildConsultationsMarkup({
-        startHidden: 'false'
-      })
+    test.each([
+      ['false', false],
+      [undefined, true]
+    ])(
+      'with data-start-hidden=%s the pane starts hidden: %s',
+      (startHidden, expected) => {
+        document.body.innerHTML = buildConsultationsMarkup({ startHidden })
 
-      const init = () => new MojFilter()
-      init()
+        const init = () => new MojFilter()
+        init()
 
-      expect(FilterToggleButton).toHaveBeenLastCalledWith(
-        expect.any(HTMLDivElement),
-        expect.objectContaining({ startHidden: false })
-      )
-    })
-
-    test('starts the pane hidden by default', () => {
-      document.body.innerHTML = buildConsultationsMarkup()
-
-      const init = () => new MojFilter()
-      init()
-
-      expect(FilterToggleButton).toHaveBeenLastCalledWith(
-        expect.any(HTMLDivElement),
-        expect.objectContaining({ startHidden: true })
-      )
-    })
+        expect(FilterToggleButton).toHaveBeenLastCalledWith(
+          expect.any(HTMLDivElement),
+          expect.objectContaining({ startHidden: expected })
+        )
+      }
+    )
 
     test('a tag on first load unticks the input its href points at and resubmits', () => {
       document.body.innerHTML = buildConsultationsMarkup()

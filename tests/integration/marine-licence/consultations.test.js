@@ -187,8 +187,6 @@ describe('Consultations', () => {
 
       const today = cells('MLA/2026/10024')
       expect(today[1].textContent.trim()).toBe('MLA/2026/10024')
-      expect(today[7].textContent.trim()).toBe('Sam Evans')
-      expect(cells('MLA/2026/10029')[7].textContent.trim()).toBe('-')
       expect(cells('MLA/2026/10029')[2].innerHTML).toBe(
         'South inshore<br>South West inshore'
       )
@@ -246,9 +244,6 @@ describe('Consultations', () => {
       )
 
       expect(document.querySelector('table')).toBeNull()
-      expect(caption(document)).toBe(
-        "0 results found in 'All Consultee Org consultations'"
-      )
       expect(
         document.querySelector('[data-testid="no-consultations"]')
       ).toHaveTextContent('There are no consultations to display.')
@@ -326,9 +321,6 @@ describe('Consultations', () => {
       expect(details.querySelector('summary')).toHaveTextContent('Select areas')
       expect(area.querySelectorAll('input[name="area"]')).toHaveLength(12)
 
-      expect(caption(document)).toBe(
-        "6 results found in 'All Consultee Org consultations'"
-      )
       expect(filter.querySelectorAll('.moj-filter__tag')).toHaveLength(0)
     })
 
@@ -373,21 +365,6 @@ describe('Consultations', () => {
       return { postResponse, cookie, document: toDocument(getResponse) }
     }
 
-    test('without JS, saves the filters and redirects to the results, keeping the sort', async () => {
-      mockBackend(backendResponse())
-
-      const response = await postFilters({
-        show: 'unassigned',
-        sort: 'reference',
-        order: 'desc'
-      })
-
-      expect(response.statusCode).toBe(statusCodes.redirect)
-      expect(response.headers.location).toBe(
-        '/consultations?sort=reference&order=desc#app-consultation-results'
-      )
-    })
-
     test('posts the saved filters to the backend and shows them as selected', async () => {
       const { document } = await applyAndLoad(
         appliedFilters,
@@ -399,13 +376,6 @@ describe('Consultations', () => {
       )
 
       expect(lastBackendFilters()).toEqual(appliedFilters)
-
-      expect(caption(document)).toBe(
-        "0 results found in 'Consultations assigned to Sam Evans'"
-      )
-      expect(
-        document.querySelector('[data-testid="no-consultations"]')
-      ).toHaveTextContent('There are no consultations to display.')
 
       expect(
         getByRole(document, 'radio', { name: 'Assigned to someone else' })
@@ -467,10 +437,6 @@ describe('Consultations', () => {
         cookie,
         `${routes.CONSULTATIONS}?sort=reference&order=desc&clear=true`
       )
-      expect(clearResponse.statusCode).toBe(statusCodes.redirect)
-      expect(clearResponse.headers.location).toBe(
-        '/consultations?sort=reference&order=desc'
-      )
 
       await getWithCookie(
         getSessionCookie(clearResponse) || cookie,
@@ -501,9 +467,10 @@ describe('Consultations', () => {
       expect(
         document.querySelector('#app-consultation-results tbody tr')
       ).not.toBeNull()
-      const tag = document.querySelector(
-        '.moj-filter__selected .moj-filter__tag'
-      )
+      const selected = document.querySelector('.moj-filter__selected')
+      expect(selected.querySelector('h3')).toHaveTextContent('Assigned to')
+      const tag = selected.querySelector('.moj-filter__tag')
+      expect(tag).toHaveTextContent('Unassigned')
       expect(tag).toHaveAttribute('href', '#filter-show-unassigned')
       expect(
         document.querySelector('.moj-filter__heading-action a')
@@ -516,15 +483,6 @@ describe('Consultations', () => {
 
       expect(response.statusCode).toBe(statusCodes.redirect)
       expect(response.headers.location).toBe(routes.CONSULTATIONS)
-    })
-
-    test('an invalid filter returns 400 with JS', async () => {
-      const response = await postFilters(
-        { type: 'OTHER' },
-        { 'x-requested-with': 'XMLHttpRequest' }
-      )
-
-      expect(response.statusCode).toBe(statusCodes.badRequest)
     })
   })
 

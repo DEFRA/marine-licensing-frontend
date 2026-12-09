@@ -61,18 +61,6 @@ describe('#fetchConsultations', () => {
       appliedFilters: filters
     })
   })
-
-  test('Should post an empty filter object by default', async () => {
-    vi.mocked(authenticatedPostRequest).mockResolvedValueOnce({ payload: {} })
-
-    await fetchConsultations(request)
-
-    expect(authenticatedPostRequest).toHaveBeenCalledWith(
-      request,
-      apiRoutes.GET_CONSULTATIONS,
-      {}
-    )
-  })
 })
 
 describe('#toConsultationViewModel', () => {

@@ -8,10 +8,7 @@ import {
   getBackUrl,
   storeReferrer
 } from '#src/server/common/helpers/referrer-validation.js'
-import {
-  authenticatedGetRequest,
-  authenticatedPatchRequest
-} from '#src/server/common/helpers/authenticated-requests.js'
+import { authenticatedPatchRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
 import { fetchConsultations } from '#src/server/marine-licence/consultations/utils.js'
 import { consultationAssignSchema } from '#src/server/marine-licence/consultation-assign/schema.js'
@@ -20,10 +17,7 @@ import {
   mapErrorsForDisplay
 } from '#src/server/common/helpers/errors.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
-import {
-  getCachedUsers,
-  setCachedUsers
-} from '#src/server/common/helpers/users-cache/users-cache.js'
+import { fetchAssignableUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 import {
   CONSULTATION_ASSIGN_SUCCESS_KEY,
   CONSULTATIONS_ERROR_KEY
@@ -51,28 +45,10 @@ const getSelectedConsultations = async (request, consultationIds) => {
   return consultations.filter(({ id }) => consultationIds.includes(id))
 }
 
-const fetchAssignableUsers = async (request) => {
-  const { payload } = await authenticatedGetRequest(
-    request,
-    apiRoutes.GET_CONSULTATION_USERS
-  )
-  const assignableUsers = payload?.value ?? {}
+const fetchUsersForOrganisation = async (request) => {
+  const userSession = await getUserSession(request, request.state?.userSession)
 
-  if (Object.keys(assignableUsers).length) {
-    const userSession = await getUserSession(
-      request,
-      request.state?.userSession
-    )
-    const organisationId = userSession?.organisationId
-    const cachedUsers = await getCachedUsers(request, organisationId)
-
-    await setCachedUsers(request, organisationId, {
-      ...cachedUsers,
-      ...assignableUsers
-    })
-  }
-
-  return assignableUsers
+  return fetchAssignableUsers(request, userSession?.organisationId)
 }
 
 const toConsultationIds = (payload) => [payload?.consultationIds ?? []].flat()
@@ -86,7 +62,7 @@ const getReturnLink = (request) =>
 const renderAssignPage = async (request, h, errorContext = {}) => {
   const [consultations, assignableUsers] = await Promise.all([
     getSelectedConsultations(request, toConsultationIds(request.payload)),
-    fetchAssignableUsers(request)
+    fetchUsersForOrganisation(request)
   ])
 
   if (!consultations.length) {

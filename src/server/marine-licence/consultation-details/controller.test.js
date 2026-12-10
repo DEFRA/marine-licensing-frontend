@@ -12,11 +12,13 @@ import { mockMarineLicenceWithConsultationApplication } from '#src/server/test-h
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
 import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
-import { getCachedUsers } from '#src/server/common/helpers/users-cache/users-cache.js'
+import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
-vi.mock('~/src/server/common/helpers/users-cache/users-cache.js')
+vi.mock(
+  '~/src/server/common/helpers/marine-licence/consultation/assignable-users.js'
+)
 
 describe('#consultation-details', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
@@ -169,7 +171,9 @@ describe('#consultation-details', () => {
       organisationId: 'org-1'
     })
 
-    vi.mocked(getCachedUsers).mockResolvedValue({ 'user-1': 'Casey Consultee' })
+    vi.mocked(getConsultationUsers).mockResolvedValue({
+      'user-1': 'Casey Consultee'
+    })
 
     request.yar.flash.mockReturnValue({
       ids: [consultation.id],
@@ -182,7 +186,9 @@ describe('#consultation-details', () => {
 
     await requestForAdviceController.handler(request, h)
 
-    expect(getCachedUsers).toHaveBeenCalledWith(request, 'org-1')
+    expect(getConsultationUsers).toHaveBeenCalledWith(request, 'org-1', [
+      consultation.assignedTo
+    ])
 
     expect(h.view).toHaveBeenCalledWith(
       requestForAdviceViewRoute,

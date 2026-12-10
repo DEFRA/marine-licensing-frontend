@@ -9,11 +9,13 @@ import { createMockConsultation } from '#src/server/test-helpers/mocks/marine-li
 import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
-import { getCachedUsers } from '#src/server/common/helpers/users-cache/users-cache.js'
+import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
-vi.mock('~/src/server/common/helpers/users-cache/users-cache.js')
+vi.mock(
+  '~/src/server/common/helpers/marine-licence/consultation/assignable-users.js'
+)
 
 describe('#consultationsController', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
@@ -64,15 +66,19 @@ describe('#consultationsController', () => {
     })
   })
 
-  test('Should show assignee names from the users cache', async () => {
+  test('Should show assignee names for the listed consultations', async () => {
     vi.mocked(getUserSession).mockResolvedValue({ organisationId: 'org-1' })
-    vi.mocked(getCachedUsers).mockResolvedValue({ 'user-1': 'Casey Consultee' })
+    vi.mocked(getConsultationUsers).mockResolvedValue({
+      'user-1': 'Casey Consultee'
+    })
 
     const { request, context } = await render([
       createMockConsultation('10001', { assignedTo: 'user-1' })
     ])
 
-    expect(getCachedUsers).toHaveBeenCalledWith(request, 'org-1')
+    expect(getConsultationUsers).toHaveBeenCalledWith(request, 'org-1', [
+      'user-1'
+    ])
     expect(context.consultations[0].at(-1)).toEqual({
       text: 'Casey Consultee'
     })
@@ -84,7 +90,9 @@ describe('#consultationsController', () => {
       contactId: 'me'
     })
 
-    vi.mocked(getCachedUsers).mockResolvedValue({ 'user-1': 'Casey Consultee' })
+    vi.mocked(getConsultationUsers).mockResolvedValue({
+      'user-1': 'Casey Consultee'
+    })
 
     const { context } = await render([createMockConsultation('10001')], {
       ids: ['id-10001'],
@@ -114,6 +122,22 @@ describe('#consultationsController', () => {
       CONSULTATIONS_VIEW_ROUTE,
       expect.objectContaining({ consultations: [] })
     )
+  })
+
+  test('Should log the error and show no assignees when the users fetch fails', async () => {
+    vi.mocked(getConsultationUsers).mockRejectedValueOnce(
+      new Error('API Error')
+    )
+
+    const { request, context } = await render([
+      createMockConsultation('10001', { assignedTo: 'user-1' })
+    ])
+
+    expect(request.logger.error).toHaveBeenCalledWith(
+      { err: expect.any(Error) },
+      'Error fetching consultation users'
+    )
+    expect(context.consultations[0].at(-1)).toEqual({ text: '-' })
   })
 
   test('Should show the yar flash error from the assign page', async () => {

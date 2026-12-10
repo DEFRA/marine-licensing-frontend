@@ -8,7 +8,7 @@ import { validateConsulteeUserSession } from '#src/server/common/helpers/user-se
 import { fetchConsultation } from '#src/server/common/helpers/marine-licence/consultation/fetch-consultation.js'
 import { hasResponded } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
-import { getCachedUsers } from '#src/server/common/helpers/users-cache/users-cache.js'
+import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 import { getAssignSuccess } from '#src/server/marine-licence/consultations/utils.js'
 
 export const notificationOfApplicationViewRoute =
@@ -72,7 +72,10 @@ const createConsultationPageController = (
     const assignSuccess = await getAssignSuccess(request, {
       consultations: [consultation],
       contactId: userSession?.contactId,
-      getUsers: () => getCachedUsers(request, userSession?.organisationId)
+      getUsers: () =>
+        getConsultationUsers(request, userSession?.organisationId, [
+          consultation.assignedTo
+        ])
     })
 
     return h.view(viewRoute, {

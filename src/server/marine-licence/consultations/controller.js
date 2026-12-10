@@ -18,7 +18,7 @@ import {
 import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
 import { errorDescriptionByFieldName } from '#src/server/common/helpers/errors.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
-import { getCachedUsers } from '#src/server/common/helpers/users-cache/users-cache.js'
+import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 
 export const CONSULTATIONS_VIEW_ROUTE = 'marine-licence/consultations/index'
 
@@ -43,6 +43,19 @@ const fetchConsultationsOrEmpty = async (request) => {
   }
 }
 
+const getUsersOrEmpty = async (request, organisationId, consultations) => {
+  try {
+    return await getConsultationUsers(
+      request,
+      organisationId,
+      consultations.map(({ assignedTo }) => assignedTo)
+    )
+  } catch (error) {
+    request.logger.error({ err: error }, 'Error fetching consultation users')
+    return {}
+  }
+}
+
 export const consultationsController = {
   options: {
     pre: [validateConsulteeUserSession]
@@ -54,12 +67,12 @@ export const consultationsController = {
       request,
       request.state?.userSession
     )
-    const cachedUsers = await getCachedUsers(
-      request,
-      userSession?.organisationId
-    )
-    const users = cachedUsers ?? {}
     const consultations = await fetchConsultationsOrEmpty(request)
+    const users = await getUsersOrEmpty(
+      request,
+      userSession?.organisationId,
+      consultations
+    )
     const open = consultations
       .map((consultation) => toConsultationViewModel(consultation, now, users))
       .filter(isOpenConsultation)

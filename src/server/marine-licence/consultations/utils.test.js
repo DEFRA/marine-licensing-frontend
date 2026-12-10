@@ -386,4 +386,11 @@ describe('#getAssignSuccess', () => {
     expect(await getAssignSuccess(request, options)).toBeNull()
     expect(getUsers).not.toHaveBeenCalled()
   })
+
+  test('returns null when the single assigned consultation is not listed', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({ ids: ['unknown-id'], user: contactId })
+
+    expect(await getAssignSuccess(request, options)).toBeNull()
+  })
 })

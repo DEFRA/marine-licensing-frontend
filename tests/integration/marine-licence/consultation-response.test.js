@@ -12,6 +12,7 @@ import {
   makePostRequest
 } from '~/src/server/test-helpers/server-requests.js'
 import { statusCodes } from '~/src/server/common/constants/status-codes.js'
+import { authenticatedPatchRequest } from '~/src/server/common/helpers/authenticated-requests.js'
 import { expectInputError } from '~/tests/integration/shared/expect-utils.js'
 import { vi } from 'vitest'
 import { routes } from '#src/server/common/constants/routes.js'
@@ -33,7 +34,11 @@ describe('Consultation response', () => {
   const textareaLabel = 'Test Marine Project Your response'
 
   beforeEach(() => {
-    vi.mocked(getUserSession).mockResolvedValue(consulteeSession)
+    vi.mocked(getUserSession).mockResolvedValue({
+      ...consulteeSession,
+      contactId:
+        mockMarineLicenceWithConsultationApplication.consultation.assignedTo
+    })
     mockMarineLicence(mockMarineLicenceWithConsultationApplication)
   })
 
@@ -112,6 +117,37 @@ describe('Consultation response', () => {
 
       expect(response.statusCode).toBe(statusCodes.redirect)
       expect(response.headers.location).toBe(routes.CONSULTATIONS)
+    })
+  })
+
+  describe('when the consultation is not assigned to the user', () => {
+    beforeEach(() => {
+      vi.mocked(getUserSession).mockResolvedValue({
+        ...consulteeSession,
+        contactId: 'another-contact-id'
+      })
+    })
+
+    test('redirects to the consultations dashboard on page load', async () => {
+      const response = await makeGetRequest({
+        url: consultationResponseUrl,
+        server: getServer()
+      })
+
+      expect(response.statusCode).toBe(statusCodes.redirect)
+      expect(response.headers.location).toBe(routes.CONSULTATIONS)
+    })
+
+    test('does not send the response on submission', async () => {
+      const response = await makePostRequest({
+        url: consultationResponseUrl,
+        server: getServer(),
+        formData: { consultationResponse: 'No objections' }
+      })
+
+      expect(response.statusCode).toBe(statusCodes.redirect)
+      expect(response.headers.location).toBe(routes.CONSULTATIONS)
+      expect(authenticatedPatchRequest).not.toHaveBeenCalled()
     })
   })
 

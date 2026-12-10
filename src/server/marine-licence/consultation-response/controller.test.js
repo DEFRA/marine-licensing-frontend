@@ -9,11 +9,13 @@ import { authenticatedPatchRequest } from '#src/server/common/helpers/authentica
 import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
 import { CONSULTATION_STATUS_CODE } from '#src/server/common/constants/marine-licence.js'
 import { mockMarineLicenceWithConsultationApplication } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 
 vi.mock(
   '~/src/server/common/helpers/marine-licence/consultation/fetch-consultation.js'
 )
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
+vi.mock('~/src/server/common/plugins/auth/utils.js')
 
 describe('#consultation-response', () => {
   const { consultation } = mockMarineLicenceWithConsultationApplication
@@ -32,6 +34,9 @@ describe('#consultation-response', () => {
 
   beforeEach(() => {
     vi.mocked(fetchConsultation).mockResolvedValue(consultation)
+    vi.mocked(getUserSession).mockResolvedValue({
+      contactId: consultation.assignedTo
+    })
   })
 
   describe('#consultationResponseController', () => {

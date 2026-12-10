@@ -6,7 +6,7 @@ import {
 } from '#src/server/common/constants/routes.js'
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
 import { fetchConsultation } from '#src/server/common/helpers/marine-licence/consultation/fetch-consultation.js'
-import { hasResponded } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
+import { canRespond } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 import { getAssignSuccess } from '#src/server/marine-licence/consultations/utils.js'
@@ -40,11 +40,6 @@ export const consultationDetailsController = {
     return h.redirect(route.replace('{marineLicenceId}', marineLicenceId))
   }
 }
-
-const canRespond = (consultation, userSession) =>
-  !hasResponded(consultation) &&
-  Boolean(userSession?.contactId) &&
-  consultation.assignedTo === userSession.contactId
 
 const createConsultationPageController = (
   consultationType,

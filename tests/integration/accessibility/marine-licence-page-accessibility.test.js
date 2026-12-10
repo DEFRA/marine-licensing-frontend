@@ -72,7 +72,12 @@ const marineLicencePages = [
     ),
     title: 'Your response',
     marineLicence: mockMarineLicenceWithConsultationApplication,
-    session: { ...consulteeSession, shouldShowOrgOrUserName: false }
+    session: {
+      ...consulteeSession,
+      contactId:
+        mockMarineLicenceWithConsultationApplication.consultation.assignedTo,
+      shouldShowOrgOrUserName: false
+    }
   },
   {
     url: marineLicenceRoutes.MARINE_LICENCE_SITE_NAME,

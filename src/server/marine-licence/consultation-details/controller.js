@@ -8,6 +8,8 @@ import { validateConsulteeUserSession } from '#src/server/common/helpers/user-se
 import { fetchConsultation } from '#src/server/common/helpers/marine-licence/consultation/fetch-consultation.js'
 import { hasResponded } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
+import { getCachedUsers } from '#src/server/common/helpers/users-cache/users-cache.js'
+import { getAssignSuccess } from '#src/server/marine-licence/consultations/utils.js'
 
 export const notificationOfApplicationViewRoute =
   'marine-licence/consultation-details/notification-of-application/index'
@@ -39,15 +41,10 @@ export const consultationDetailsController = {
   }
 }
 
-const canRespond = async (request, consultation) => {
-  const userSession = await getUserSession(request, request.state?.userSession)
-
-  return (
-    !hasResponded(consultation) &&
-    Boolean(userSession?.contactId) &&
-    consultation.assignedTo === userSession.contactId
-  )
-}
+const canRespond = (consultation, userSession) =>
+  !hasResponded(consultation) &&
+  Boolean(userSession?.contactId) &&
+  consultation.assignedTo === userSession.contactId
 
 const createConsultationPageController = (
   consultationType,
@@ -67,7 +64,16 @@ const createConsultationPageController = (
 
     const { response } = consultation
 
-    const canRespondToConsultation = await canRespond(request, consultation)
+    const userSession = await getUserSession(
+      request,
+      request.state?.userSession
+    )
+    const canRespondToConsultation = canRespond(consultation, userSession)
+    const assignSuccess = await getAssignSuccess(request, {
+      consultations: [consultation],
+      contactId: userSession?.contactId,
+      getUsers: () => getCachedUsers(request, userSession?.organisationId)
+    })
 
     return h.view(viewRoute, {
       pageTitle: heading,
@@ -85,7 +91,8 @@ const createConsultationPageController = (
         ),
       assignPath:
         marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
-      backLink: routes.CONSULTATIONS
+      backLink: routes.CONSULTATIONS,
+      assignSuccess
     })
   }
 })

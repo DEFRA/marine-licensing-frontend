@@ -24,7 +24,10 @@ import {
   getCachedUsers,
   setCachedUsers
 } from '#src/server/common/helpers/users-cache/users-cache.js'
-import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
+import {
+  CONSULTATION_ASSIGN_SUCCESS_KEY,
+  CONSULTATIONS_ERROR_KEY
+} from '#src/server/common/constants/cache.js'
 
 export const CONSULTATION_ASSIGN_VIEW_ROUTE =
   'marine-licence/consultation-assign/index'
@@ -73,6 +76,9 @@ const fetchAssignableUsers = async (request) => {
 }
 
 const toConsultationIds = (payload) => [payload?.consultationIds ?? []].flat()
+
+const storeAssignSuccess = (request, ids, user) =>
+  request.yar.flash(CONSULTATION_ASSIGN_SUCCESS_KEY, { ids, user }, true)
 
 const getReturnLink = (request) =>
   getBackUrl(request, routes.CONSULTATIONS, [ASSIGN_PATH])
@@ -144,10 +150,14 @@ export const consultationAssignSubmitController = {
   },
   async handler(request, h) {
     if (request.payload?.user !== undefined) {
+      const ids = toConsultationIds(request.payload)
+      const { user } = request.payload
+
       await authenticatedPatchRequest(request, apiRoutes.ASSIGN_CONSULTATION, {
-        ids: toConsultationIds(request.payload),
-        user: request.payload.user
+        ids,
+        user
       })
+      storeAssignSuccess(request, ids, user)
 
       const returnLink = getReturnLink(request)
       clearStoredReferrer(request)

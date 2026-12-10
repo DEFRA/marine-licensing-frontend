@@ -59,7 +59,8 @@ describe('#consultationsController', () => {
       openConsultationsPath: '/consultations',
       assignPath: '/marine-licence/assign-consultation',
       headings: expect.any(Array),
-      consultations: [expect.any(Array)]
+      consultations: [expect.any(Array)],
+      assignSuccess: null
     })
   })
 

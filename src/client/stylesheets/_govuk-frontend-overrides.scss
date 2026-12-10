@@ -39,3 +39,7 @@
     }
   }
 }
+
+.app-notification-banner--full-width .govuk-notification-banner__heading {
+  max-width: none;
+}

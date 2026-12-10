@@ -10,6 +10,8 @@ import { authenticatedGetRequest } from '#src/server/common/helpers/authenticate
 import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
 import { mockMarineLicenceWithConsultationApplication } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
+import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
+import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
@@ -18,7 +20,7 @@ describe('#consultation-details', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
   const { consultation } = mockMarineLicenceWithConsultationApplication
   const marineLicenceId = consultation.id
-  const request = { params: { marineLicenceId } }
+  const request = createMockRequest({ params: { marineLicenceId } })
 
   const mockGetConsultation = (consultationType) =>
     authenticatedGetRequestMock.mockResolvedValueOnce({
@@ -83,7 +85,8 @@ describe('#consultation-details', () => {
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
         assignPath: '/marine-licence/assign-consultation',
-        backLink: routes.CONSULTATIONS
+        backLink: routes.CONSULTATIONS,
+        assignSuccess: null
       })
     })
   })
@@ -108,7 +111,8 @@ describe('#consultation-details', () => {
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
         assignPath: '/marine-licence/assign-consultation',
-        backLink: routes.CONSULTATIONS
+        backLink: routes.CONSULTATIONS,
+        assignSuccess: null
       })
     })
   })
@@ -131,4 +135,29 @@ describe('#consultation-details', () => {
       )
     }
   )
+
+  test('Should show the assign success banner from the cache', async () => {
+    request.yar.flash.mockReturnValue({
+      ids: [consultation.id],
+      user: consultation.assignedTo
+    })
+    mockGetConsultation('REQUEST_FOR_ADVICE')
+    const h = { view: vi.fn() }
+
+    await requestForAdviceController.handler(request, h)
+
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY
+    )
+    expect(h.view).toHaveBeenCalledWith(
+      requestForAdviceViewRoute,
+      expect.objectContaining({
+        assignSuccess: {
+          count: 1,
+          projectName: consultation.projectName,
+          assignee: 'you'
+        }
+      })
+    )
+  })
 })

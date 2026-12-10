@@ -4,6 +4,7 @@ import {
   fetchConsultations,
   formatConsultationsForDisplay,
   getClosingDateCell,
+  getAssignSuccess,
   getConsultationStatusCell,
   toConsultationViewModel
 } from './utils.js'
@@ -12,8 +13,11 @@ import {
   marineLicenceConsultationDetailsRoutes
 } from '#src/server/common/constants/routes.js'
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
+import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
+import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
 import {
   createMockConsultation,
+  mockAssignableUsers,
   mockConsultations
 } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 
@@ -319,5 +323,67 @@ describe('#getConsultationStatusCell', () => {
     ['UNKNOWN', { text: '-' }]
   ])('Should render %s as %o', (status, expected) => {
     expect(getConsultationStatusCell(status)).toEqual(expected)
+  })
+})
+
+describe('#getAssignSuccess', () => {
+  const [contactId, otherUserId] = Object.keys(mockAssignableUsers)
+  const [firstConsultation, secondConsultation] = mockConsultations
+  const getUsers = vi.fn()
+  const options = { consultations: mockConsultations, contactId, getUsers }
+
+  beforeEach(() => {
+    getUsers.mockResolvedValue(mockAssignableUsers)
+  })
+
+  test('names the project and "you" without looking up users', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({
+      ids: [firstConsultation.id],
+      user: contactId
+    })
+
+    expect(await getAssignSuccess(request, options)).toEqual({
+      count: 1,
+      projectName: firstConsultation.projectName,
+      assignee: 'you'
+    })
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY
+    )
+    expect(getUsers).not.toHaveBeenCalled()
+  })
+
+  test('uses the cached name when assigned to someone else', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({
+      ids: [firstConsultation.id],
+      user: otherUserId
+    })
+
+    const { assignee } = await getAssignSuccess(request, options)
+
+    expect(assignee).toBe(mockAssignableUsers[otherUserId])
+  })
+
+  test('gives a count for more than one consultation', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({
+      ids: [firstConsultation.id, secondConsultation.id],
+      user: contactId
+    })
+
+    expect(await getAssignSuccess(request, options)).toMatchObject({
+      count: 2,
+      assignee: 'you'
+    })
+  })
+
+  test('returns null without looking up users when there is no cache', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue([])
+
+    expect(await getAssignSuccess(request, options)).toBeNull()
+    expect(getUsers).not.toHaveBeenCalled()
   })
 })

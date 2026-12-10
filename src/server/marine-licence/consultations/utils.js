@@ -22,8 +22,45 @@ import {
   SORT_ORDER
 } from '#src/server/marine-licence/consultations/sort.js'
 
+import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
+
 const DISPLAY_DATE_FORMAT = 'D MMM YYYY'
 const EMPTY_CELL = { text: '-' }
+
+const getAssigneeName = async (user, contactId, getUsers) => {
+  if (user === contactId) {
+    return 'you'
+  }
+
+  const users = await getUsers()
+
+  return users?.[user]
+}
+
+export const getAssignSuccess = async (
+  request,
+  { consultations = [], contactId, getUsers }
+) => {
+  const storedSuccessDetails = request.yar.flash(
+    CONSULTATION_ASSIGN_SUCCESS_KEY
+  )
+
+  if (!storedSuccessDetails?.ids) {
+    return null
+  }
+
+  return {
+    count: storedSuccessDetails.ids.length,
+    projectName: consultations.find(
+      ({ id }) => id === storedSuccessDetails.ids[0]
+    )?.projectName,
+    assignee: await getAssigneeName(
+      storedSuccessDetails.user,
+      contactId,
+      getUsers
+    )
+  }
+}
 
 export const fetchConsultations = async (request) => {
   const { payload } = await authenticatedGetRequest(

@@ -250,6 +250,33 @@ describe('Consultations', () => {
       ).not.toBeNull()
     })
 
+    test('shows the success banner after assigning consultations', async () => {
+      const contactId = crypto.randomUUID()
+      vi.mocked(getUserSession).mockResolvedValue({
+        ...consulteeSession,
+        contactId
+      })
+      mockMarineLicence({ consultations })
+      const assignResponse = await makePostRequest({
+        url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
+        server: getServer(),
+        formData: { consultationIds: ['id-10024', 'id-10029'], user: contactId }
+      })
+
+      const page = await makeGetRequest({
+        url: routes.CONSULTATIONS,
+        server: getServer(),
+        headers: {
+          cookie: assignResponse.headers['set-cookie'][0].split(';')[0]
+        }
+      })
+      const { document } = new JSDOM(page.result).window
+
+      expect(
+        document.querySelector('.govuk-notification-banner__heading')
+      ).toHaveTextContent('2 consultations have been assigned to you')
+    })
+
     test('shows an empty state when there are no open consultations', async () => {
       const document = await loadOpenConsultations([
         createMockConsultation('10002', { consultationStatus: 'RESPONDED' })

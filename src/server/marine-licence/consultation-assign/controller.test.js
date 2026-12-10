@@ -19,7 +19,10 @@ import {
   createMockH
 } from '#src/server/test-helpers/mocks/helpers.js'
 import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
-import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
+import {
+  CONSULTATION_ASSIGN_SUCCESS_KEY,
+  CONSULTATIONS_ERROR_KEY
+} from '#src/server/common/constants/cache.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
@@ -129,6 +132,19 @@ describe('#consultationAssignSubmitController', () => {
         ids: [mockConsultation.id],
         user: '3f9c2a1e-0000-4000-8000-000000000001'
       }
+    )
+  })
+
+  test('stores the assigned ids as a success message', async () => {
+    const ids = [mockConsultation.id, mockConsultations[0].id]
+    const request = buildRequest({ consultationIds: ids, user: 'user-1' })
+
+    await consultationAssignSubmitController.handler(request, createMockH())
+
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY,
+      { ids, user: 'user-1' },
+      true
     )
   })
 })

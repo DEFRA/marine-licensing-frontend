@@ -11,7 +11,11 @@ import {
 import { loadPage } from '~/tests/integration/shared/app-server.js'
 import { getUserSession } from '~/src/server/common/plugins/auth/utils.js'
 import { consulteeSession } from '~/tests/integration/shared/session-fixtures.js'
-import { makeGetRequest } from '~/src/server/test-helpers/server-requests.js'
+import {
+  makeGetRequest,
+  makePostRequest
+} from '~/src/server/test-helpers/server-requests.js'
+import { JSDOM } from 'jsdom'
 import { statusCodes } from '~/src/server/common/constants/status-codes.js'
 import { vi } from 'vitest'
 import { mockMarineLicenceWithConsultationApplication } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
@@ -336,5 +340,33 @@ describe('Consultation details', () => {
         )
       }
     )
+  })
+
+  test('shows the success banner after assigning the consultation', async () => {
+    const { consultation } = mockMarineLicenceWithConsultationApplication
+    mockMarineLicence({
+      ...mockMarineLicenceWithConsultationApplication,
+      consultation: {
+        ...consultation,
+        id: marineLicenceId,
+        consultationType: 'REQUEST_FOR_ADVICE'
+      }
+    })
+    const assignResponse = await makePostRequest({
+      url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
+      server: getServer(),
+      formData: { consultationIds: marineLicenceId, user: assignedContactId }
+    })
+
+    const page = await makeGetRequest({
+      url: requestForAdviceUrl,
+      server: getServer(),
+      headers: { cookie: assignResponse.headers['set-cookie'][0].split(';')[0] }
+    })
+    const { document } = new JSDOM(page.result).window
+
+    expect(
+      document.querySelector('.govuk-notification-banner__heading')
+    ).toHaveTextContent(`${consultation.projectName} has been assigned to you`)
   })
 })

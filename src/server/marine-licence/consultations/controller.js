@@ -2,6 +2,7 @@ import {
   buildTableHeadings,
   fetchConsultations,
   formatConsultationsForDisplay,
+  getAssignSuccess,
   toConsultationViewModel
 } from '#src/server/marine-licence/consultations/utils.js'
 import { isOpenConsultation } from '#src/server/marine-licence/consultations/closing-date.js'
@@ -33,12 +34,6 @@ const getAssignErrors = (request) => {
   return { errorSummary, errors: errorDescriptionByFieldName(errorSummary) }
 }
 
-const getCachedUserNames = async (request) => {
-  const userSession = await getUserSession(request, request.state?.userSession)
-
-  return (await getCachedUsers(request, userSession?.organisationId)) ?? {}
-}
-
 const fetchConsultationsOrEmpty = async (request) => {
   try {
     return await fetchConsultations(request)
@@ -55,10 +50,24 @@ export const consultationsController = {
   handler: async (request, h) => {
     const now = new Date()
     const sortState = parseSortQuery(request.query)
-    const users = await getCachedUserNames(request)
-    const open = (await fetchConsultationsOrEmpty(request))
+    const userSession = await getUserSession(
+      request,
+      request.state?.userSession
+    )
+    const cachedUsers = await getCachedUsers(
+      request,
+      userSession?.organisationId
+    )
+    const users = cachedUsers ?? {}
+    const consultations = await fetchConsultationsOrEmpty(request)
+    const open = consultations
       .map((consultation) => toConsultationViewModel(consultation, now, users))
       .filter(isOpenConsultation)
+    const assignSuccess = await getAssignSuccess(request, {
+      consultations,
+      contactId: userSession?.contactId,
+      getUsers: () => users
+    })
 
     return h.view(CONSULTATIONS_VIEW_ROUTE, {
       pageTitle: CONSULTATIONS_PAGE_TITLE,
@@ -70,7 +79,8 @@ export const consultationsController = {
       consultations: formatConsultationsForDisplay(
         sortConsultations(open, sortState)
       ),
-      ...getAssignErrors(request)
+      ...getAssignErrors(request),
+      assignSuccess
     })
   }
 }

@@ -77,6 +77,25 @@ describe('#consultationAssignSubmitController', () => {
     })
   })
 
+  test('redirects to consultations when no ids are submitted', async () => {
+    const h = createMockH()
+
+    await consultationAssignSubmitController.handler(buildRequest({}), h)
+
+    expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)
+  })
+
+  test('does not cache when the api returns no users', async () => {
+    mockApi(undefined)
+
+    await consultationAssignSubmitController.handler(
+      buildRequest({ consultationIds: [mockConsultation.id] }),
+      createMockH()
+    )
+
+    expect(setCachedUsers).not.toHaveBeenCalled()
+  })
+
   test('does not cache an empty user list', async () => {
     mockApi({})
 

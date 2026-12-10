@@ -12,9 +12,11 @@ import { mockMarineLicenceWithConsultationApplication } from '#src/server/test-h
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
 import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
+import { getCachedUsers } from '#src/server/common/helpers/users-cache/users-cache.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
+vi.mock('~/src/server/common/helpers/users-cache/users-cache.js')
 
 describe('#consultation-details', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
@@ -156,6 +158,39 @@ describe('#consultation-details', () => {
           count: 1,
           projectName: consultation.projectName,
           assignee: 'you'
+        }
+      })
+    )
+  })
+
+  test('Should name another assignee in the success banner', async () => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      contactId: 'me',
+      organisationId: 'org-1'
+    })
+
+    vi.mocked(getCachedUsers).mockResolvedValue({ 'user-1': 'Casey Consultee' })
+
+    request.yar.flash.mockReturnValue({
+      ids: [consultation.id],
+      user: 'user-1'
+    })
+
+    mockGetConsultation('REQUEST_FOR_ADVICE')
+
+    const h = { view: vi.fn() }
+
+    await requestForAdviceController.handler(request, h)
+
+    expect(getCachedUsers).toHaveBeenCalledWith(request, 'org-1')
+
+    expect(h.view).toHaveBeenCalledWith(
+      requestForAdviceViewRoute,
+      expect.objectContaining({
+        assignSuccess: {
+          count: 1,
+          projectName: consultation.projectName,
+          assignee: 'Casey Consultee'
         }
       })
     )

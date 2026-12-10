@@ -78,6 +78,26 @@ describe('#consultationsController', () => {
     })
   })
 
+  test('Should name another assignee in the success banner', async () => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      organisationId: 'org-1',
+      contactId: 'me'
+    })
+
+    vi.mocked(getCachedUsers).mockResolvedValue({ 'user-1': 'Casey Consultee' })
+
+    const { context } = await render([createMockConsultation('10001')], {
+      ids: ['id-10001'],
+      user: 'user-1'
+    })
+
+    expect(context.assignSuccess).toEqual({
+      count: 1,
+      projectName: 'Project 10001',
+      assignee: 'Casey Consultee'
+    })
+  })
+
   test('Should log the error and render an empty table when the fetch fails', async () => {
     authenticatedGetRequestMock.mockRejectedValueOnce(new Error('API Error'))
     const h = { view: vi.fn() }

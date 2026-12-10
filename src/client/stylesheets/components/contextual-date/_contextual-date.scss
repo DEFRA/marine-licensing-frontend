@@ -1,0 +1,24 @@
+@use 'govuk-frontend' as *;
+
+.app-contextual-date {
+  padding-left: govuk-spacing(2);
+  border-left: 5px solid;
+}
+
+.app-contextual-date--orange {
+  border-left-color: govuk-colour('orange');
+}
+
+.app-contextual-date--red {
+  border-left-color: govuk-colour('red');
+}
+
+.app-contextual-date__date {
+  display: block;
+  @include govuk-typography-weight-bold;
+}
+
+.app-contextual-date__label {
+  display: block;
+  @include govuk-font-size($size: 16);
+}

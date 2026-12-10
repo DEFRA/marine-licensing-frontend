@@ -5,39 +5,60 @@ import {
 } from './controller.js'
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { apiRoutes } from '#src/server/common/constants/routes.js'
-import { mockConsultations } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import { createMockConsultation } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 
 describe('#consultationsController', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
 
-  test('Should fetch consultations and render the template', async () => {
+  const render = async (consultations) => {
     authenticatedGetRequestMock.mockResolvedValueOnce({
-      payload: { value: { consultations: mockConsultations } }
+      payload: { value: { consultations } }
     })
-
     const h = { view: vi.fn() }
-    const request = { logger: { error: vi.fn() } }
+    const request = { query: {}, logger: { error: vi.fn() } }
 
     await consultationsController.handler(request, h)
+
+    const [route, context] = h.view.mock.calls[0]
+    return { request, route, context }
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-11-20T10:00:00.000Z')
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  test('Should fetch consultations and render the template', async () => {
+    const { request, route, context } = await render([
+      createMockConsultation('10001')
+    ])
 
     expect(authenticatedGetRequestMock).toHaveBeenCalledWith(
       request,
       apiRoutes.GET_CONSULTATIONS
     )
-    expect(h.view).toHaveBeenCalledWith(CONSULTATIONS_VIEW_ROUTE, {
+    expect(route).toBe(CONSULTATIONS_VIEW_ROUTE)
+    expect(context).toEqual({
       pageTitle: 'Consultations',
       heading: 'Consultations',
-      consultations: expect.arrayContaining([expect.any(Array)])
+      openConsultationsPath: '/consultations',
+      headings: expect.any(Array),
+      consultations: [expect.any(Array)]
     })
   })
 
   test('Should log the error and render an empty table when the fetch fails', async () => {
     authenticatedGetRequestMock.mockRejectedValueOnce(new Error('API Error'))
-
     const h = { view: vi.fn() }
-    const request = { logger: { error: vi.fn() } }
+    const request = { query: {}, logger: { error: vi.fn() } }
 
     await consultationsController.handler(request, h)
 
@@ -45,10 +66,9 @@ describe('#consultationsController', () => {
       { err: expect.any(Error) },
       'Error fetching consultations'
     )
-    expect(h.view).toHaveBeenCalledWith(CONSULTATIONS_VIEW_ROUTE, {
-      pageTitle: 'Consultations',
-      heading: 'Consultations',
-      consultations: []
-    })
+    expect(h.view).toHaveBeenCalledWith(
+      CONSULTATIONS_VIEW_ROUTE,
+      expect.objectContaining({ consultations: [] })
+    )
   })
 })

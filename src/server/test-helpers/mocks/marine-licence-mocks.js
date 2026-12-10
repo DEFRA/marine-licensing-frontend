@@ -712,6 +712,21 @@ export const mockMarineLicenceWithConsultationApplication = {
   consultation: mockConsultation
 }
 
+export const createMockConsultation = (
+  reference = '10001',
+  overrides = {}
+) => ({
+  id: `id-${reference}`,
+  projectName: `Project ${reference}`,
+  applicationReference: `MLA/2026/${reference}`,
+  marinePlanAreas: ['South inshore'],
+  consultationType: 'REQUEST_FOR_ADVICE',
+  consultationStatus: 'RESPONSE_NEEDED',
+  consultationStartDate: '2026-11-06T09:00:00.000Z',
+  daysToRespondForConsultees: 14,
+  ...overrides
+})
+
 export const mockConsultations = [
   {
     id: '6a1b2c3d4e5f6a7b8c9d0e1f',

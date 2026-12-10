@@ -15,7 +15,10 @@
 }
 
 .autocomplete__wrapper--small {
-  max-width: 20em;
+  .govuk-select,
+  .autocomplete__wrapper {
+    max-width: 20em;
+  }
 }
 
 .autocomplete__wrapper * {

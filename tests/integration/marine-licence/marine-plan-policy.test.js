@@ -85,7 +85,7 @@ describe('Marine plan policy (consideration) page', () => {
     )
 
     expect(document.querySelector('.govuk-inset-text')).toHaveTextContent(
-      `${mockLinkedMarinePlanPolicyDocument.uploadedFile.filename} - ${mockLinkedMarinePlanPolicyDocument.policyLinks[0].location}`
+      `${mockLinkedMarinePlanPolicyDocument.uploadedFile.filename} – ${mockLinkedMarinePlanPolicyDocument.policyLinks[0].location}`
     )
   })
 
@@ -101,8 +101,12 @@ describe('Marine plan policy (consideration) page', () => {
     expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
       'South West Biodiversity 1 (SW-BIO-1)'
     )
-    expect(document.getElementById('policyConsideration')).toHaveValue(
-      'My answer'
+    const consideration = getByRole(document, 'textbox', {
+      name: 'Explain how you have considered this policy'
+    })
+    expect(consideration).toHaveValue('My answer')
+    expect(consideration).toHaveAccessibleDescription(
+      'This is your chance to show how your proposals fit with this policy, including anything you’ve done to avoid or reduce impacts. Explain your reasoning in full. It must make sense without reading any documents. If it only points to a document, we will reject your application.Enter between 70 and 2,000 characters'
     )
     expect(
       getByRole(document, 'link', {

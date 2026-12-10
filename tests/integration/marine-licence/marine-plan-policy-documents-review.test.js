@@ -70,8 +70,8 @@ describe('Marine plan policy documents review page', () => {
     expect(
       [...policies.querySelectorAll('li')].map((li) => li.textContent)
     ).toEqual([
-      'South Climate change 2 (S-CC-2) - Section 2',
-      'South Climate change 1 (S-CC-1) - Section 2'
+      'South Climate change 2 (S-CC-2) – Section 2',
+      'South Climate change 1 (S-CC-1) – Section 2'
     ])
 
     const deleteLink = card.querySelectorAll('.govuk-summary-card__actions a')

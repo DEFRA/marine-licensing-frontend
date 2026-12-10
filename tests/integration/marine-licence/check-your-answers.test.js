@@ -66,7 +66,7 @@ describe('Marine Licence Check Your Answers - site and activity cards', () => {
     test('renders the page heading', () => {
       expect(
         getByRole(document, 'heading', {
-          level: 2,
+          level: 1,
           name: 'Check your answers before sending your information'
         })
       ).toBeInTheDocument()
@@ -396,7 +396,7 @@ describe('Marine Licence Check Your Answers - site and activity cards', () => {
       const list = within(card).getByRole('list')
       const listItems = within(list).queryByRole('listitem')
       expect(listItems.textContent).toBe(
-        `${mockLinkedMarinePlanPolicyDocument.uploadedFile.filename} - Page 1`
+        `${mockLinkedMarinePlanPolicyDocument.uploadedFile.filename} – Page 1`
       )
     })
 
@@ -428,7 +428,7 @@ describe('Marine Licence Check Your Answers - site and activity cards', () => {
       )
       expect(card.textContent).toContain('Ecological Assessment')
       expect(card.textContent).toContain(
-        'South Climate change 1 (S-CC-1) - Page 1'
+        'South Climate change 1 (S-CC-1) – Page 1'
       )
 
       const links = card.querySelectorAll('a')

@@ -199,7 +199,7 @@ describe('#getDocumentsForPolicy', () => {
 })
 
 describe('#getFormattedLinkedPolicies', () => {
-  it('formats each document as "filename - location" for the given policy', () => {
+  it('formats each document as "filename – location" for the given policy', () => {
     const documents = [
       {
         uploadedFile: { filename: 'WFD.odt' },
@@ -215,8 +215,8 @@ describe('#getFormattedLinkedPolicies', () => {
     ]
 
     expect(getFormattedLinkedPolicies(documents, 'E-MPA-1')).toEqual([
-      'WFD.odt - pages 12 to 15',
-      'Report.pdf - Appendix A'
+      'WFD.odt – pages 12 to 15',
+      'Report.pdf – Appendix A'
     ])
   })
 })

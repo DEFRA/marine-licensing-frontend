@@ -37,8 +37,7 @@ describe('#beforeYouStart', () => {
           continueLink: routes.COORDINATES_TYPE_CHOICE,
           pageTitle: 'Site details',
           heading: 'Site details',
-          projectName: 'Test Project',
-          isExemption: true
+          projectName: 'Test Project'
         }
       )
     })

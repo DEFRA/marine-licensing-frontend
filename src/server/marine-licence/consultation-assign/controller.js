@@ -19,6 +19,7 @@ import {
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { fetchAssignableUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 import {
+  ASSIGN_ACTION,
   CONSULTATION_ASSIGN_SUCCESS_KEY,
   CONSULTATIONS_ERROR_KEY
 } from '#src/server/common/constants/cache.js'
@@ -53,11 +54,30 @@ const fetchUsersForOrganisation = async (request) => {
 
 const toConsultationIds = (payload) => [payload?.consultationIds ?? []].flat()
 
-const storeAssignSuccess = (request, ids, user) =>
-  request.yar.flash(CONSULTATION_ASSIGN_SUCCESS_KEY, { ids, user }, true)
+const storeAssignSuccess = (request, { ids, user, action }) =>
+  request.yar.flash(
+    CONSULTATION_ASSIGN_SUCCESS_KEY,
+    { ids, user, action },
+    true
+  )
 
 const getReturnLink = (request) =>
   getBackUrl(request, routes.CONSULTATIONS, [ASSIGN_PATH])
+
+const submitAssignment = async (request, h, { user, action }) => {
+  const ids = toConsultationIds(request.payload)
+
+  await authenticatedPatchRequest(request, apiRoutes.ASSIGN_CONSULTATION, {
+    ids,
+    user
+  })
+  storeAssignSuccess(request, { ids, user, action })
+
+  const returnLink = getReturnLink(request)
+  clearStoredReferrer(request)
+
+  return h.redirect(returnLink)
+}
 
 const renderAssignPage = async (request, h, errorContext = {}) => {
   const [consultations, assignableUsers] = await Promise.all([
@@ -74,6 +94,8 @@ const renderAssignPage = async (request, h, errorContext = {}) => {
   return h.view(CONSULTATION_ASSIGN_VIEW_ROUTE, {
     ...consultationAssignSettings,
     backLink: getReturnLink(request),
+    unassignAction:
+      marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
     consultationIds: consultations.map(({ id }) => id),
     consultations: consultations.map((consultation) => ({
       projectName: consultation.projectName,
@@ -126,21 +148,22 @@ export const consultationAssignSubmitController = {
   },
   async handler(request, h) {
     if (request.payload?.user !== undefined) {
-      const ids = toConsultationIds(request.payload)
-      const { user } = request.payload
-
-      await authenticatedPatchRequest(request, apiRoutes.ASSIGN_CONSULTATION, {
-        ids,
-        user
+      return submitAssignment(request, h, {
+        user: request.payload.user,
+        action: ASSIGN_ACTION.ASSIGN
       })
-      storeAssignSuccess(request, ids, user)
-
-      const returnLink = getReturnLink(request)
-      clearStoredReferrer(request)
-
-      return h.redirect(returnLink)
     }
 
     return renderAssignPage(request, h)
+  }
+}
+
+export const consultationUnassignSubmitController = {
+  options: consultationAssignSubmitController.options,
+  handler(request, h) {
+    return submitAssignment(request, h, {
+      user: null,
+      action: ASSIGN_ACTION.UNASSIGN
+    })
   }
 }

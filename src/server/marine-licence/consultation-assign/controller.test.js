@@ -1,5 +1,8 @@
 import { vi } from 'vitest'
-import { consultationAssignSubmitController } from '#src/server/marine-licence/consultation-assign/controller.js'
+import {
+  consultationAssignSubmitController,
+  consultationUnassignSubmitController
+} from '#src/server/marine-licence/consultation-assign/controller.js'
 import {
   authenticatedGetRequest,
   authenticatedPatchRequest
@@ -20,6 +23,7 @@ import {
 } from '#src/server/test-helpers/mocks/helpers.js'
 import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
 import {
+  ASSIGN_ACTION,
   CONSULTATION_ASSIGN_SUCCESS_KEY,
   CONSULTATIONS_ERROR_KEY
 } from '#src/server/common/constants/cache.js'
@@ -162,8 +166,30 @@ describe('#consultationAssignSubmitController', () => {
 
     expect(request.yar.flash).toHaveBeenCalledWith(
       CONSULTATION_ASSIGN_SUCCESS_KEY,
-      { ids, user: 'user-1' },
+      { ids, user: 'user-1', action: ASSIGN_ACTION.ASSIGN },
       true
     )
+  })
+})
+
+describe('#consultationUnassignSubmitController', () => {
+  test('unassigns the consultations with a null user and stores an unassign success', async () => {
+    const ids = [mockConsultation.id]
+    const request = createMockRequest({ payload: { consultationIds: ids } })
+    const h = createMockH()
+
+    await consultationUnassignSubmitController.handler(request, h)
+
+    expect(authenticatedPatchRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.ASSIGN_CONSULTATION,
+      { ids, user: null }
+    )
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY,
+      { ids, user: null, action: ASSIGN_ACTION.UNASSIGN },
+      true
+    )
+    expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)
   })
 })

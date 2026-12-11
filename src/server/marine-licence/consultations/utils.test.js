@@ -14,7 +14,10 @@ import {
 } from '#src/server/common/constants/routes.js'
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
-import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
+import {
+  ASSIGN_ACTION,
+  CONSULTATION_ASSIGN_SUCCESS_KEY
+} from '#src/server/common/constants/cache.js'
 import {
   createMockConsultation,
   mockAssignableUsers,
@@ -377,6 +380,22 @@ describe('#getAssignSuccess', () => {
       count: 2,
       assignee: 'you'
     })
+  })
+
+  test('marks the success as unassigned without looking up users', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({
+      ids: [firstConsultation.id],
+      user: null,
+      action: ASSIGN_ACTION.UNASSIGN
+    })
+
+    expect(await getAssignSuccess(request, options)).toEqual({
+      count: 1,
+      projectName: firstConsultation.projectName,
+      unassigned: true
+    })
+    expect(getUsers).not.toHaveBeenCalled()
   })
 
   test('returns null without looking up users when there is no cache', async () => {

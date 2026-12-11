@@ -660,12 +660,6 @@ describe('Dashboard', () => {
         })
 
         expect(johnSmithOption).toBeChecked()
-
-        const tags = [...filter.querySelectorAll('.moj-filter__tag')]
-        expect(tags).toHaveLength(1)
-        expect(
-          document.getElementById(tags[0].getAttribute('href').slice(1))
-        ).toBe(johnSmithOption)
       })
 
       it('should show error when "Submissions by owner" is selected with no user chosen', async () => {

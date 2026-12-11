@@ -11,7 +11,6 @@ import {
   getTypeOptions,
   getUserOptions,
   getSelectedUsers,
-  getResultsCaption,
   addUsersToProjects,
   USER_CHOICE_VALUES
 } from '#src/server/dashboard/utils.js'
@@ -96,12 +95,6 @@ const buildDashboardViewModel = async (
 
   return {
     errors,
-    resultsCaption: getResultsCaption(
-      sortedProjects.length,
-      searchParams.show,
-      organisationName,
-      selectedUsers
-    ),
     clearHref: routes.DASHBOARD,
     projects: formatProjectsForDisplay(sortedProjects, isEmployee),
     isEmployee,

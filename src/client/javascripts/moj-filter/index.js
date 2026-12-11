@@ -12,6 +12,14 @@ const DEFAULT_RESULTS_ID = 'app-project-results'
 const DEFAULT_ROW_SELECTOR = '.app-project-row'
 const DEFAULT_SHOW_VALUE = 'my-projects'
 
+// Submissions tags rendered on a full page load have href="#" and no data
+// attributes; leaving them unbound keeps that page's behaviour unchanged
+const hasRemoveTarget = ($tag) =>
+  Boolean(
+    ($tag.dataset.field && $tag.dataset.value) ||
+    $tag.getAttribute('href')?.length > 1
+  )
+
 export class MojFilter {
   constructor() {
     this.$root = document.querySelector('[data-module="moj-filter"]')
@@ -160,7 +168,7 @@ export class MojFilter {
     }
 
     for (const $tag of $selectedFilters.querySelectorAll(TAG_SELECTOR)) {
-      if (!this.boundTags.has($tag)) {
+      if (!this.boundTags.has($tag) && hasRemoveTarget($tag)) {
         this.boundTags.add($tag)
         $tag.addEventListener('click', (event) => this.onTagRemove(event))
       }
@@ -179,8 +187,16 @@ export class MojFilter {
   }
 
   findTagInput($tag) {
-    // The MOJ filter macro renders tags with only href and text, so each tag
-    // links to the id of the input it removes
+    const { field, value } = $tag.dataset
+
+    if (field && value) {
+      return this.$form.querySelector(
+        `input[name="${field}"][value="${value}"]`
+      )
+    }
+
+    // Tags rendered by the MOJ filter macro can't carry data attributes, so
+    // they link to the id of the input they remove instead
     const id = $tag.getAttribute('href')?.replace(/^#/, '')
     return id ? document.getElementById(id) : null
   }

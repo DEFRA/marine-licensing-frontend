@@ -16,7 +16,6 @@ import {
 } from '#src/server/common/constants/projects.js'
 import { getTagStyle } from '#src/server/common/helpers/ui/get-tag-style.js'
 import escapeHtml from 'lodash/escape.js'
-import { getFilterInputId } from '#src/server/common/helpers/filter-input-id.js'
 import {
   MARINE_LICENCE_TYPE,
   MARINE_LICENCE_KEY
@@ -27,8 +26,6 @@ export const USER_CHOICE_VALUES = {
   OWN: 'my-projects',
   SPECIFIC_USER: 'specific-user'
 }
-
-const toTag = (id, text) => ({ href: `#${id}`, text })
 
 export const getDraftActions = (id, escapedProjectName, projectType) => {
   const taskListRoute =
@@ -273,12 +270,12 @@ const getOwnerCategory = (searchParams, users, contactId) => {
     heading: {
       text: 'Owner'
     },
-    items: userSearchParam.map((user) =>
-      toTag(
-        getFilterInputId('user', user),
-        contactId === user ? `Mine (${users[user]})` : users[user]
-      )
-    )
+    items: userSearchParam.map((user) => ({
+      href: '#',
+      field: 'user',
+      value: user,
+      text: contactId === user ? `Mine (${users[user]})` : users[user]
+    }))
   }
 }
 
@@ -309,14 +306,15 @@ export const getFilterCategories = (searchParams, users, userSession = {}) => {
       heading: {
         text: 'Status'
       },
-      items: transformedStatus.map((categoryStatus) =>
-        toTag(
-          getFilterInputId('status', categoryStatus),
+      items: transformedStatus.map((categoryStatus) => ({
+        href: '#',
+        field: 'status',
+        value: categoryStatus,
+        text:
           categoryStatus === 'REJECTED'
             ? UNABLE_TO_PROGRESS
             : PROJECT_STATUS[categoryStatus]
-        )
-      )
+      }))
     })
   }
 
@@ -330,14 +328,15 @@ export const getFilterCategories = (searchParams, users, userSession = {}) => {
       heading: {
         text: 'Submission type'
       },
-      items: transformedType.map((categoryType) =>
-        toTag(
-          getFilterInputId('type', categoryType),
+      items: transformedType.map((categoryType) => ({
+        href: '#',
+        field: 'type',
+        value: categoryType,
+        text:
           categoryType === PROJECT_TYPE.EXEMPTION
             ? EXEMPTION_TYPE
             : MARINE_LICENCE_TYPE
-        )
-      )
+      }))
     })
   }
 
@@ -362,7 +361,6 @@ export const getStatusOptions = (status, marineLicenceEnabled = true) => {
     )
     .map(([key, val]) => ({
       value: key,
-      id: getFilterInputId('status', key),
       text: val === PROJECT_STATUS.REJECTED ? UNABLE_TO_PROGRESS : val,
       checked: isMultipleSelected ? status.includes(key) : status === key
     }))
@@ -375,7 +373,6 @@ export const getTypeOptions = (type) => {
   return [
     {
       value: 'exemption',
-      id: getFilterInputId('type', PROJECT_TYPE.EXEMPTION),
       text: EXEMPTION_TYPE,
       checked: isMultipleSelected
         ? type.includes(PROJECT_TYPE.EXEMPTION)
@@ -383,7 +380,6 @@ export const getTypeOptions = (type) => {
     },
     {
       value: 'marine-licence',
-      id: getFilterInputId('type', PROJECT_TYPE.MARINE_LICENCE),
       text: MARINE_LICENCE_TYPE,
       checked: isMultipleSelected
         ? type.includes(PROJECT_TYPE.MARINE_LICENCE)
@@ -404,7 +400,6 @@ export const getUserOptions = (userSession, users, searchParams = {}) => {
   const ownOption = [
     {
       value: contactId,
-      id: getFilterInputId('user', contactId),
       text: `Mine (${displayName})`,
       checked:
         show === USER_CHOICE_VALUES.SPECIFIC_USER &&
@@ -419,7 +414,6 @@ export const getUserOptions = (userSession, users, searchParams = {}) => {
         .filter(([userContactId]) => userContactId !== contactId)
         .map(([userContactId, userDisplayName]) => ({
           value: userContactId,
-          id: getFilterInputId('user', userContactId),
           text: userDisplayName,
           checked:
             show === USER_CHOICE_VALUES.SPECIFIC_USER &&
@@ -436,26 +430,6 @@ export const getSelectedUsers = (users, searchParams = {}) =>
     .map((contactId) => users[contactId])
     .filter(Boolean)
     .join(', ')
-
-const getCaptionScope = (show, organisationName, selectedUsers) => {
-  if (show === USER_CHOICE_VALUES.ALL) {
-    return `All ${organisationName} submissions`
-  }
-
-  if (show === USER_CHOICE_VALUES.SPECIFIC_USER) {
-    return `Submissions by ${selectedUsers}`
-  }
-
-  return 'My submissions'
-}
-
-export const getResultsCaption = (
-  count,
-  show,
-  organisationName,
-  selectedUsers
-) =>
-  `${count} result${count === 1 ? '' : 's'} found in '${getCaptionScope(show, organisationName, selectedUsers)}'`
 
 export const addUsersToProjects = (projects, users) =>
   projects.map((project) => ({

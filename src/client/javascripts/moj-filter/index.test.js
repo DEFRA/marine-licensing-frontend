@@ -29,9 +29,9 @@ const buildSelectedFiltersMarkup = ({
       <ul class="moj-filter-tags">
         ${tags
           .map(
-            ({ inputId, text }) => `
+            ({ field, value, text }) => `
         <li>
-          <a class="moj-filter__tag" href="#${inputId}">
+          <a class="moj-filter__tag" href="#" data-field="${field}" data-value="${value}">
             <span class="govuk-visually-hidden">Remove this filter</span>
             ${text}</a>
         </li>`
@@ -67,7 +67,7 @@ describe('MojFilter', () => {
       ok: true,
       text: async () =>
         `<div id="app-project-results"></div>${buildSelectedFiltersMarkup({
-          tags: [{ inputId: 'filter-status-active', text: 'Active' }]
+          tags: [{ field: 'status', value: 'ACTIVE', text: 'Active' }]
         })}`
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -165,7 +165,8 @@ describe('MojFilter', () => {
       expect($statusCheckbox.checked).toBe(false)
       expect(assignSpy).not.toHaveBeenCalled()
 
-      expect($tag.getAttribute('href')).toBe('#filter-status-active')
+      expect($tag.dataset.field).toBe('status')
+      expect($tag.dataset.value).toBe('ACTIVE')
     })
 
     test('should not navigate when the clear filters link is not present in the DOM', () => {
@@ -274,14 +275,14 @@ describe('MojFilter', () => {
 
   describe('onTagRemove', () => {
     const buildTagMarkup = ({
-      tagHref = '#filter-status-active',
-      checkboxAttributes = 'id="filter-status-active" name="status" value="ACTIVE" checked'
+      tagAttributes = 'data-field="status" data-value="ACTIVE"',
+      checkboxAttributes = 'name="status" value="ACTIVE" checked'
     } = {}) => `
       <form class="app-filter-form" action="/submissions">
         <input type="hidden" name="csrfToken" value="test-token" />
         <div data-module="moj-filter">
           <div class="moj-filter__selected">
-            <a class="moj-filter__tag" href="${tagHref}">Active</a>
+            <a class="moj-filter__tag" href="#" ${tagAttributes}>Active</a>
           </div>
           ${checkboxAttributes ? `<input type="checkbox" ${checkboxAttributes} />` : ''}
         </div>
@@ -321,8 +322,10 @@ describe('MojFilter', () => {
       expect(requestSubmitSpy).toHaveBeenCalledTimes(1)
     })
 
-    test('should not resubmit the form when the tag href does not point at an input', () => {
-      document.body.innerHTML = buildTagMarkup({ tagHref: '#' })
+    test('should leave a tag with href="#" and incomplete data attributes alone', () => {
+      document.body.innerHTML = buildTagMarkup({
+        tagAttributes: 'data-field="status"'
+      })
 
       const requestSubmitSpy = vi
         .spyOn(HTMLFormElement.prototype, 'requestSubmit')
@@ -335,8 +338,9 @@ describe('MojFilter', () => {
         'input[name="status"][value="ACTIVE"]'
       )
 
-      clickTag()
+      const event = clickTag()
 
+      expect(event.defaultPrevented).toBe(false)
       expect($checkbox.checked).toBe(true)
       expect(requestSubmitSpy).not.toHaveBeenCalled()
     })
@@ -450,6 +454,27 @@ describe('MojFilter', () => {
         )
       }
     )
+
+    test('a tag on first load unticks the input its href points at and resubmits', () => {
+      document.body.innerHTML = buildConsultationsMarkup()
+      const requestSubmitSpy = vi
+        .spyOn(HTMLFormElement.prototype, 'requestSubmit')
+        .mockImplementation(() => {})
+
+      const init = () => new MojFilter()
+      init()
+
+      document
+        .querySelector('.moj-filter__tag')
+        .dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        )
+
+      expect(document.getElementById('filter-area-south-inshore').checked).toBe(
+        false
+      )
+      expect(requestSubmitSpy).toHaveBeenCalledTimes(1)
+    })
 
     test('Clear filters resets to the configured default and keeps the sort', async () => {
       document.body.innerHTML = buildConsultationsMarkup()

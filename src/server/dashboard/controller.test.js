@@ -68,6 +68,7 @@ describe('#dashboard', () => {
         selectedUsers: '',
         showSpecificUser: false,
         errors: undefined,
+        resultsCaption: "0 results found in 'My submissions'",
         clearHref: routes.DASHBOARD
       })
     })
@@ -109,6 +110,7 @@ describe('#dashboard', () => {
         selectedUsers: '',
         showSpecificUser: false,
         errors: undefined,
+        resultsCaption: "0 results found in 'My submissions'",
         clearHref: routes.DASHBOARD
       })
     })
@@ -177,6 +179,7 @@ describe('#dashboard', () => {
         selectedUsers: '',
         showSpecificUser: false,
         errors: undefined,
+        resultsCaption: "1 result found in 'My submissions'",
         clearHref: routes.DASHBOARD
       })
     })
@@ -236,6 +239,7 @@ describe('#dashboard', () => {
         selectedUsers: '',
         showSpecificUser: false,
         errors: undefined,
+        resultsCaption: "0 results found in 'My submissions'",
         clearHref: routes.DASHBOARD
       })
     })
@@ -373,6 +377,7 @@ describe('#dashboard', () => {
           selectedUsers: '',
           showSpecificUser: false,
           errors: undefined,
+          resultsCaption: "1 result found in 'My submissions'",
           clearHref: routes.DASHBOARD
         })
       })

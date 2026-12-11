@@ -4,13 +4,14 @@ import {
   CONSULTATION_TYPE_CODE,
   MARINE_PLAN_AREAS
 } from '#src/server/common/constants/marine-licence.js'
+import { getFilterInputId } from '#src/server/common/helpers/filter-input-id.js'
 import { CLOSING_SOON_DAYS } from '#src/server/marine-licence/consultations/closing-date.js'
 
 const FILTER_KEYS = ['show', 'assignee', 'type', 'closingSoon', 'area']
 
 const CLOSING_SOON_TEXT = `Closes in the next ${CLOSING_SOON_DAYS} days`
 
-const SHOW_TAG_TEXT = {
+const SHOW_TEXT = {
   [CONSULTATION_FILTER_SHOW.ASSIGNED_TO_ME]: 'Assigned to me',
   [CONSULTATION_FILTER_SHOW.UNASSIGNED]: 'Unassigned',
   [CONSULTATION_FILTER_SHOW.ASSIGNED_TO_SOMEONE_ELSE]:
@@ -25,11 +26,6 @@ export const pickFilters = (source = {}) =>
     ])
   )
 
-export const getFilterInputId = (name, value) =>
-  `filter-${name}-${String(value)
-    .toLowerCase()
-    .replaceAll(/[^a-z\d]+/g, '-')}`
-
 const toItem = (name, value, text, selected = []) => ({
   value,
   text,
@@ -41,6 +37,27 @@ const toTag = (field, value, text) => ({
   text,
   href: `#${getFilterInputId(field, value)}`
 })
+
+export const getShowOptions = (show, organisationName, hasOtherAssignees) => {
+  const selected = [show || CONSULTATION_FILTER_SHOW.ALL]
+  const values = [
+    CONSULTATION_FILTER_SHOW.ASSIGNED_TO_ME,
+    CONSULTATION_FILTER_SHOW.UNASSIGNED,
+    ...(hasOtherAssignees
+      ? [CONSULTATION_FILTER_SHOW.ASSIGNED_TO_SOMEONE_ELSE]
+      : [])
+  ]
+
+  return [
+    toItem(
+      'show',
+      CONSULTATION_FILTER_SHOW.ALL,
+      `All ${organisationName} consultations`,
+      selected
+    ),
+    ...values.map((value) => toItem('show', value, SHOW_TEXT[value], selected))
+  ]
+}
 
 export const getTypeOptions = (type = []) =>
   [
@@ -79,7 +96,7 @@ const getAssignedToTags = ({ show, assignee }, assignees) => {
     )
   }
 
-  return [toTag('show', show, SHOW_TAG_TEXT[show])]
+  return [toTag('show', show, SHOW_TEXT[show])]
 }
 
 const category = (text, items) =>

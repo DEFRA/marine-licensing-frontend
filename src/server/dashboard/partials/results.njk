@@ -6,19 +6,11 @@
 
 {% set showTable = projects and projects.length > 0 %}
 
-{% if searchParams.show == "all-projects" %}
-  {% set subTitle = "'All " + organisationName + " submissions'" %}
-{% elif searchParams.show == "specific-user" %}
-  {% set subTitle = "'Submissions by " + selectedUsers + "'" %}
-{% else %}
-  {% set subTitle = "'My submissions'" %}
-{% endif %}
-
 {% if projects %}
   {% if isEmployee %}<div class="moj-scrollable-pane">{% endif %}
   
   {% if isEmployee %}
-    <h3 class="govuk-heading-s">{{projects.length}} result{% if projects.length != 1 %}s{% endif %} found in {{ subTitle }}</h3>
+    <h2 class="govuk-heading-s" data-testid="results-caption">{{ resultsCaption }}</h2>
   {% endif %}
 
   <table class="govuk-table{% if not showTable %} govuk-!-display-none{% endif %}" data-module="moj-sortable-table" id="ex-projects-table">

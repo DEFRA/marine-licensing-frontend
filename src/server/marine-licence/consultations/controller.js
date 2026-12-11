@@ -10,6 +10,7 @@ import {
   getClosingSoonOptions,
   getFilterCategories,
   getResultsCaption,
+  getShowOptions,
   getTypeOptions,
   isAnyFilterApplied,
   pickFilters
@@ -23,6 +24,7 @@ import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { routes } from '#src/server/common/constants/routes.js'
 import { statusCodes } from '#src/server/common/constants/status-codes.js'
 import { isClientSideFetchRequest } from '#src/server/common/helpers/is-client-side-fetch-request.js'
+import { CONSULTATION_FILTER_SHOW } from '#src/server/common/constants/marine-licence.js'
 import { consultationsFilterSchema } from '#src/server/common/validation/consultations/schema.js'
 
 export const CONSULTATIONS_VIEW_ROUTE = 'marine-licence/consultations/index'
@@ -99,7 +101,12 @@ const buildViewModel = async (request, filters, sortQuery) => {
     isFilterApplied: isAnyFilterApplied(appliedFilters),
     filterCategories: getFilterCategories(appliedFilters, assignees),
     clearHref: getClearHref(getSortQueryString(sortQuery)),
-    showAssignedToSomeoneElse: assignees.length > 0,
+    showValues: CONSULTATION_FILTER_SHOW,
+    showOptions: getShowOptions(
+      appliedFilters.show,
+      organisationName,
+      assignees.length > 0
+    ),
     assigneeOptions: getAssigneeOptions(assignees, appliedFilters.assignee),
     typeOptions: getTypeOptions(appliedFilters.type),
     closingSoonOptions: getClosingSoonOptions(appliedFilters.closingSoon),

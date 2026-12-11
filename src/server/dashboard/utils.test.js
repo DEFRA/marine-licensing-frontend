@@ -10,6 +10,7 @@ import {
   getTypeOptions,
   getUserOptions,
   getSelectedUsers,
+  getResultsCaption,
   addUsersToProjects
 } from './utils.js'
 import {
@@ -724,18 +725,8 @@ describe('#getFilterCategories', () => {
       {
         heading: { text: 'Owner' },
         items: [
-          {
-            href: '#',
-            field: 'user',
-            value: johnSmithUuid,
-            text: 'Mine (John Smith)'
-          },
-          {
-            href: '#',
-            field: 'user',
-            value: janeDoeUuid,
-            text: 'Jane Doe'
-          }
+          { href: '#user', text: 'Mine (John Smith)' },
+          { href: `#filter-user-${janeDoeUuid}`, text: 'Jane Doe' }
         ]
       }
     ])
@@ -780,14 +771,7 @@ describe('#getFilterCategories', () => {
     ).toEqual([
       {
         heading: { text: 'Status' },
-        items: [
-          {
-            href: '#',
-            field: 'status',
-            value: 'REJECTED',
-            text: UNABLE_TO_PROGRESS
-          }
-        ]
+        items: [{ href: '#filter-status-rejected', text: UNABLE_TO_PROGRESS }]
       }
     ])
   })
@@ -812,32 +796,12 @@ describe('#getFilterCategories', () => {
       {
         heading: { text: 'Status' },
         items: [
-          { href: '#', field: 'status', value: 'DRAFT', text: 'Draft' },
-          { href: '#', field: 'status', value: 'ACTIVE', text: 'Active' },
-          {
-            href: '#',
-            field: 'status',
-            value: 'SUBMITTED',
-            text: 'Submitted'
-          },
-          {
-            href: '#',
-            field: 'status',
-            value: 'TRANSFERRED',
-            text: 'Transferred'
-          },
-          {
-            href: '#',
-            field: 'status',
-            value: 'REJECTED',
-            text: UNABLE_TO_PROGRESS
-          },
-          {
-            href: '#',
-            field: 'status',
-            value: 'WITHDRAWN',
-            text: 'Withdrawn'
-          }
+          { href: '#filter-status-draft', text: 'Draft' },
+          { href: '#filter-status-active', text: 'Active' },
+          { href: '#filter-status-submitted', text: 'Submitted' },
+          { href: '#filter-status-transferred', text: 'Transferred' },
+          { href: '#filter-status-rejected', text: UNABLE_TO_PROGRESS },
+          { href: '#filter-status-withdrawn', text: 'Withdrawn' }
         ]
       }
     ])
@@ -851,9 +815,7 @@ describe('#getFilterCategories', () => {
         heading: { text: 'Submission type' },
         items: [
           {
-            href: '#',
-            field: 'type',
-            value: 'exemption',
+            href: '#filter-type-exemption',
             text: 'Exempt activity notification'
           }
         ]
@@ -871,15 +833,11 @@ describe('#getFilterCategories', () => {
         heading: { text: 'Submission type' },
         items: [
           {
-            href: '#',
-            field: 'type',
-            value: 'exemption',
+            href: '#filter-type-exemption',
             text: 'Exempt activity notification'
           },
           {
-            href: '#',
-            field: 'type',
-            value: 'marine-licence',
+            href: '#filter-type-marine-licence',
             text: 'Marine licence application'
           }
         ]
@@ -903,38 +861,148 @@ describe('#getFilterCategories', () => {
 describe('#getStatusOptions', () => {
   test('returns one option per PROJECT_STATUS, sorted alphabetically by text, with only the given status checked', () => {
     expect(getStatusOptions('SUBMITTED')).toEqual([
-      { value: 'ACTION_REQUIRED', text: 'Action required', checked: false },
-      { value: 'ACTIVE', text: 'Active', checked: false },
-      { value: 'DRAFT', text: 'Draft', checked: false },
-      { value: 'EXPIRED', text: 'Expired', checked: false },
-      { value: 'SCHEDULED', text: 'Scheduled', checked: false },
-      { value: 'SUBMITTED', text: 'Submitted', checked: true },
-      { value: 'TRANSFERRED', text: 'Transferred', checked: false },
-      { value: 'REJECTED', text: UNABLE_TO_PROGRESS, checked: false },
-      { value: 'WITHDRAWN', text: 'Withdrawn', checked: false }
+      {
+        value: 'ACTION_REQUIRED',
+        id: 'filter-status-action-required',
+        text: 'Action required',
+        checked: false
+      },
+      {
+        value: 'ACTIVE',
+        id: 'filter-status-active',
+        text: 'Active',
+        checked: false
+      },
+      {
+        value: 'DRAFT',
+        id: 'filter-status-draft',
+        text: 'Draft',
+        checked: false
+      },
+      {
+        value: 'EXPIRED',
+        id: 'filter-status-expired',
+        text: 'Expired',
+        checked: false
+      },
+      {
+        value: 'SCHEDULED',
+        id: 'filter-status-scheduled',
+        text: 'Scheduled',
+        checked: false
+      },
+      {
+        value: 'SUBMITTED',
+        id: 'filter-status-submitted',
+        text: 'Submitted',
+        checked: true
+      },
+      {
+        value: 'TRANSFERRED',
+        id: 'filter-status-transferred',
+        text: 'Transferred',
+        checked: false
+      },
+      {
+        value: 'REJECTED',
+        id: 'filter-status-rejected',
+        text: UNABLE_TO_PROGRESS,
+        checked: false
+      },
+      {
+        value: 'WITHDRAWN',
+        id: 'filter-status-withdrawn',
+        text: 'Withdrawn',
+        checked: false
+      }
     ])
   })
 
   test('correctly checks options when multiple checkboxes are checked', () => {
     expect(getStatusOptions(['DRAFT', 'ACTIVE'])).toEqual([
-      { value: 'ACTION_REQUIRED', text: 'Action required', checked: false },
-      { value: 'ACTIVE', text: 'Active', checked: true },
-      { value: 'DRAFT', text: 'Draft', checked: true },
-      { value: 'EXPIRED', text: 'Expired', checked: false },
-      { value: 'SCHEDULED', text: 'Scheduled', checked: false },
-      { value: 'SUBMITTED', text: 'Submitted', checked: false },
-      { value: 'TRANSFERRED', text: 'Transferred', checked: false },
-      { value: 'REJECTED', text: UNABLE_TO_PROGRESS, checked: false },
-      { value: 'WITHDRAWN', text: 'Withdrawn', checked: false }
+      {
+        value: 'ACTION_REQUIRED',
+        id: 'filter-status-action-required',
+        text: 'Action required',
+        checked: false
+      },
+      {
+        value: 'ACTIVE',
+        id: 'filter-status-active',
+        text: 'Active',
+        checked: true
+      },
+      {
+        value: 'DRAFT',
+        id: 'filter-status-draft',
+        text: 'Draft',
+        checked: true
+      },
+      {
+        value: 'EXPIRED',
+        id: 'filter-status-expired',
+        text: 'Expired',
+        checked: false
+      },
+      {
+        value: 'SCHEDULED',
+        id: 'filter-status-scheduled',
+        text: 'Scheduled',
+        checked: false
+      },
+      {
+        value: 'SUBMITTED',
+        id: 'filter-status-submitted',
+        text: 'Submitted',
+        checked: false
+      },
+      {
+        value: 'TRANSFERRED',
+        id: 'filter-status-transferred',
+        text: 'Transferred',
+        checked: false
+      },
+      {
+        value: 'REJECTED',
+        id: 'filter-status-rejected',
+        text: UNABLE_TO_PROGRESS,
+        checked: false
+      },
+      {
+        value: 'WITHDRAWN',
+        id: 'filter-status-withdrawn',
+        text: 'Withdrawn',
+        checked: false
+      }
     ])
   })
 
   test('only returns exemption statuses when the marine licence flag is off', () => {
     expect(getStatusOptions(undefined, false)).toEqual([
-      { value: 'ACTIVE', text: 'Active', checked: false },
-      { value: 'DRAFT', text: 'Draft', checked: false },
-      { value: 'EXPIRED', text: 'Expired', checked: false },
-      { value: 'SCHEDULED', text: 'Scheduled', checked: false }
+      {
+        value: 'ACTIVE',
+        id: 'filter-status-active',
+        text: 'Active',
+        checked: false
+      },
+      {
+        value: 'DRAFT',
+        id: 'filter-status-draft',
+        text: 'Draft',
+        checked: false
+      },
+      {
+        value: 'EXPIRED',
+        id: 'filter-status-expired',
+        text: 'Expired',
+        checked: false
+      },
+      {
+        value: 'SCHEDULED',
+        id: 'filter-status-scheduled',
+        text: 'Scheduled',
+        checked: false
+      }
     ])
   })
 })
@@ -944,11 +1012,13 @@ describe('#getTypeOptions', () => {
     expect(getTypeOptions()).toEqual([
       {
         value: 'exemption',
+        id: 'filter-type-exemption',
         text: 'Exempt activity notification',
         checked: false
       },
       {
         value: 'marine-licence',
+        id: 'filter-type-marine-licence',
         text: 'Marine licence application',
         checked: false
       }
@@ -959,11 +1029,13 @@ describe('#getTypeOptions', () => {
     expect(getTypeOptions(['exemption', 'marine-licence'])).toEqual([
       {
         value: 'exemption',
+        id: 'filter-type-exemption',
         text: 'Exempt activity notification',
         checked: true
       },
       {
         value: 'marine-licence',
+        id: 'filter-type-marine-licence',
         text: 'Marine licence application',
         checked: true
       }
@@ -983,9 +1055,12 @@ describe('#getUserOptions', () => {
 
     expect(results[0]).toEqual({
       value: 'contact-123',
+      id: 'user',
       text: 'Mine (Sam Evans)',
       checked: false
     })
+
+    expect(results[1].id).toBe('filter-user-testcontactid2')
 
     expect(results.map(({ text }) => text)).toEqual([
       'Mine (Sam Evans)',
@@ -998,6 +1073,23 @@ describe('#getUserOptions', () => {
 
   test('can handle missing data', () => {
     expect(getUserOptions()).toEqual([])
+  })
+})
+
+describe('#getResultsCaption', () => {
+  test.each([
+    [1, 'all-projects', "1 result found in 'All Test Org submissions'"],
+    [
+      3,
+      'specific-user',
+      "3 results found in 'Submissions by Jane Doe, John Smith'"
+    ],
+    [0, 'my-projects', "0 results found in 'My submissions'"],
+    [2, undefined, "2 results found in 'My submissions'"]
+  ])('%i results for show=%s gives %s', (count, show, expected) => {
+    expect(
+      getResultsCaption(count, show, 'Test Org', 'Jane Doe, John Smith')
+    ).toBe(expected)
   })
 })
 

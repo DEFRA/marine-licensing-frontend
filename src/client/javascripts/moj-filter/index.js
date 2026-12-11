@@ -179,16 +179,8 @@ export class MojFilter {
   }
 
   findTagInput($tag) {
-    const { field, value } = $tag.dataset
-
-    if (field && value) {
-      return this.$form.querySelector(
-        `input[name="${field}"][value="${value}"]`
-      )
-    }
-
-    // Tags rendered by the MOJ filter macro can't carry data attributes, so
-    // they link to the id of the input they remove instead
+    // The MOJ filter macro renders tags with only href and text, so each tag
+    // links to the id of the input it removes
     const id = $tag.getAttribute('href')?.replace(/^#/, '')
     return id ? document.getElementById(id) : null
   }

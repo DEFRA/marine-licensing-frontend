@@ -3,12 +3,13 @@ import {
   getAssigneeOptions,
   getClosingSoonOptions,
   getFilterCategories,
-  getFilterInputId,
   getResultsCaption,
+  getShowOptions,
   getTypeOptions,
   isAnyFilterApplied,
   pickFilters
 } from './filters.js'
+import { getFilterInputId } from '#src/server/common/helpers/filter-input-id.js'
 
 const SAM = { contactId: 'sam-id', name: 'Sam Evans' }
 const ALEX = { contactId: 'alex-id', name: 'Alex Williams' }
@@ -33,13 +34,44 @@ describe('#pickFilters', () => {
   })
 })
 
-describe('#getFilterInputId', () => {
-  test.each([
-    ['area', 'South West Inshore', 'filter-area-south-west-inshore'],
-    ['type', 'REQUEST_FOR_ADVICE', 'filter-type-request-for-advice'],
-    ['closingSoon', 'true', 'filter-closingSoon-true']
-  ])('%s %s gives %s', (name, value, expected) => {
-    expect(getFilterInputId(name, value)).toBe(expected)
+describe('#getShowOptions', () => {
+  test('defaults to All and leaves out "Assigned to someone else" when nobody else has consultations', () => {
+    expect(getShowOptions(undefined, 'Natural England', false)).toEqual([
+      {
+        value: 'all-consultations',
+        text: 'All Natural England consultations',
+        id: 'filter-show-all-consultations',
+        checked: true
+      },
+      {
+        value: 'assigned-to-me',
+        text: 'Assigned to me',
+        id: 'filter-show-assigned-to-me',
+        checked: false
+      },
+      {
+        value: 'unassigned',
+        text: 'Unassigned',
+        id: 'filter-show-unassigned',
+        checked: false
+      }
+    ])
+  })
+
+  test('adds "Assigned to someone else" when others have consultations and checks the chosen option', () => {
+    const options = getShowOptions(
+      'assigned-to-someone-else',
+      'Natural England',
+      true
+    )
+
+    expect(options.at(-1)).toEqual({
+      value: 'assigned-to-someone-else',
+      text: 'Assigned to someone else',
+      id: 'filter-show-assigned-to-someone-else',
+      checked: true
+    })
+    expect(options.filter(({ checked }) => checked)).toHaveLength(1)
   })
 })
 

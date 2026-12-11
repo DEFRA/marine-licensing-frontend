@@ -101,12 +101,14 @@ describe('#consultationsController', () => {
       resultsCaption: "1 result found in 'All Natural England consultations'",
       filters: sessionFilters,
       isFilterApplied: true,
-      showAssignedToSomeoneElse: true,
       clearHref: '/consultations?clear=true',
       consultations: [expect.any(Array)]
     })
     expect(context.filterCategories.map(({ heading }) => heading.text)).toEqual(
       ['Type']
+    )
+    expect(context.showOptions.map(({ value }) => value)).toContain(
+      'assigned-to-someone-else'
     )
   })
 
@@ -123,9 +125,11 @@ describe('#consultationsController', () => {
     )
     expect(context).toMatchObject({
       isFilterApplied: false,
-      showAssignedToSomeoneElse: false,
       filterCategories: []
     })
+    expect(context.showOptions.map(({ value }) => value)).not.toContain(
+      'assigned-to-someone-else'
+    )
   })
 
   test('Should use the filters the backend applied, not the session copy', async () => {

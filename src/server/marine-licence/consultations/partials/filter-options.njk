@@ -29,7 +29,14 @@
   }) }}
 {% endset -%}
 
-{%- set show = filters.show or "all-consultations" -%}
+{%- set showItems = [] -%}
+{%- for item in showOptions -%}
+  {%- if item.value == showValues.ASSIGNED_TO_SOMEONE_ELSE -%}
+    {%- set _ = showItems.push({ value: item.value, id: item.id, text: item.text, checked: item.checked, conditional: { html: assigneeHtml } }) -%}
+  {%- else -%}
+    {%- set _ = showItems.push(item) -%}
+  {%- endif -%}
+{%- endfor %}
 
 <div id="app-filter-options">
   {{ govukRadios({
@@ -42,35 +49,7 @@
         classes: "govuk-fieldset__legend--s"
       }
     },
-    items: [
-      {
-        value: "all-consultations",
-        id: "filter-show-all-consultations",
-        text: "All " + organisationName + " consultations",
-        checked: show == "all-consultations"
-      },
-      {
-        value: "assigned-to-me",
-        id: "filter-show-assigned-to-me",
-        text: "Assigned to me",
-        checked: show == "assigned-to-me"
-      },
-      {
-        value: "unassigned",
-        id: "filter-show-unassigned",
-        text: "Unassigned",
-        checked: show == "unassigned"
-      },
-      {
-        value: "assigned-to-someone-else",
-        id: "filter-show-assigned-to-someone-else",
-        text: "Assigned to someone else",
-        checked: show == "assigned-to-someone-else",
-        conditional: {
-          html: assigneeHtml
-        }
-      } if showAssignedToSomeoneElse
-    ]
+    items: showItems
   }) }}
 
   {{ govukCheckboxes({

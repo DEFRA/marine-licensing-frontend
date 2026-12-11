@@ -516,7 +516,7 @@ describe('Marine Licence View Details', () => {
       expect(card.textContent).toContain('My first consideration.')
       expect(card.textContent).toContain('Your consideration')
       expect(card.textContent).toContain('Supporting documents')
-      expect(card.textContent).toContain('ecological-assessment.docx - Page 1')
+      expect(card.textContent).toContain('ecological-assessment.docx – Page 1')
     })
 
     test('does not render a Change link for any row', () => {

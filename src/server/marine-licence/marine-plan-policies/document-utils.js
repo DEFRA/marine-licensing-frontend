@@ -53,7 +53,7 @@ export const getFormattedLinkedPolicies = (documents, policyCode) =>
     const { location } = document.policyLinks.find(
       (link) => link.policyCode === policyCode
     )
-    return `${document.uploadedFile.filename} - ${location}`
+    return `${document.uploadedFile.filename} – ${location}`
   })
 
 export const getDocumentsForPolicy = (marineLicence, policyCode) =>

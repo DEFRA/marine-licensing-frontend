@@ -15,6 +15,8 @@
 {% block content %}
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
+    {% include "partials/assign-success-banner.njk" %}
+
     <span class="govuk-caption-l">{{ projectName }}</span>
     <h1 class="govuk-heading-l">{{ heading }}</h1>
 
@@ -28,7 +30,7 @@
       <p class="govuk-body">{{ notes | escape | nl2br }}</p>
     {% endif %}
 
-    {% if not hasResponded %}
+    {% if canRespond %}
       {{ govukButton({
         text: "Respond to the request",
         href: responseLink
@@ -40,6 +42,17 @@
 
       <p class="govuk-body">{{ consulteeResponse | escape | nl2br }}</p>
     {% endif %}
+
+    <form method="POST" action="{{ assignPath }}" novalidate>
+      <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+      <input type="hidden" name="consultationIds" value="{{ marineLicenceId }}" />
+
+      {{ govukButton({
+        text: "Assign",
+        classes: "govuk-button--secondary",
+        preventDoubleClick: true
+      }) }}
+    </form>
 
   </div>
 </div>

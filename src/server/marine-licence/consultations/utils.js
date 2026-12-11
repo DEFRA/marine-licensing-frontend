@@ -21,9 +21,46 @@ import {
   SORT_COLUMN,
   SORT_ORDER
 } from '#src/server/marine-licence/consultations/sort.js'
+import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
 
 const DISPLAY_DATE_FORMAT = 'D MMM YYYY'
 const EMPTY_CELL = { text: '-' }
+
+const getAssigneeName = async (user, contactId, getUsers) => {
+  if (user === contactId) {
+    return 'you'
+  }
+
+  const users = await getUsers()
+
+  return users?.[user]
+}
+
+export const getAssignSuccess = async (
+  request,
+  { consultations = [], contactId, getUsers }
+) => {
+  const storedSuccessDetails = request.yar.flash(
+    CONSULTATION_ASSIGN_SUCCESS_KEY
+  )
+
+  if (!storedSuccessDetails?.ids) {
+    return null
+  }
+
+  const { ids, user } = storedSuccessDetails
+  const projectName = consultations.find(({ id }) => id === ids[0])?.projectName
+
+  if (ids.length === 1 && !projectName) {
+    return null
+  }
+
+  return {
+    count: ids.length,
+    projectName,
+    assignee: await getAssigneeName(user, contactId, getUsers)
+  }
+}
 
 export const fetchConsultations = async (request) => {
   const { payload } = await authenticatedGetRequest(
@@ -52,7 +89,11 @@ export const getConsultationStatusCell = (status) => {
   }
 }
 
-export const toConsultationViewModel = (consultation, now = new Date()) => {
+export const toConsultationViewModel = (
+  consultation,
+  now = new Date(),
+  users = {}
+) => {
   const closingDate = getClosingDate(
     consultation.consultationStartDate,
     consultation.daysToRespondForConsultees
@@ -65,7 +106,8 @@ export const toConsultationViewModel = (consultation, now = new Date()) => {
     ),
     receivedDate: getLondonDate(consultation.consultationStartDate),
     closingDate,
-    daysUntilClosing: getDaysUntilClosing(closingDate, now)
+    daysUntilClosing: getDaysUntilClosing(closingDate, now),
+    assignee: users[consultation.assignedTo]
   }
 }
 
@@ -102,8 +144,26 @@ export const getClosingDateCell = ({
   }
 }
 
+const getSelectCell = ({ id, projectName }, index) => {
+  const inputId = index ? `consultationIds-${index + 1}` : 'consultationIds'
+
+  return {
+    html: [
+      '<div class="govuk-checkboxes govuk-checkboxes--small">',
+      '<div class="govuk-checkboxes__item">',
+      `<input class="govuk-checkboxes__input" id="${inputId}" name="consultationIds" type="checkbox" value="${escapeHtml(id)}">`,
+      `<label class="govuk-label govuk-checkboxes__label" for="${inputId}">`,
+      `<span class="govuk-visually-hidden">Select ${escapeHtml(projectName)}</span>`,
+      '</label>',
+      '</div>',
+      '</div>'
+    ].join('')
+  }
+}
+
 export const formatConsultationsForDisplay = (consultations) =>
-  consultations.map((consultation) => [
+  consultations.map((consultation, index) => [
+    getSelectCell(consultation, index),
     getApplicationNameCell(consultation),
     { text: consultation.applicationReference || '-' },
     getMarinePlanAreaCell(consultation),
@@ -115,7 +175,7 @@ export const formatConsultationsForDisplay = (consultations) =>
         ? consultation.receivedDate.format(DISPLAY_DATE_FORMAT)
         : '-'
     },
-    EMPTY_CELL
+    { text: consultation.assignee || '-' }
   ])
 
 const TABLE_COLUMNS = [
@@ -126,7 +186,7 @@ const TABLE_COLUMNS = [
   { text: 'Status', sortKey: SORT_COLUMN.STATUS },
   { text: 'Closing date', sortKey: SORT_COLUMN.CLOSING_DATE },
   { text: 'Received', sortKey: SORT_COLUMN.RECEIVED },
-  { text: 'Assigned to' }
+  { text: 'Assigned to', sortKey: SORT_COLUMN.ASSIGNED_TO }
 ]
 
 const ARIA_SORT = {
@@ -160,9 +220,16 @@ const buildSortableHeading = ({ text, sortKey }, { sort, order }) => {
   }
 }
 
-export const buildTableHeadings = (sortState) =>
-  TABLE_COLUMNS.map((column) =>
+const SELECT_ALL_HEADING = {
+  html: '<span class="govuk-visually-hidden">Select</span>',
+  attributes: { id: 'select-all' }
+}
+
+export const buildTableHeadings = (sortState) => [
+  SELECT_ALL_HEADING,
+  ...TABLE_COLUMNS.map((column) =>
     column.sortKey
       ? buildSortableHeading(column, sortState)
       : { text: column.text }
   )
+]

@@ -10,7 +10,8 @@ export const SORT_COLUMN = {
   TYPE: 'type',
   STATUS: 'status',
   CLOSING_DATE: 'closingDate',
-  RECEIVED: 'received'
+  RECEIVED: 'received',
+  ASSIGNED_TO: 'assignedTo'
 }
 
 export const SORT_ORDER = {
@@ -76,7 +77,8 @@ const FIELDS = {
   [SORT_COLUMN.RECEIVED]: field(
     (row) => row.receivedDate?.valueOf() ?? null,
     compareNumber
-  )
+  ),
+  [SORT_COLUMN.ASSIGNED_TO]: field((row) => row.assignee ?? '', compareText)
 }
 
 const compareField =
@@ -103,7 +105,8 @@ const TIE_BREAKS = {
   [SORT_COLUMN.TYPE]: [byClosingDate, byReference],
   [SORT_COLUMN.STATUS]: [byClosingDate, byReference],
   [SORT_COLUMN.CLOSING_DATE]: [byReceived, byReference],
-  [SORT_COLUMN.RECEIVED]: [byClosingDate, byReference]
+  [SORT_COLUMN.RECEIVED]: [byClosingDate, byReference],
+  [SORT_COLUMN.ASSIGNED_TO]: [byClosingDate, byReference]
 }
 
 export const parseSortQuery = (query = {}) => {

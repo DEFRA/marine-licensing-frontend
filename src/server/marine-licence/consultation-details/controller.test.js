@@ -9,14 +9,22 @@ import {
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
 import { mockMarineLicenceWithConsultationApplication } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
+import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
+import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
+import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
+vi.mock('~/src/server/common/plugins/auth/utils.js')
+vi.mock(
+  '~/src/server/common/helpers/marine-licence/consultation/assignable-users.js'
+)
 
 describe('#consultation-details', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
   const { consultation } = mockMarineLicenceWithConsultationApplication
   const marineLicenceId = consultation.id
-  const request = { params: { marineLicenceId } }
+  const request = createMockRequest({ params: { marineLicenceId } })
 
   const mockGetConsultation = (consultationType) =>
     authenticatedGetRequestMock.mockResolvedValueOnce({
@@ -24,6 +32,12 @@ describe('#consultation-details', () => {
         value: { consultation: { ...consultation, consultationType } }
       }
     })
+
+  beforeEach(() => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      contactId: consultation.assignedTo
+    })
+  })
 
   describe('#consultationDetailsController', () => {
     test.each([
@@ -71,10 +85,12 @@ describe('#consultation-details', () => {
         heading: 'Notification of a marine licence application',
         marineLicenceId,
         projectName: consultation.projectName,
-        hasResponded: false,
+        canRespond: true,
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
-        backLink: routes.CONSULTATIONS
+        assignPath: '/marine-licence/assign-consultation',
+        backLink: routes.CONSULTATIONS,
+        assignSuccess: null
       })
     })
   })
@@ -95,11 +111,94 @@ describe('#consultation-details', () => {
         heading: 'Request for advice for a marine licence application',
         marineLicenceId,
         projectName: consultation.projectName,
-        hasResponded: false,
+        canRespond: true,
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
-        backLink: routes.CONSULTATIONS
+        assignPath: '/marine-licence/assign-consultation',
+        backLink: routes.CONSULTATIONS,
+        assignSuccess: null
       })
     })
+  })
+
+  test.each([
+    ['assigned to someone else', { contactId: 'another-contact-id' }],
+    ['the user has no contact id', {}]
+  ])(
+    'Should not let the user respond when %s',
+    async (_description, userSession) => {
+      vi.mocked(getUserSession).mockResolvedValue(userSession)
+      mockGetConsultation('REQUEST_FOR_ADVICE')
+      const h = { view: vi.fn() }
+
+      await requestForAdviceController.handler(request, h)
+
+      expect(h.view).toHaveBeenCalledWith(
+        requestForAdviceViewRoute,
+        expect.objectContaining({ canRespond: false })
+      )
+    }
+  )
+
+  test('Should show the assign success banner from the cache', async () => {
+    request.yar.flash.mockReturnValue({
+      ids: [consultation.id],
+      user: consultation.assignedTo
+    })
+    mockGetConsultation('REQUEST_FOR_ADVICE')
+    const h = { view: vi.fn() }
+
+    await requestForAdviceController.handler(request, h)
+
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY
+    )
+    expect(h.view).toHaveBeenCalledWith(
+      requestForAdviceViewRoute,
+      expect.objectContaining({
+        assignSuccess: {
+          count: 1,
+          projectName: consultation.projectName,
+          assignee: 'you'
+        }
+      })
+    )
+  })
+
+  test('Should name another assignee in the success banner', async () => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      contactId: 'me',
+      organisationId: 'org-1'
+    })
+
+    vi.mocked(getConsultationUsers).mockResolvedValue({
+      'user-1': 'Casey Consultee'
+    })
+
+    request.yar.flash.mockReturnValue({
+      ids: [consultation.id],
+      user: 'user-1'
+    })
+
+    mockGetConsultation('REQUEST_FOR_ADVICE')
+
+    const h = { view: vi.fn() }
+
+    await requestForAdviceController.handler(request, h)
+
+    expect(getConsultationUsers).toHaveBeenCalledWith(request, 'org-1', [
+      consultation.assignedTo
+    ])
+
+    expect(h.view).toHaveBeenCalledWith(
+      requestForAdviceViewRoute,
+      expect.objectContaining({
+        assignSuccess: {
+          count: 1,
+          projectName: consultation.projectName,
+          assignee: 'Casey Consultee'
+        }
+      })
+    )
   })
 })

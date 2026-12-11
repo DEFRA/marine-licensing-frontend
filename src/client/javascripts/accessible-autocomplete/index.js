@@ -35,14 +35,21 @@ export class AccessibleAutocomplete extends Component {
       inputClasses: 'govuk-input',
       dropdownArrow: dropdownArrowDown,
       onConfirm: (value) => {
-        this.$hiddenInput.value = value ?? ''
+        this.$hiddenInput.value = this.toOptionValue(value ?? '')
       }
     })
 
     this.$input = document.getElementById(inputId)
     this.$input?.addEventListener('input', () => {
-      this.$hiddenInput.value = this.$input.value
+      this.$hiddenInput.value = this.toOptionValue(this.$input.value)
     })
+  }
+
+  toOptionValue(text) {
+    return (
+      [...this.$select.options].find(($option) => $option.text === text)
+        ?.value ?? text
+    )
   }
 
   static moduleName = 'app-accessible-autocomplete'

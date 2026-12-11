@@ -1,0 +1,81 @@
+{% extends 'layouts/page.njk' %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "accessible-autocomplete/macro.njk" import appAccessibleAutocomplete %}
+{% from "cancel-button/macro.njk" import appCancelButton %}
+
+{% block beforeContent %}
+{{ super() }}
+<nav>
+  {{ govukBackLink({
+    text: "Back",
+    href: backLink
+  }) }}
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errorSummary %}
+      {{ govukErrorSummary({
+        titleText: "There is a problem",
+        errorList: errorSummary
+      }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ heading }}</h1>
+
+    <p class="govuk-body">Only the person assigned can respond.</p>
+
+    <p class="govuk-body">You have selected {{ consultations | length }} consultation{% if consultations | length > 1 %}s{% endif %}:</p>
+
+    <ul class="govuk-list govuk-list--bullet">
+      {% for consultation in consultations %}
+        <li>{{ consultation.projectName }} ({{ consultation.applicationReference }}) – {% if consultation.assignee %}currently assigned to {{ consultation.assignee }}{% else %}currently unassigned{% endif %}</li>
+      {% endfor %}
+    </ul>
+
+    <form method="POST">
+      <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+      {% for consultationId in consultationIds %}
+        <input type="hidden" name="consultationIds" value="{{ consultationId }}" />
+      {% endfor %}
+
+      <div class="govuk-form-group{% if errors['user'] %} govuk-form-group--error{% endif %}">
+        <h2 class="govuk-label-wrapper">
+          <label class="govuk-label govuk-label--m" for="user">Who do you want to assign {{ "them" if consultations | length > 1 else "it" }} to?</label>
+        </h2>
+
+        <div class="autocomplete__wrapper--small">
+          {{ appAccessibleAutocomplete({
+            id: "user",
+            name: "user",
+            hint: {
+              text: "Start typing a name, or choose from the list"
+            },
+            errorMessage: errors['user'],
+            value: payload.user,
+            items: users
+          }) }}
+        </div>
+      </div>
+
+      <div class="govuk-button-group">
+        {{ govukButton({
+          text: "Assign",
+          classes: "govuk-button--primary",
+          preventDoubleClick: true
+        }) }}
+
+        {{ appCancelButton({
+          cancelLink: backLink
+        }) }}
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

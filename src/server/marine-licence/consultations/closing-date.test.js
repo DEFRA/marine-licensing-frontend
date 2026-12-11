@@ -2,8 +2,7 @@ import {
   getClosingCountdown,
   getClosingDate,
   getDaysUntilClosing,
-  getLondonDate,
-  isOpenConsultation
+  getLondonDate
 } from './closing-date.js'
 
 const ymd = (date) => date.format('YYYY-MM-DD')
@@ -115,25 +114,4 @@ describe('#getClosingCountdown', () => {
       expect(getClosingCountdown('APPLICATION_NOTIFICATION', days)).toBeNull()
     }
   )
-})
-
-describe('#isOpenConsultation', () => {
-  test.each([
-    ['RESPONSE_NEEDED', 0, true],
-    ['RESPONSE_NEEDED', 10, true],
-    ['NO_RESPONSE_NEEDED', 0, true],
-    ['RESPONSE_NEEDED', null, true],
-    ['RESPONSE_NEEDED', -1, false],
-    ['NO_RESPONSE_NEEDED', -1, false],
-    ['RESPONDED', 5, false],
-    ['UNKNOWN', 5, false],
-    [undefined, 5, false]
-  ])('status %s with %s days left is open: %s', (status, days, expected) => {
-    expect(
-      isOpenConsultation({
-        consultationStatus: status,
-        daysUntilClosing: days
-      })
-    ).toBe(expected)
-  })
 })

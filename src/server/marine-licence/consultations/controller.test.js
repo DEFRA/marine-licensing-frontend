@@ -1,34 +1,58 @@
 import { vi } from 'vitest'
 import {
   consultationsController,
+  consultationsPostController,
+  CONSULTATIONS_FILTER_SESSION_KEY,
+  CONSULTATIONS_RESULTS_VIEW_ROUTE,
   CONSULTATIONS_VIEW_ROUTE
 } from './controller.js'
-import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
+import { authenticatedPostRequest } from '#src/server/common/helpers/authenticated-requests.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { apiRoutes } from '#src/server/common/constants/routes.js'
 import { createMockConsultation } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
+vi.mock('~/src/server/common/plugins/auth/utils.js')
+
+const ALEX = { contactId: 'alex-id', name: 'Alex Williams' }
+
+const mockBackend = (value) =>
+  vi.mocked(authenticatedPostRequest).mockResolvedValueOnce({
+    payload: { value }
+  })
+
+const buildRequest = ({
+  query = {},
+  payload,
+  sessionFilters,
+  headers = {}
+} = {}) => ({
+  query,
+  payload,
+  headers,
+  state: {},
+  logger: { error: vi.fn() },
+  yar: {
+    get: vi.fn().mockReturnValue(sessionFilters),
+    set: vi.fn(),
+    clear: vi.fn()
+  }
+})
+
+const buildH = () => ({
+  view: vi.fn(),
+  redirect: vi.fn().mockReturnValue('redirected'),
+  response: vi.fn()
+})
 
 describe('#consultationsController', () => {
-  const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
-
-  const render = async (consultations) => {
-    authenticatedGetRequestMock.mockResolvedValueOnce({
-      payload: { value: { consultations } }
-    })
-    const h = { view: vi.fn() }
-    const request = { query: {}, logger: { error: vi.fn() } }
-
-    await consultationsController.handler(request, h)
-
-    const [route, context] = h.view.mock.calls[0]
-    return { request, route, context }
-  }
-
   beforeEach(() => {
     vi.useFakeTimers({
       toFake: ['Date'],
       now: new Date('2026-11-20T10:00:00.000Z')
+    })
+    vi.mocked(getUserSession).mockResolvedValue({
+      organisationName: 'Natural England'
     })
   })
 
@@ -36,29 +60,147 @@ describe('#consultationsController', () => {
     vi.useRealTimers()
   })
 
-  test('Should fetch consultations and render the template', async () => {
-    const { request, route, context } = await render([
-      createMockConsultation('10001')
-    ])
+  const render = async (requestOptions, value) => {
+    mockBackend(value)
+    const request = buildRequest(requestOptions)
+    const h = buildH()
 
-    expect(authenticatedGetRequestMock).toHaveBeenCalledWith(
+    await consultationsController.handler(request, h)
+
+    const [route, context] = h.view.mock.calls[0]
+    return { request, route, context }
+  }
+
+  test('Should post the session filters to the backend and render the page', async () => {
+    const sessionFilters = { type: ['REQUEST_FOR_ADVICE'] }
+    const { request, route, context } = await render(
+      { sessionFilters },
+      {
+        consultations: [createMockConsultation('10001')],
+        openCount: 5,
+        assignees: [ALEX],
+        appliedFilters: sessionFilters
+      }
+    )
+
+    expect(request.yar.get).toHaveBeenCalledWith(
+      CONSULTATIONS_FILTER_SESSION_KEY
+    )
+    expect(authenticatedPostRequest).toHaveBeenCalledWith(
       request,
-      apiRoutes.GET_CONSULTATIONS
+      apiRoutes.GET_CONSULTATIONS,
+      sessionFilters
     )
     expect(route).toBe(CONSULTATIONS_VIEW_ROUTE)
-    expect(context).toEqual({
+    expect(context).toMatchObject({
       pageTitle: 'Consultations',
       heading: 'Consultations',
       openConsultationsPath: '/consultations',
-      headings: expect.any(Array),
+      openCount: 5,
+      organisationName: 'Natural England',
+      resultsCaption: "1 result found in 'All Natural England consultations'",
+      filters: sessionFilters,
+      isFilterApplied: true,
+      clearHref: '/consultations?clear=true',
       consultations: [expect.any(Array)]
     })
+    expect(context.filterCategories.map(({ heading }) => heading.text)).toEqual(
+      ['Type']
+    )
+    expect(context.showOptions.map(({ value }) => value)).toContain(
+      'assigned-to-someone-else'
+    )
+  })
+
+  test('Should post an empty filter when the session has none', async () => {
+    const { request, context } = await render(
+      {},
+      { consultations: [], openCount: 0, assignees: [], appliedFilters: {} }
+    )
+
+    expect(authenticatedPostRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.GET_CONSULTATIONS,
+      {}
+    )
+    expect(context).toMatchObject({
+      isFilterApplied: false,
+      filterCategories: []
+    })
+    expect(context.showOptions.map(({ value }) => value)).not.toContain(
+      'assigned-to-someone-else'
+    )
+  })
+
+  test('Should use the filters the backend applied, not the session copy', async () => {
+    const { context } = await render(
+      {
+        sessionFilters: {
+          show: 'assigned-to-someone-else',
+          assignee: ['gone']
+        }
+      },
+      {
+        consultations: [],
+        openCount: 0,
+        assignees: [],
+        appliedFilters: {}
+      }
+    )
+
+    expect(context.filters).toEqual({})
+    expect(context.resultsCaption).toBe(
+      "0 results found in 'All Natural England consultations'"
+    )
+  })
+
+  test('Should keep the sort in the clear link', async () => {
+    const { context } = await render(
+      { query: { sort: 'reference', order: 'desc' } },
+      { consultations: [], openCount: 0, assignees: [], appliedFilters: {} }
+    )
+
+    expect(context.clearHref).toBe(
+      '/consultations?sort=reference&order=desc&clear=true'
+    )
+    expect(context.sortState).toEqual({ sort: 'reference', order: 'desc' })
+  })
+
+  test('Should clear the session filters and redirect, keeping the sort', async () => {
+    const request = buildRequest({
+      query: { clear: 'true', sort: 'reference', order: 'desc' }
+    })
+    const h = buildH()
+
+    const result = await consultationsController.handler(request, h)
+
+    expect(request.yar.clear).toHaveBeenCalledWith(
+      CONSULTATIONS_FILTER_SESSION_KEY
+    )
+    expect(h.redirect).toHaveBeenCalledWith(
+      '/consultations?sort=reference&order=desc'
+    )
+    expect(result).toBe('redirected')
+    expect(authenticatedPostRequest).not.toHaveBeenCalled()
+  })
+
+  test('Should keep the session filters when clear is not "true"', async () => {
+    const request = buildRequest({ query: { clear: 'false' } })
+    const h = buildH()
+
+    await consultationsController.handler(request, h)
+
+    expect(request.yar.clear).not.toHaveBeenCalled()
+    expect(h.redirect).not.toHaveBeenCalled()
+    expect(h.view).toHaveBeenCalled()
   })
 
   test('Should log the error and render an empty table when the fetch fails', async () => {
-    authenticatedGetRequestMock.mockRejectedValueOnce(new Error('API Error'))
-    const h = { view: vi.fn() }
-    const request = { query: {}, logger: { error: vi.fn() } }
+    vi.mocked(authenticatedPostRequest).mockRejectedValueOnce(
+      new Error('API Error')
+    )
+    const request = buildRequest({ sessionFilters: { show: 'unassigned' } })
+    const h = buildH()
 
     await consultationsController.handler(request, h)
 
@@ -68,7 +210,112 @@ describe('#consultationsController', () => {
     )
     expect(h.view).toHaveBeenCalledWith(
       CONSULTATIONS_VIEW_ROUTE,
-      expect.objectContaining({ consultations: [] })
+      expect.objectContaining({
+        consultations: [],
+        openCount: 0,
+        filters: { show: 'unassigned' }
+      })
     )
+  })
+})
+
+describe('#consultationsPostController', () => {
+  beforeEach(() => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      organisationName: 'Natural England'
+    })
+  })
+
+  const payload = {
+    show: 'unassigned',
+    type: ['REQUEST_FOR_ADVICE'],
+    sort: 'reference',
+    order: 'desc'
+  }
+
+  test('Should save the filters to the session and redirect to the results, keeping the sort', async () => {
+    const request = buildRequest({ payload })
+    const h = buildH()
+
+    await consultationsPostController.handler(request, h)
+
+    expect(request.yar.set).toHaveBeenCalledWith(
+      CONSULTATIONS_FILTER_SESSION_KEY,
+      { show: 'unassigned', type: ['REQUEST_FOR_ADVICE'] }
+    )
+    expect(h.redirect).toHaveBeenCalledWith(
+      '/consultations?sort=reference&order=desc#app-consultation-results'
+    )
+    expect(authenticatedPostRequest).not.toHaveBeenCalled()
+  })
+
+  test('Should redirect without a sort when none was posted', async () => {
+    const request = buildRequest({ payload: { show: 'unassigned' } })
+    const h = buildH()
+
+    await consultationsPostController.handler(request, h)
+
+    expect(h.redirect).toHaveBeenCalledWith(
+      '/consultations#app-consultation-results'
+    )
+  })
+
+  test('Should render the results partial for a client-side fetch', async () => {
+    mockBackend({
+      consultations: [createMockConsultation('10001')],
+      openCount: 3,
+      assignees: [],
+      appliedFilters: { show: 'unassigned', type: ['REQUEST_FOR_ADVICE'] }
+    })
+    const request = buildRequest({
+      payload,
+      headers: { 'x-requested-with': 'XMLHttpRequest' }
+    })
+    const h = buildH()
+
+    await consultationsPostController.handler(request, h)
+
+    expect(request.yar.set).toHaveBeenCalledWith(
+      CONSULTATIONS_FILTER_SESSION_KEY,
+      { show: 'unassigned', type: ['REQUEST_FOR_ADVICE'] }
+    )
+    expect(authenticatedPostRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.GET_CONSULTATIONS,
+      { show: 'unassigned', type: ['REQUEST_FOR_ADVICE'] }
+    )
+    expect(h.view).toHaveBeenCalledWith(
+      CONSULTATIONS_RESULTS_VIEW_ROUTE,
+      expect.objectContaining({
+        resultsCaption: "1 result found in 'Unassigned consultations'",
+        sortState: { sort: 'reference', order: 'desc' }
+      })
+    )
+  })
+
+  describe('failAction', () => {
+    const { failAction } = consultationsPostController.options.validate
+
+    test('Should return 400 for a client-side fetch', () => {
+      const takeover = vi.fn().mockReturnValue('taken-over')
+      const code = vi.fn().mockReturnValue({ takeover })
+      const h = { response: vi.fn().mockReturnValue({ code }) }
+      const request = buildRequest({
+        headers: { 'x-requested-with': 'XMLHttpRequest' }
+      })
+
+      expect(failAction(request, h, new Error('bad'))).toBe('taken-over')
+      expect(code).toHaveBeenCalledWith(400)
+      expect(request.logger.error).toHaveBeenCalled()
+    })
+
+    test('Should redirect back to the page otherwise', () => {
+      const takeover = vi.fn().mockReturnValue('taken-over')
+      const h = { redirect: vi.fn().mockReturnValue({ takeover }) }
+      const request = buildRequest()
+
+      expect(failAction(request, h, new Error('bad'))).toBe('taken-over')
+      expect(h.redirect).toHaveBeenCalledWith('/consultations')
+    })
   })
 })

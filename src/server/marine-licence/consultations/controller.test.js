@@ -180,6 +180,17 @@ describe('#consultationsController', () => {
     expect(authenticatedPostRequest).not.toHaveBeenCalled()
   })
 
+  test('Should keep the session filters when clear is not "true"', async () => {
+    const request = buildRequest({ query: { clear: 'false' } })
+    const h = buildH()
+
+    await consultationsController.handler(request, h)
+
+    expect(request.yar.clear).not.toHaveBeenCalled()
+    expect(h.redirect).not.toHaveBeenCalled()
+    expect(h.view).toHaveBeenCalled()
+  })
+
   test('Should log the error and render an empty table when the fetch fails', async () => {
     vi.mocked(authenticatedPostRequest).mockRejectedValueOnce(
       new Error('API Error')

@@ -114,7 +114,7 @@ export const consultationsController = {
   handler: async (request, h) => {
     const { sort, order, clear } = request.query
 
-    if (clear) {
+    if (clear === 'true') {
       request.yar.clear(CONSULTATIONS_FILTER_SESSION_KEY)
       return h.redirect(
         `${routes.CONSULTATIONS}${getSortQueryString({ sort, order })}`

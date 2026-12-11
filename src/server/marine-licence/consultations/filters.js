@@ -4,10 +4,11 @@ import {
   CONSULTATION_TYPE_CODE,
   MARINE_PLAN_AREAS
 } from '#src/server/common/constants/marine-licence.js'
+import { CLOSING_SOON_DAYS } from '#src/server/marine-licence/consultations/closing-date.js'
 
 const FILTER_KEYS = ['show', 'assignee', 'type', 'closingSoon', 'area']
 
-const CLOSING_SOON_TEXT = 'Closes in the next 7 days'
+const CLOSING_SOON_TEXT = `Closes in the next ${CLOSING_SOON_DAYS} days`
 
 const SHOW_TAG_TEXT = {
   [CONSULTATION_FILTER_SHOW.ASSIGNED_TO_ME]: 'Assigned to me',

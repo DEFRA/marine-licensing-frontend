@@ -260,18 +260,6 @@ describe('#consultationsPostController', () => {
     )
   })
 
-  test('Should save an empty filter when cleared with no payload', async () => {
-    const request = buildRequest({ payload: null })
-    const h = buildH()
-
-    await consultationsPostController.handler(request, h)
-
-    expect(request.yar.set).toHaveBeenCalledWith(
-      CONSULTATIONS_FILTER_SESSION_KEY,
-      {}
-    )
-  })
-
   test('Should render the results partial for a client-side fetch', async () => {
     mockBackend({
       consultations: [createMockConsultation('10001')],

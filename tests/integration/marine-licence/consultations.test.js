@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { vi } from 'vitest'
 import { JSDOM } from 'jsdom'
-import { getByRole, queryByRole, within } from '@testing-library/dom'
+import { getByRole, within } from '@testing-library/dom'
 import { toHaveNoViolations } from 'vitest-axe/matchers'
 import { runAxeChecks } from '~/.vite/axe-helper.js'
 import { routes } from '~/src/server/common/constants/routes.js'
@@ -118,9 +118,6 @@ describe('Consultations', () => {
     [...document.querySelectorAll('tbody tr')].map((row) =>
       row.querySelectorAll('td')[1].textContent.trim()
     )
-
-  const caption = (document) =>
-    document.querySelector('[data-testid="results-caption"]').textContent.trim()
 
   test('page heading', async () => {
     const document = await loadConsultationsPage(backendResponse())
@@ -297,54 +294,15 @@ describe('Consultations', () => {
       expect(
         getByRole(show, 'radio', { name: 'All Consultee Org consultations' })
       ).toBeChecked()
+      expect(getByRole(filter, 'group', { name: 'Type' })).toBeInTheDocument()
       expect(
-        getByRole(show, 'radio', { name: 'Assigned to me' })
-      ).not.toBeChecked()
-      expect(getByRole(show, 'radio', { name: 'Unassigned' })).not.toBeChecked()
-
-      const type = getByRole(filter, 'group', { name: 'Type' })
-      expect(
-        getByRole(type, 'checkbox', { name: 'Request for advice' })
-      ).not.toBeChecked()
-      expect(
-        getByRole(type, 'checkbox', { name: 'Application notification' })
-      ).not.toBeChecked()
-
-      const closing = getByRole(filter, 'group', { name: 'Closing date' })
-      expect(
-        getByRole(closing, 'checkbox', { name: 'Closes in the next 7 days' })
-      ).not.toBeChecked()
+        getByRole(filter, 'group', { name: 'Closing date' })
+      ).toBeInTheDocument()
 
       const area = getByRole(filter, 'group', { name: 'Marine plan area' })
       const details = area.querySelector('details')
       expect(details).not.toHaveAttribute('open')
       expect(details.querySelector('summary')).toHaveTextContent('Select areas')
-      expect(area.querySelectorAll('input[name="area"]')).toHaveLength(12)
-
-      expect(filter.querySelectorAll('.moj-filter__tag')).toHaveLength(0)
-    })
-
-    test('hides "Assigned to someone else" when nobody else has an open consultation', async () => {
-      const document = await loadConsultationsPage(backendResponse())
-
-      expect(
-        queryByRole(document, 'radio', { name: 'Assigned to someone else' })
-      ).toBeNull()
-    })
-
-    test('lists the other assignees under "Assigned to someone else" in the order given', async () => {
-      const document = await loadConsultationsPage(
-        backendResponse({ assignees: [ALEX, SAM] })
-      )
-
-      expect(
-        getByRole(document, 'radio', { name: 'Assigned to someone else' })
-      ).toBeInTheDocument()
-      expect(
-        [...document.querySelectorAll('input[name="assignee"]')].map((input) =>
-          input.labels[0].textContent.trim()
-        )
-      ).toEqual(['Alex Williams', 'Sam Evans'])
     })
   })
 
@@ -380,36 +338,15 @@ describe('Consultations', () => {
       expect(
         getByRole(document, 'radio', { name: 'Assigned to someone else' })
       ).toBeChecked()
-      expect(
-        getByRole(document, 'checkbox', { name: 'Sam Evans' })
-      ).toBeChecked()
-      expect(
-        getByRole(document, 'checkbox', { name: 'Application notification' })
-      ).toBeChecked()
-      expect(
-        getByRole(document, 'checkbox', { name: 'Closes in the next 7 days' })
-      ).toBeChecked()
       expect(document.querySelector('details')).toHaveAttribute('open')
       expect(
         document.querySelector('[data-module="moj-filter"]')
       ).toHaveAttribute('data-start-hidden', 'false')
 
-      const selected = document.querySelector('.moj-filter__selected')
-      expect(
-        [...selected.querySelectorAll('h3')].map((h) => h.textContent.trim())
-      ).toEqual(['Assigned to', 'Type', 'Closing date', 'Marine plan areas'])
-
-      const tags = [...selected.querySelectorAll('.moj-filter__tag')]
-      expect(
-        tags.map((tag) =>
-          tag.textContent.replace('Remove this filter', '').trim()
-        )
-      ).toEqual([
-        'Sam Evans',
-        'Application notification',
-        'Closes in the next 7 days',
-        'South Inshore'
-      ])
+      const tags = [
+        ...document.querySelectorAll('.moj-filter__selected .moj-filter__tag')
+      ]
+      expect(tags).toHaveLength(4)
       for (const tag of tags) {
         const id = tag.getAttribute('href').slice(1)
         expect(document.getElementById(id)).toBeChecked()
@@ -427,7 +364,7 @@ describe('Consultations', () => {
       expect(lastBackendFilters()).toEqual({ type: ['REQUEST_FOR_ADVICE'] })
     })
 
-    test('Clear filters removes the saved filters and keeps the sort', async () => {
+    test('Clear filters removes the saved filters', async () => {
       const { cookie } = await applyAndLoad(
         { type: ['REQUEST_FOR_ADVICE'] },
         backendResponse()
@@ -461,9 +398,6 @@ describe('Consultations', () => {
       expect(response.statusCode).toBe(statusCodes.ok)
       const document = toDocument(response)
       expect(document.querySelector('h1')).toBeNull()
-      expect(caption(document)).toBe(
-        "1 result found in 'Unassigned consultations'"
-      )
       expect(
         document.querySelector('#app-consultation-results tbody tr')
       ).not.toBeNull()

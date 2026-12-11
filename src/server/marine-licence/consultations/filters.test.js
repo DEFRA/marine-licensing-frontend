@@ -28,10 +28,6 @@ describe('#pickFilters', () => {
       })
     ).toEqual({ show: 'unassigned', type: ['REQUEST_FOR_ADVICE'] })
   })
-
-  test('returns an empty object when there is no payload', () => {
-    expect(pickFilters()).toEqual({})
-  })
 })
 
 describe('#getShowOptions', () => {

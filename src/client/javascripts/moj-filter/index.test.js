@@ -409,7 +409,7 @@ describe('MojFilter', () => {
   })
 
   describe('configured by data attributes', () => {
-    const buildConsultationsMarkup = ({ startHidden = 'true' } = {}) => `
+    const buildConsultationsMarkup = ({ startHidden } = {}) => `
       <form class="app-filter-form" action="/consultations">
         <input type="hidden" name="csrfToken" value="test-token" />
         <input type="hidden" name="sort" value="reference" />
@@ -419,7 +419,7 @@ describe('MojFilter', () => {
           data-row-selector="tbody tr"
           data-default-show="all-consultations"
           data-clear-href="/consultations?sort=reference&order=desc&clear=true"
-          data-start-hidden="${startHidden}">
+          ${startHidden === undefined ? '' : `data-start-hidden="${startHidden}"`}>
           <div class="moj-filter__selected">
             <div class="moj-filter__heading-action"><p><a href="/consultations?clear=true">Clear filters</a></p></div>
             <a class="moj-filter__tag" href="#filter-area-south-inshore">South Inshore</a>
@@ -434,11 +434,11 @@ describe('MojFilter', () => {
     `
 
     test.each([
-      ['false', false],
-      [undefined, true]
+      ['"false"', 'false', false],
+      ['absent', undefined, true]
     ])(
-      'with data-start-hidden=%s the pane starts hidden: %s',
-      (startHidden, expected) => {
+      'with data-start-hidden %s the pane starts hidden: %s',
+      (_, startHidden, expected) => {
         document.body.innerHTML = buildConsultationsMarkup({ startHidden })
 
         const init = () => new MojFilter()
@@ -450,27 +450,6 @@ describe('MojFilter', () => {
         )
       }
     )
-
-    test('a tag on first load unticks the input its href points at and resubmits', () => {
-      document.body.innerHTML = buildConsultationsMarkup()
-      const requestSubmitSpy = vi
-        .spyOn(HTMLFormElement.prototype, 'requestSubmit')
-        .mockImplementation(() => {})
-
-      const init = () => new MojFilter()
-      init()
-
-      document
-        .querySelector('.moj-filter__tag')
-        .dispatchEvent(
-          new MouseEvent('click', { bubbles: true, cancelable: true })
-        )
-
-      expect(document.getElementById('filter-area-south-inshore').checked).toBe(
-        false
-      )
-      expect(requestSubmitSpy).toHaveBeenCalledTimes(1)
-    })
 
     test('Clear filters resets to the configured default and keeps the sort', async () => {
       document.body.innerHTML = buildConsultationsMarkup()

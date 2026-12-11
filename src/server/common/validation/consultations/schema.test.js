@@ -48,7 +48,8 @@ describe('consultationsFilterSchema', () => {
       'a non-uuid assignee',
       { show: 'assigned-to-someone-else', assignee: 'x' }
     ],
-    ['an unknown key', { status: 'RESPONDED' }]
+    ['an unknown key', { status: 'RESPONDED' }],
+    ['an over-long sort', { sort: 'x'.repeat(51) }]
   ])('rejects %s', (_, payload) => {
     expect(consultationsFilterSchema.validate(payload).error).toBeDefined()
   })

@@ -28,14 +28,6 @@ export const USER_CHOICE_VALUES = {
   SPECIFIC_USER: 'specific-user'
 }
 
-// The own option keeps the bare field name as its id so the owner error summary link lands on it
-const OWN_USER_INPUT_ID = 'user'
-
-const getUserInputId = (userContactId, ownContactId) =>
-  userContactId === ownContactId
-    ? OWN_USER_INPUT_ID
-    : getFilterInputId('user', userContactId)
-
 const toTag = (id, text) => ({ href: `#${id}`, text })
 
 export const getDraftActions = (id, escapedProjectName, projectType) => {
@@ -283,7 +275,7 @@ const getOwnerCategory = (searchParams, users, contactId) => {
     },
     items: userSearchParam.map((user) =>
       toTag(
-        getUserInputId(user, contactId),
+        getFilterInputId('user', user),
         contactId === user ? `Mine (${users[user]})` : users[user]
       )
     )
@@ -412,7 +404,7 @@ export const getUserOptions = (userSession, users, searchParams = {}) => {
   const ownOption = [
     {
       value: contactId,
-      id: OWN_USER_INPUT_ID,
+      id: getFilterInputId('user', contactId),
       text: `Mine (${displayName})`,
       checked:
         show === USER_CHOICE_VALUES.SPECIFIC_USER &&

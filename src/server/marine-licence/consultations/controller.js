@@ -157,7 +157,7 @@ export const consultationsPostController = {
     }
   },
   handler: async (request, h) => {
-    const payload = request.payload ?? {}
+    const { payload } = request
     const filters = pickFilters(payload)
     const sortQuery = { sort: payload.sort, order: payload.order }
 

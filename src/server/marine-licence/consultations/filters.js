@@ -18,7 +18,7 @@ const SHOW_TEXT = {
     'Assigned to someone else'
 }
 
-export const pickFilters = (source = {}) =>
+export const pickFilters = (source) =>
   Object.fromEntries(
     FILTER_KEYS.filter((key) => source[key] !== undefined).map((key) => [
       key,

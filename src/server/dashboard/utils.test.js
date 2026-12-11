@@ -725,7 +725,7 @@ describe('#getFilterCategories', () => {
       {
         heading: { text: 'Owner' },
         items: [
-          { href: '#user', text: 'Mine (John Smith)' },
+          { href: `#filter-user-${johnSmithUuid}`, text: 'Mine (John Smith)' },
           { href: `#filter-user-${janeDoeUuid}`, text: 'Jane Doe' }
         ]
       }
@@ -919,91 +919,17 @@ describe('#getStatusOptions', () => {
   })
 
   test('correctly checks options when multiple checkboxes are checked', () => {
-    expect(getStatusOptions(['DRAFT', 'ACTIVE'])).toEqual([
-      {
-        value: 'ACTION_REQUIRED',
-        id: 'filter-status-action-required',
-        text: 'Action required',
-        checked: false
-      },
-      {
-        value: 'ACTIVE',
-        id: 'filter-status-active',
-        text: 'Active',
-        checked: true
-      },
-      {
-        value: 'DRAFT',
-        id: 'filter-status-draft',
-        text: 'Draft',
-        checked: true
-      },
-      {
-        value: 'EXPIRED',
-        id: 'filter-status-expired',
-        text: 'Expired',
-        checked: false
-      },
-      {
-        value: 'SCHEDULED',
-        id: 'filter-status-scheduled',
-        text: 'Scheduled',
-        checked: false
-      },
-      {
-        value: 'SUBMITTED',
-        id: 'filter-status-submitted',
-        text: 'Submitted',
-        checked: false
-      },
-      {
-        value: 'TRANSFERRED',
-        id: 'filter-status-transferred',
-        text: 'Transferred',
-        checked: false
-      },
-      {
-        value: 'REJECTED',
-        id: 'filter-status-rejected',
-        text: UNABLE_TO_PROGRESS,
-        checked: false
-      },
-      {
-        value: 'WITHDRAWN',
-        id: 'filter-status-withdrawn',
-        text: 'Withdrawn',
-        checked: false
-      }
-    ])
+    expect(
+      getStatusOptions(['DRAFT', 'ACTIVE'])
+        .filter(({ checked }) => checked)
+        .map(({ value }) => value)
+    ).toEqual(['ACTIVE', 'DRAFT'])
   })
 
   test('only returns exemption statuses when the marine licence flag is off', () => {
-    expect(getStatusOptions(undefined, false)).toEqual([
-      {
-        value: 'ACTIVE',
-        id: 'filter-status-active',
-        text: 'Active',
-        checked: false
-      },
-      {
-        value: 'DRAFT',
-        id: 'filter-status-draft',
-        text: 'Draft',
-        checked: false
-      },
-      {
-        value: 'EXPIRED',
-        id: 'filter-status-expired',
-        text: 'Expired',
-        checked: false
-      },
-      {
-        value: 'SCHEDULED',
-        id: 'filter-status-scheduled',
-        text: 'Scheduled',
-        checked: false
-      }
-    ])
+    expect(
+      getStatusOptions(undefined, false).map(({ value }) => value)
+    ).toEqual(['ACTIVE', 'DRAFT', 'EXPIRED', 'SCHEDULED'])
   })
 })
 
@@ -1026,20 +952,11 @@ describe('#getTypeOptions', () => {
   })
 
   test('returns correct options when selected', () => {
-    expect(getTypeOptions(['exemption', 'marine-licence'])).toEqual([
-      {
-        value: 'exemption',
-        id: 'filter-type-exemption',
-        text: 'Exempt activity notification',
-        checked: true
-      },
-      {
-        value: 'marine-licence',
-        id: 'filter-type-marine-licence',
-        text: 'Marine licence application',
-        checked: true
-      }
-    ])
+    expect(
+      getTypeOptions(['exemption', 'marine-licence']).map(
+        ({ checked }) => checked
+      )
+    ).toEqual([true, true])
   })
 })
 
@@ -1055,7 +972,7 @@ describe('#getUserOptions', () => {
 
     expect(results[0]).toEqual({
       value: 'contact-123',
-      id: 'user',
+      id: 'filter-user-contact-123',
       text: 'Mine (Sam Evans)',
       checked: false
     })

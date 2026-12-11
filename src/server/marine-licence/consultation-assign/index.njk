@@ -76,6 +76,23 @@
       </div>
     </form>
 
+    <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
+
+    <p class="govuk-body">You can also unassign this consultation. No one will be able to respond until it’s assigned again.</p>
+
+    <form method="POST" action="{{ unassignAction }}">
+      <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+      {% for consultationId in consultationIds %}
+        <input type="hidden" name="consultationIds" value="{{ consultationId }}" />
+      {% endfor %}
+
+      {{ govukButton({
+        text: "Unassign",
+        classes: "govuk-button--secondary",
+        preventDoubleClick: true
+      }) }}
+    </form>
+
   </div>
 </div>
 {% endblock %}

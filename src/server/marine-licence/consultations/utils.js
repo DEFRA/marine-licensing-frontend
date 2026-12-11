@@ -21,7 +21,10 @@ import {
   SORT_COLUMN,
   SORT_ORDER
 } from '#src/server/marine-licence/consultations/sort.js'
-import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
+import {
+  ASSIGN_ACTION,
+  CONSULTATION_ASSIGN_SUCCESS_KEY
+} from '#src/server/common/constants/cache.js'
 
 const DISPLAY_DATE_FORMAT = 'D MMM YYYY'
 const EMPTY_CELL = { text: '-' }
@@ -48,11 +51,15 @@ export const getAssignSuccess = async (
     return null
   }
 
-  const { ids, user } = storedSuccessDetails
+  const { ids, user, action } = storedSuccessDetails
   const projectName = consultations.find(({ id }) => id === ids[0])?.projectName
 
   if (ids.length === 1 && !projectName) {
     return null
+  }
+
+  if (action === ASSIGN_ACTION.UNASSIGN) {
+    return { count: ids.length, projectName, unassigned: true }
   }
 
   return {

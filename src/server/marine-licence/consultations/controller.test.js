@@ -10,11 +10,17 @@ import { authenticatedPostRequest } from '#src/server/common/helpers/authenticat
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { apiRoutes } from '#src/server/common/constants/routes.js'
 import { createMockConsultation } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
+import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
+vi.mock(
+  '~/src/server/common/helpers/marine-licence/consultation/assignable-users.js'
+)
 
-const ALEX = { contactId: 'alex-id', name: 'Alex Williams' }
+const ALEX_ID = 'alex-id'
+const USERS = { [ALEX_ID]: 'Alex Williams' }
 
 const mockBackend = (value) =>
   vi.mocked(authenticatedPostRequest).mockResolvedValueOnce({
@@ -35,7 +41,8 @@ const buildRequest = ({
   yar: {
     get: vi.fn().mockReturnValue(sessionFilters),
     set: vi.fn(),
-    clear: vi.fn()
+    clear: vi.fn(),
+    flash: vi.fn().mockReturnValue([])
   }
 })
 
@@ -54,6 +61,7 @@ describe('#consultationsController', () => {
     vi.mocked(getUserSession).mockResolvedValue({
       organisationName: 'Natural England'
     })
+    vi.mocked(getConsultationUsers).mockResolvedValue(USERS)
   })
 
   afterEach(() => {
@@ -78,7 +86,7 @@ describe('#consultationsController', () => {
       {
         consultations: [createMockConsultation('10001')],
         openCount: 5,
-        assignees: [ALEX],
+        assignees: [ALEX_ID],
         appliedFilters: sessionFilters
       }
     )
@@ -96,6 +104,8 @@ describe('#consultationsController', () => {
       pageTitle: 'Consultations',
       heading: 'Consultations',
       openConsultationsPath: '/consultations',
+      assignPath: '/marine-licence/assign-consultation',
+      assignSuccess: null,
       openCount: 5,
       organisationName: 'Natural England',
       resultsCaption: "1 result found in 'All Natural England consultations'",
@@ -195,6 +205,87 @@ describe('#consultationsController', () => {
     expect(h.view).toHaveBeenCalled()
   })
 
+  test('Should resolve assignee names for the table and the filter', async () => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      organisationId: 'org-1',
+      organisationName: 'Natural England'
+    })
+
+    const { request, context } = await render(
+      {},
+      {
+        consultations: [
+          createMockConsultation('10001', { assignedTo: ALEX_ID })
+        ],
+        openCount: 1,
+        assignees: [ALEX_ID],
+        appliedFilters: {}
+      }
+    )
+
+    expect(getConsultationUsers).toHaveBeenCalledWith(request, 'org-1', [
+      ALEX_ID,
+      ALEX_ID
+    ])
+    expect(context.consultations[0].at(-1)).toEqual({ text: 'Alex Williams' })
+    expect(context.assigneeOptions).toEqual([
+      expect.objectContaining({ value: ALEX_ID, text: 'Alex Williams' })
+    ])
+  })
+
+  test('Should name another assignee in the success banner', async () => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      organisationName: 'Natural England',
+      contactId: 'me'
+    })
+    mockBackend({
+      consultations: [createMockConsultation('10001')],
+      openCount: 1,
+      assignees: [],
+      appliedFilters: {}
+    })
+    const request = buildRequest()
+    request.yar.flash.mockReturnValue({ ids: ['id-10001'], user: ALEX_ID })
+    const h = buildH()
+
+    await consultationsController.handler(request, h)
+
+    expect(h.view.mock.calls[0][1].assignSuccess).toEqual({
+      count: 1,
+      projectName: 'Project 10001',
+      assignee: 'Alex Williams'
+    })
+  })
+
+  test('Should show the yar flash error from the assign page', async () => {
+    const error = {
+      field: ['consultationIds'],
+      href: '#consultationIds',
+      text: 'Select the consultations you want to assign'
+    }
+    mockBackend({
+      consultations: [createMockConsultation('10001')],
+      openCount: 1,
+      assignees: [],
+      appliedFilters: {}
+    })
+    const request = buildRequest()
+    request.yar.flash.mockImplementation((key) =>
+      key === CONSULTATIONS_ERROR_KEY ? [error] : []
+    )
+    const h = buildH()
+
+    await consultationsController.handler(request, h)
+
+    expect(request.yar.flash).toHaveBeenCalledWith(CONSULTATIONS_ERROR_KEY)
+    expect(h.view.mock.calls[0][1]).toEqual(
+      expect.objectContaining({
+        errorSummary: [error],
+        errors: { consultationIds: error }
+      })
+    )
+  })
+
   test('Should log the error and render an empty table when the fetch fails', async () => {
     vi.mocked(authenticatedPostRequest).mockRejectedValueOnce(
       new Error('API Error')
@@ -224,6 +315,7 @@ describe('#consultationsPostController', () => {
     vi.mocked(getUserSession).mockResolvedValue({
       organisationName: 'Natural England'
     })
+    vi.mocked(getConsultationUsers).mockResolvedValue(USERS)
   })
 
   const payload = {

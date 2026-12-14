@@ -1,3 +1,4 @@
+{%- from "govuk/components/error-summary/macro.njk" import govukErrorSummary -%}
 {%- from "moj/components/sub-navigation/macro.njk" import mojSubNavigation -%}
 {%- from "filter-panel/macro.njk" import appFilterPanel -%}
 {% extends "layouts/page.njk" %}
@@ -11,6 +12,15 @@
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
+      {% if errorSummary %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorSummary
+        }) }}
+      {% endif %}
+
+      {% include "partials/assign-success-banner.njk" %}
+
       <h1 class="govuk-heading-l">{{ heading }}</h1>
 
       {{ mojSubNavigation({

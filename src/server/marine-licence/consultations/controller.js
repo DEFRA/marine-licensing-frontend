@@ -2,6 +2,7 @@ import {
   buildTableHeadings,
   fetchConsultations,
   formatConsultationsForDisplay,
+  getAssignSuccess,
   toConsultationViewModel
 } from '#src/server/marine-licence/consultations/utils.js'
 import {
@@ -16,12 +17,19 @@ import {
   pickFilters
 } from '#src/server/marine-licence/consultations/filters.js'
 import {
+  compareText,
   parseSortQuery,
   sortConsultations
 } from '#src/server/marine-licence/consultations/sort.js'
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
-import { routes } from '#src/server/common/constants/routes.js'
+import {
+  marineLicenceConsultationDetailsRoutes,
+  routes
+} from '#src/server/common/constants/routes.js'
+import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
+import { errorDescriptionByFieldName } from '#src/server/common/helpers/errors.js'
+import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 import { statusCodes } from '#src/server/common/constants/status-codes.js'
 import { isClientSideFetchRequest } from '#src/server/common/helpers/is-client-side-fetch-request.js'
 import { CONSULTATION_FILTER_SHOW } from '#src/server/common/constants/marine-licence.js'
@@ -36,6 +44,16 @@ export const CONSULTATIONS_FILTER_SESSION_KEY = 'consultationsFilters'
 const CONSULTATIONS_PAGE_TITLE = 'Consultations'
 const RESULTS_ANCHOR = '#app-consultation-results'
 const FETCH_ERROR = 'Error fetching consultations'
+
+const getAssignErrors = (request) => {
+  const errorSummary = request.yar.flash(CONSULTATIONS_ERROR_KEY)
+
+  if (!errorSummary.length) {
+    return {}
+  }
+
+  return { errorSummary, errors: errorDescriptionByFieldName(errorSummary) }
+}
 
 const fetchConsultationsOrEmpty = async (request, filters) => {
   try {
@@ -69,21 +87,47 @@ const getClearHref = (sortQuery) => {
   return `${routes.CONSULTATIONS}?${params}`
 }
 
-const buildViewModel = async (request, filters, sortQuery) => {
+const toAssignees = (assigneeIds, users) =>
+  assigneeIds
+    .map((contactId) => ({ contactId, name: users[contactId] ?? '' }))
+    .sort((a, b) => compareText(a.name, b.name))
+
+const loadConsultations = async (request, filters) => {
+  const userSession = await getUserSession(request, request.state?.userSession)
+  const result = await fetchConsultationsOrEmpty(request, filters)
+  const users = await getConsultationUsers(
+    request,
+    userSession?.organisationId,
+    [
+      ...result.consultations.map(({ assignedTo }) => assignedTo),
+      ...result.assignees
+    ]
+  )
+
+  return {
+    ...result,
+    assignees: toAssignees(result.assignees, users),
+    users,
+    userSession
+  }
+}
+
+const buildViewModel = (
+  { consultations, openCount, assignees, appliedFilters, users, userSession },
+  sortQuery
+) => {
   const now = new Date()
   const sortState = parseSortQuery(sortQuery)
-  const userSession = await getUserSession(request, request.state?.userSession)
   const organisationName = userSession?.organisationName || ''
 
-  const { consultations, openCount, assignees, appliedFilters } =
-    await fetchConsultationsOrEmpty(request, filters)
-
   const rows = consultations.map((consultation) =>
-    toConsultationViewModel(consultation, now)
+    toConsultationViewModel(consultation, now, users)
   )
 
   return {
     openConsultationsPath: routes.CONSULTATIONS,
+    assignPath:
+      marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
     openCount,
     organisationName,
     sortState,
@@ -129,11 +173,19 @@ export const consultationsController = {
     }
 
     const filters = request.yar.get(CONSULTATIONS_FILTER_SESSION_KEY) ?? {}
+    const data = await loadConsultations(request, filters)
+    const assignSuccess = await getAssignSuccess(request, {
+      consultations: data.consultations,
+      contactId: data.userSession?.contactId,
+      getUsers: () => data.users
+    })
 
     return h.view(CONSULTATIONS_VIEW_ROUTE, {
       pageTitle: CONSULTATIONS_PAGE_TITLE,
       heading: CONSULTATIONS_PAGE_TITLE,
-      ...(await buildViewModel(request, filters, { sort, order }))
+      ...buildViewModel(data, { sort, order }),
+      ...getAssignErrors(request),
+      assignSuccess
     })
   }
 }
@@ -166,7 +218,7 @@ export const consultationsPostController = {
     if (isClientSideFetchRequest(request)) {
       return h.view(CONSULTATIONS_RESULTS_VIEW_ROUTE, {
         heading: CONSULTATIONS_PAGE_TITLE,
-        ...(await buildViewModel(request, filters, sortQuery))
+        ...buildViewModel(await loadConsultations(request, filters), sortQuery)
       })
     }
 

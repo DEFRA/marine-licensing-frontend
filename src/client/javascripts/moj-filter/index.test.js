@@ -5,6 +5,7 @@ import { MojFilter } from './index.js'
 
 vi.mock('@ministryofjustice/frontend', () => ({
   FilterToggleButton: vi.fn(),
+  MultiSelect: vi.fn(),
   SortableTable: vi.fn()
 }))
 

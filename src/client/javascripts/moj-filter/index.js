@@ -1,4 +1,8 @@
-import { FilterToggleButton, SortableTable } from '@ministryofjustice/frontend'
+import {
+  FilterToggleButton,
+  MultiSelect,
+  SortableTable
+} from '@ministryofjustice/frontend'
 import { createAll, Radios } from 'govuk-frontend'
 
 const FETCH_TIMEOUT_MS = 8000
@@ -120,6 +124,7 @@ export class MojFilter {
       this.replaceFilterOptions(template)
 
       createAll(SortableTable, undefined, this.$results)
+      createAll(MultiSelect, undefined, this.$results)
 
       this.initClearFiltersLink()
       this.announceResultCount()

@@ -48,6 +48,10 @@ describe('content groups', () => {
       marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_RESPONSE,
       'consultation'
     ],
+    [
+      marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
+      'consultation'
+    ],
     [routes.CONSULTATIONS, 'consultation'],
     [marineLicenceRoutes.MARINE_LICENCE_TASK_LIST, 'marine licence'],
     [marineLicenceRoutes.MARINE_LICENCE_MARINE_PLAN_POLICY, 'marine licence'],

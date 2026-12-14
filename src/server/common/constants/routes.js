@@ -215,7 +215,8 @@ export const marineLicenceConsultationDetailsRoutes = {
   MARINE_LICENCE_REQUEST_FOR_ADVICE:
     '/marine-licence/request-for-advice/{marineLicenceId}',
   MARINE_LICENCE_CONSULTATION_RESPONSE:
-    '/marine-licence/consultation-response/{marineLicenceId}'
+    '/marine-licence/consultation-response/{marineLicenceId}',
+  MARINE_LICENCE_CONSULTATION_ASSIGN: '/marine-licence/assign-consultation'
 }
 
 export const defraIdGuidanceRoutes = {
@@ -328,5 +329,7 @@ export const apiRoutes = {
   UPDATE_CONSULTATION_REQUEST: '/marine-licence/update-consultation-request',
   UPDATE_SITE_NOTICE_RESUBMISSION:
     '/marine-licence/update-site-notice-resubmission',
-  GET_CONSULTATIONS: '/marine-licence/consultations'
+  GET_CONSULTATIONS: '/marine-licence/consultations',
+  GET_CONSULTATION_USERS: '/marine-licence/consultations/assignable-users',
+  ASSIGN_CONSULTATION: '/marine-licence/assign-consultation'
 }

@@ -12,8 +12,7 @@ const beforeYouStartSettings = {
   cancelLink: `${routes.TASK_LIST}?cancel=site-details`,
   continueLink: routes.COORDINATES_TYPE_CHOICE,
   pageTitle: 'Site details',
-  heading: 'Site details',
-  isExemption: true
+  heading: 'Site details'
 }
 export const beforeYouStartController = {
   async handler(request, h) {

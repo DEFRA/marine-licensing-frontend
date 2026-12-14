@@ -6,11 +6,11 @@ import { marineLicenceRoutes } from '#src/server/common/constants/routes.js'
 import { getActivityDetailsByIndex } from '#src/server/common/helpers/marine-licence/session-cache/site-details-utils.js'
 import { getSiteDataFromParam } from '#src/server/common/helpers/site-details/site-name.js'
 import { createFailAction } from '#src/server/common/helpers/createFailAction.js'
-import { activityDescriptionSchema } from '#src/server/common/validation/activity-description/schema.js'
+import { activityDescriptionSchema } from '#src/server/marine-licence/site-details/activity-description/schema.js'
 import {
   activityDescriptionSettings,
   activityDescriptionErrorMessages
-} from '#src/server/common/validation/activity-description/constants.js'
+} from '#src/server/marine-licence/site-details/activity-description/constants.js'
 import { saveSiteDetailsToBackend } from '#src/server/common/helpers/marine-licence/save-site-details.js'
 import { validateSiteAndActivityParams } from '#src/server/common/helpers/marine-licence/session-cache/site-utils.js'
 import { getActivityDetailsBackLink } from '#src/server/marine-licence/site-details/utils/back-link.js'

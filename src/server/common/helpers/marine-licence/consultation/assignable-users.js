@@ -13,12 +13,7 @@ export const fetchAssignableUsers = async (request, organisationId) => {
   const assignableUsers = payload?.value ?? {}
 
   if (Object.keys(assignableUsers).length) {
-    const cachedUsers = await getCachedUsers(request, organisationId)
-
-    await setCachedUsers(request, organisationId, {
-      ...cachedUsers,
-      ...assignableUsers
-    })
+    await setCachedUsers(request, organisationId, assignableUsers)
   }
 
   return assignableUsers
@@ -37,7 +32,10 @@ export const getConsultationUsers = async (
     return cachedUsers ?? {}
   }
 
-  const assignableUsers = await fetchAssignableUsers(request, organisationId)
-
-  return assignableUsers
+  try {
+    return await fetchAssignableUsers(request, organisationId)
+  } catch (error) {
+    request.logger.error({ err: error }, 'Error fetching consultation users')
+    return cachedUsers ?? {}
+  }
 }

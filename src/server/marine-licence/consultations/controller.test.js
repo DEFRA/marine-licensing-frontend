@@ -124,22 +124,6 @@ describe('#consultationsController', () => {
     )
   })
 
-  test('Should log the error and show no assignees when the users fetch fails', async () => {
-    vi.mocked(getConsultationUsers).mockRejectedValueOnce(
-      new Error('API Error')
-    )
-
-    const { request, context } = await render([
-      createMockConsultation('10001', { assignedTo: 'user-1' })
-    ])
-
-    expect(request.logger.error).toHaveBeenCalledWith(
-      { err: expect.any(Error) },
-      'Error fetching consultation users'
-    )
-    expect(context.consultations[0].at(-1)).toEqual({ text: '-' })
-  })
-
   test('Should show the yar flash error from the assign page', async () => {
     const error = {
       field: ['consultationIds'],

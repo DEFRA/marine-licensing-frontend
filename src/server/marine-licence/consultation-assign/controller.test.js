@@ -65,16 +65,16 @@ describe('#consultationAssignSubmitController', () => {
     expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)
   })
 
-  test('merges assignable users into the users cache', async () => {
+  test('replaces the users cache with the assignable users', async () => {
     const request = buildRequest({ consultationIds: [mockConsultation.id] })
 
     await consultationAssignSubmitController.handler(request, createMockH())
 
-    expect(getCachedUsers).toHaveBeenCalledWith(request, 'org-1')
-    expect(setCachedUsers).toHaveBeenCalledWith(request, 'org-1', {
-      ...cachedUsers,
-      ...mockAssignableUsers
-    })
+    expect(setCachedUsers).toHaveBeenCalledWith(
+      request,
+      'org-1',
+      mockAssignableUsers
+    )
   })
 
   test('redirects to consultations when no ids are submitted', async () => {

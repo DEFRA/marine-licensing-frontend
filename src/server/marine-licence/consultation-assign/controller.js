@@ -73,7 +73,10 @@ const submitAssignment = async (request, h, { user, action }) => {
   })
   storeAssignSuccess(request, { ids, user, action })
 
-  const returnLink = getReturnLink(request)
+  const returnLink =
+    action === ASSIGN_ACTION.UNASSIGN
+      ? routes.CONSULTATIONS
+      : getReturnLink(request)
   clearStoredReferrer(request)
 
   return h.redirect(returnLink)
@@ -97,6 +100,9 @@ const renderAssignPage = async (request, h, errorContext = {}) => {
     unassignAction:
       marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
     consultationIds: consultations.map(({ id }) => id),
+    hasAssignedConsultations: consultations.some(
+      ({ assignedTo }) => assignedTo
+    ),
     consultations: consultations.map((consultation) => ({
       projectName: consultation.projectName,
       applicationReference: consultation.applicationReference,

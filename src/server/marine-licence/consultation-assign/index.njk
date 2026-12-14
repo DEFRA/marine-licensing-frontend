@@ -76,22 +76,28 @@
       </div>
     </form>
 
-    <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
+    {% if hasAssignedConsultations %}
+      <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
 
-    <p class="govuk-body">You can also unassign this consultation. No one will be able to respond until it’s assigned again.</p>
+      {% if consultations | length > 1 %}
+        <p class="govuk-body">You can also unassign these consultations. No one will be able to respond until they’re assigned again.</p>
+      {% else %}
+        <p class="govuk-body">You can also unassign this consultation. No one will be able to respond until it’s assigned again.</p>
+      {% endif %}
 
-    <form method="POST" action="{{ unassignAction }}">
-      <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
-      {% for consultationId in consultationIds %}
-        <input type="hidden" name="consultationIds" value="{{ consultationId }}" />
-      {% endfor %}
+      <form method="POST" action="{{ unassignAction }}">
+        <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+        {% for consultationId in consultationIds %}
+          <input type="hidden" name="consultationIds" value="{{ consultationId }}" />
+        {% endfor %}
 
-      {{ govukButton({
-        text: "Unassign",
-        classes: "govuk-button--secondary",
-        preventDoubleClick: true
-      }) }}
-    </form>
+        {{ govukButton({
+          text: "Unassign",
+          classes: "govuk-button--secondary",
+          preventDoubleClick: true
+        }) }}
+      </form>
+    {% endif %}
 
   </div>
 </div>

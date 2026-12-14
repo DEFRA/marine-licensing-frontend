@@ -1,5 +1,5 @@
 import joi from 'joi'
-import { ACTIVITY_DESCRIPTION_MAX_LENGTH } from '#src/server/common/validation/activity-description/constants.js'
+import { ACTIVITY_DESCRIPTION_MAX_LENGTH } from '#src/server/marine-licence/site-details/activity-description/constants.js'
 
 export const activityDescriptionSchema = joi.object({
   activityDescription: joi

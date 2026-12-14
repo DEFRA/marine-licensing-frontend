@@ -43,19 +43,6 @@ const fetchConsultationsOrEmpty = async (request) => {
   }
 }
 
-const getUsersOrEmpty = async (request, organisationId, consultations) => {
-  try {
-    return await getConsultationUsers(
-      request,
-      organisationId,
-      consultations.map(({ assignedTo }) => assignedTo)
-    )
-  } catch (error) {
-    request.logger.error({ err: error }, 'Error fetching consultation users')
-    return {}
-  }
-}
-
 export const consultationsController = {
   options: {
     pre: [validateConsulteeUserSession]
@@ -68,10 +55,10 @@ export const consultationsController = {
       request.state?.userSession
     )
     const consultations = await fetchConsultationsOrEmpty(request)
-    const users = await getUsersOrEmpty(
+    const users = await getConsultationUsers(
       request,
       userSession?.organisationId,
-      consultations
+      consultations.map(({ assignedTo }) => assignedTo)
     )
     const open = consultations
       .map((consultation) => toConsultationViewModel(consultation, now, users))

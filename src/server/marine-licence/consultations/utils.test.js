@@ -4,6 +4,7 @@ import {
   fetchConsultations,
   formatConsultationsForDisplay,
   getClosingDateCell,
+  getAssignSuccess,
   getConsultationStatusCell,
   toConsultationViewModel
 } from './utils.js'
@@ -12,8 +13,11 @@ import {
   marineLicenceConsultationDetailsRoutes
 } from '#src/server/common/constants/routes.js'
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
+import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
+import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
 import {
   createMockConsultation,
+  mockAssignableUsers,
   mockConsultations
 } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 
@@ -86,6 +90,25 @@ describe('#toConsultationViewModel', () => {
     expect(result.daysUntilClosing).toBeNull()
   })
 
+  test('Should look up the assignee name from the users', () => {
+    const users = { 'user-1': 'Casey Consultee' }
+
+    expect(
+      toConsultationViewModel(
+        createMockConsultation('10001', { assignedTo: 'user-1' }),
+        NOW,
+        users
+      ).assignee
+    ).toBe('Casey Consultee')
+    expect(
+      toConsultationViewModel(
+        createMockConsultation('10001', { assignedTo: 'user-2' }),
+        NOW,
+        users
+      ).assignee
+    ).toBeUndefined()
+  })
+
   test('Should default marine plan areas to an empty list', () => {
     expect(
       toConsultationViewModel(
@@ -108,6 +131,9 @@ describe('#formatConsultationsForDisplay', () => {
       display({ marinePlanAreas: ['South West inshore', 'South inshore'] })
     ).toEqual([
       {
+        html: '<div class="govuk-checkboxes govuk-checkboxes--small"><div class="govuk-checkboxes__item"><input class="govuk-checkboxes__input" id="consultationIds" name="consultationIds" type="checkbox" value="id-10001"><label class="govuk-label govuk-checkboxes__label" for="consultationIds"><span class="govuk-visually-hidden">Select Project 10001</span></label></div></div>'
+      },
+      {
         html: `<a href="${expectedLink}" class="govuk-link govuk-link--no-visited-state">Project 10001</a>`
       },
       { text: 'MLA/2026/10001' },
@@ -124,6 +150,18 @@ describe('#formatConsultationsForDisplay', () => {
     ])
   })
 
+  test('Should show the assignee name in the last column', () => {
+    const [cells] = formatConsultationsForDisplay([
+      toConsultationViewModel(
+        createMockConsultation('10001', { assignedTo: 'user-1' }),
+        NOW,
+        { 'user-1': 'Casey Consultee' }
+      )
+    ])
+
+    expect(cells.at(-1)).toEqual({ text: 'Casey Consultee' })
+  })
+
   test('Should show placeholders when optional fields are missing', () => {
     const [cells] = formatConsultationsForDisplay([
       toConsultationViewModel(
@@ -132,7 +170,7 @@ describe('#formatConsultationsForDisplay', () => {
       )
     ])
 
-    expect(cells.slice(1)).toEqual([
+    expect(cells.slice(2)).toEqual([
       { text: '-' },
       { text: '-' },
       { text: '-' },
@@ -144,7 +182,7 @@ describe('#formatConsultationsForDisplay', () => {
   })
 
   test('Should escape the project name and marine plan areas', () => {
-    const [nameCell, , areaCell] = display({
+    const [selectCell, nameCell, , areaCell] = display({
       projectName: '<script>alert(1)</script>',
       marinePlanAreas: ['<b>Area</b>']
     })
@@ -152,6 +190,21 @@ describe('#formatConsultationsForDisplay', () => {
     expect(nameCell.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     expect(nameCell.html).not.toContain('<script>')
     expect(areaCell.html).toBe('&lt;b&gt;Area&lt;/b&gt;')
+    expect(selectCell.html).toContain(
+      'Select &lt;script&gt;alert(1)&lt;/script&gt;'
+    )
+  })
+
+  test('Should give each row checkbox a unique id, using consultationIds for the first', () => {
+    const rows = formatConsultationsForDisplay(
+      ['10001', '10002'].map((ref) =>
+        toConsultationViewModel(createMockConsultation(ref), NOW)
+      )
+    )
+
+    expect(rows[0][0].html).toContain('id="consultationIds"')
+    expect(rows[1][0].html).toContain('id="consultationIds-2"')
+    expect(rows[1][0].html).toContain('value="id-10002"')
   })
 })
 
@@ -191,6 +244,7 @@ describe('#buildTableHeadings', () => {
     const link = (sort, order) => `/consultations?sort=${sort}&order=${order}`
 
     expect(headings.map(sortLink)).toEqual([
+      undefined,
       link('applicationName', 'asc'),
       link('reference', 'asc'),
       link('marinePlanArea', 'asc'),
@@ -198,11 +252,12 @@ describe('#buildTableHeadings', () => {
       link('status', 'asc'),
       link('closingDate', 'desc'),
       link('received', 'asc'),
-      undefined
+      link('assignedTo', 'asc')
     ])
     expect(
       headings.map((heading) => heading.attributes?.['aria-sort'])
     ).toEqual([
+      undefined,
       'none',
       'none',
       'none',
@@ -210,12 +265,12 @@ describe('#buildTableHeadings', () => {
       'none',
       'ascending',
       'none',
-      undefined
+      'none'
     ])
   })
 
   test('Should show the column name and a hidden sort arrow in the link', () => {
-    const [applicationName] = buildTableHeadings({
+    const [, applicationName] = buildTableHeadings({
       sort: 'closingDate',
       order: 'asc'
     })
@@ -228,16 +283,22 @@ describe('#buildTableHeadings', () => {
   test('Should link the active column back to ascending when it is descending', () => {
     const headings = buildTableHeadings({ sort: 'reference', order: 'desc' })
 
-    expect(sortLink(headings[1])).toBe(
+    expect(sortLink(headings[2])).toBe(
       '/consultations?sort=reference&order=asc'
     )
-    expect(headings[1].attributes).toEqual({ 'aria-sort': 'descending' })
+    expect(headings[2].attributes).toEqual({ 'aria-sort': 'descending' })
   })
 
-  test('Should not make Assigned to sortable', () => {
-    const headings = buildTableHeadings({ sort: 'closingDate', order: 'asc' })
+  test('Should start with a select all column for the MOJ multi select', () => {
+    const [selectAll] = buildTableHeadings({
+      sort: 'closingDate',
+      order: 'asc'
+    })
 
-    expect(headings.at(-1)).toEqual({ text: 'Assigned to' })
+    expect(selectAll).toEqual({
+      html: '<span class="govuk-visually-hidden">Select</span>',
+      attributes: { id: 'select-all' }
+    })
   })
 })
 
@@ -262,5 +323,74 @@ describe('#getConsultationStatusCell', () => {
     ['UNKNOWN', { text: '-' }]
   ])('Should render %s as %o', (status, expected) => {
     expect(getConsultationStatusCell(status)).toEqual(expected)
+  })
+})
+
+describe('#getAssignSuccess', () => {
+  const [contactId, otherUserId] = Object.keys(mockAssignableUsers)
+  const [firstConsultation, secondConsultation] = mockConsultations
+  const getUsers = vi.fn()
+  const options = { consultations: mockConsultations, contactId, getUsers }
+
+  beforeEach(() => {
+    getUsers.mockResolvedValue(mockAssignableUsers)
+  })
+
+  test('names the project and "you" without looking up users', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({
+      ids: [firstConsultation.id],
+      user: contactId
+    })
+
+    expect(await getAssignSuccess(request, options)).toEqual({
+      count: 1,
+      projectName: firstConsultation.projectName,
+      assignee: 'you'
+    })
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY
+    )
+    expect(getUsers).not.toHaveBeenCalled()
+  })
+
+  test('uses the cached name when assigned to someone else', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({
+      ids: [firstConsultation.id],
+      user: otherUserId
+    })
+
+    const { assignee } = await getAssignSuccess(request, options)
+
+    expect(assignee).toBe(mockAssignableUsers[otherUserId])
+  })
+
+  test('gives a count for more than one consultation', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({
+      ids: [firstConsultation.id, secondConsultation.id],
+      user: contactId
+    })
+
+    expect(await getAssignSuccess(request, options)).toMatchObject({
+      count: 2,
+      assignee: 'you'
+    })
+  })
+
+  test('returns null without looking up users when there is no cache', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue([])
+
+    expect(await getAssignSuccess(request, options)).toBeNull()
+    expect(getUsers).not.toHaveBeenCalled()
+  })
+
+  test('returns null when the single assigned consultation is not listed', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({ ids: ['unknown-id'], user: contactId })
+
+    expect(await getAssignSuccess(request, options)).toBeNull()
   })
 })

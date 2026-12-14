@@ -1,0 +1,13 @@
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+
+{% if assignSuccess %}
+  {% call govukNotificationBanner({ type: "success", classes: "app-notification-banner--full-width" }) %}
+    <h3 class="govuk-notification-banner__heading">
+      {% if assignSuccess.count > 1 %}
+        {{ assignSuccess.count }} consultations have been assigned to {{ assignSuccess.assignee }}
+      {% else %}
+        {{ assignSuccess.projectName }} has been assigned to {{ assignSuccess.assignee }}
+      {% endif %}
+    </h3>
+  {% endcall %}
+{% endif %}

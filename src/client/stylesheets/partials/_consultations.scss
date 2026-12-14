@@ -8,4 +8,19 @@
   .app-sort-link:hover {
     text-decoration: underline;
   }
+
+  .govuk-table__header:first-child,
+  .govuk-table__cell:first-child {
+    width: 50px;
+    padding-left: 10px;
+    padding-right: 0;
+  }
+
+  .govuk-checkboxes__item {
+    margin-top: -10px;
+  }
+
+  .govuk-checkboxes__label {
+    padding: 0;
+  }
 }

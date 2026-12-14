@@ -6,7 +6,10 @@ import {
 } from '#src/server/common/constants/routes.js'
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
 import { fetchConsultation } from '#src/server/common/helpers/marine-licence/consultation/fetch-consultation.js'
-import { hasResponded } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
+import { canRespond } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
+import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
+import { getAssignSuccess } from '#src/server/marine-licence/consultations/utils.js'
 
 export const notificationOfApplicationViewRoute =
   'marine-licence/consultation-details/notification-of-application/index'
@@ -56,13 +59,27 @@ const createConsultationPageController = (
 
     const { response } = consultation
 
+    const userSession = await getUserSession(
+      request,
+      request.state?.userSession
+    )
+    const canRespondToConsultation = canRespond(consultation, userSession)
+    const assignSuccess = await getAssignSuccess(request, {
+      consultations: [consultation],
+      contactId: userSession?.contactId,
+      getUsers: () =>
+        getConsultationUsers(request, userSession?.organisationId, [
+          consultation.assignedTo
+        ])
+    })
+
     return h.view(viewRoute, {
       pageTitle: heading,
       heading,
       marineLicenceId,
       notes: consultation.notes,
       projectName: consultation.projectName,
-      hasResponded: hasResponded(consultation),
+      canRespond: canRespondToConsultation,
       consulteeResponse: response,
       viewApplicationLink: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS}/${marineLicenceId}`,
       responseLink:
@@ -70,7 +87,10 @@ const createConsultationPageController = (
           '{marineLicenceId}',
           marineLicenceId
         ),
-      backLink: routes.CONSULTATIONS
+      assignPath:
+        marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
+      backLink: routes.CONSULTATIONS,
+      assignSuccess
     })
   }
 })

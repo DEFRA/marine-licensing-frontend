@@ -11,7 +11,11 @@ import {
 import { loadPage } from '~/tests/integration/shared/app-server.js'
 import { getUserSession } from '~/src/server/common/plugins/auth/utils.js'
 import { consulteeSession } from '~/tests/integration/shared/session-fixtures.js'
-import { makeGetRequest } from '~/src/server/test-helpers/server-requests.js'
+import {
+  makeGetRequest,
+  makePostRequest
+} from '~/src/server/test-helpers/server-requests.js'
+import { JSDOM } from 'jsdom'
 import { statusCodes } from '~/src/server/common/constants/status-codes.js'
 import { vi } from 'vitest'
 import { mockMarineLicenceWithConsultationApplication } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
@@ -51,9 +55,24 @@ describe('Consultation details', () => {
       }
     })
 
+  const assignedContactId =
+    mockMarineLicenceWithConsultationApplication.consultation.assignedTo
+
   beforeEach(() => {
-    vi.mocked(getUserSession).mockResolvedValue(consulteeSession)
+    vi.mocked(getUserSession).mockResolvedValue({
+      ...consulteeSession,
+      contactId: assignedContactId
+    })
   })
+
+  const loadAsUnassignedUser = (requestUrl) => {
+    vi.mocked(getUserSession).mockResolvedValue({
+      ...consulteeSession,
+      contactId: 'another-contact-id'
+    })
+
+    return loadPage({ requestUrl, server: getServer() })
+  }
 
   describe('Parent page redirects', () => {
     test.each([
@@ -164,6 +183,19 @@ describe('Consultation details', () => {
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
 
+    test('hides the respond link when assigned to someone else', async () => {
+      mockConsultation({ consultationType: 'APPLICATION_NOTIFICATION' })
+
+      const document = await loadAsUnassignedUser(notificationOfApplicationUrl)
+
+      expect(
+        queryByRole(document, 'heading', { name: 'If you need to respond' })
+      ).toBeNull()
+      expect(
+        queryByRole(document, 'link', { name: 'Respond to the notification' })
+      ).toBeNull()
+    })
+
     test('returns not found when the consultation is a request for advice', async () => {
       mockConsultation({ consultationType: 'REQUEST_FOR_ADVICE' })
 
@@ -261,6 +293,16 @@ describe('Consultation details', () => {
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
 
+    test('hides the respond button when assigned to someone else', async () => {
+      mockConsultation({ consultationType: 'REQUEST_FOR_ADVICE' })
+
+      const document = await loadAsUnassignedUser(requestForAdviceUrl)
+
+      expect(
+        queryByRole(document, 'button', { name: 'Respond to the request' })
+      ).toBeNull()
+    })
+
     test('returns not found when the consultation is a notification of application', async () => {
       mockConsultation('APPLICATION_NOTIFICATION')
 
@@ -271,5 +313,60 @@ describe('Consultation details', () => {
 
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
+  })
+
+  describe('Assign button', () => {
+    test.each([
+      ['APPLICATION_NOTIFICATION', notificationOfApplicationUrl],
+      ['REQUEST_FOR_ADVICE', requestForAdviceUrl]
+    ])(
+      'posts the consultation id to the assign page from %s',
+      async (consultationType, url) => {
+        mockConsultation({ consultationType })
+
+        const document = await loadPage({
+          requestUrl: url,
+          server: getServer()
+        })
+        const form = document.querySelector(
+          `form[action="${marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN}"]`
+        )
+
+        expect(getByRole(form, 'button', { name: 'Assign' })).toHaveClass(
+          'govuk-button--secondary'
+        )
+        expect(form.querySelector('input[name="consultationIds"]')).toHaveValue(
+          marineLicenceId
+        )
+      }
+    )
+  })
+
+  test('shows the success banner after assigning the consultation', async () => {
+    const { consultation } = mockMarineLicenceWithConsultationApplication
+    mockMarineLicence({
+      ...mockMarineLicenceWithConsultationApplication,
+      consultation: {
+        ...consultation,
+        id: marineLicenceId,
+        consultationType: 'REQUEST_FOR_ADVICE'
+      }
+    })
+    const assignResponse = await makePostRequest({
+      url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
+      server: getServer(),
+      formData: { consultationIds: marineLicenceId, user: assignedContactId }
+    })
+
+    const page = await makeGetRequest({
+      url: requestForAdviceUrl,
+      server: getServer(),
+      headers: { cookie: assignResponse.headers['set-cookie'][0].split(';')[0] }
+    })
+    const { document } = new JSDOM(page.result).window
+
+    expect(
+      document.querySelector('.govuk-notification-banner__heading')
+    ).toHaveTextContent(`${consultation.projectName} has been assigned to you`)
   })
 })

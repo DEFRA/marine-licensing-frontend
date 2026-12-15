@@ -3,12 +3,16 @@
 {% if assignSuccess %}
   {% call govukNotificationBanner({ type: "success", classes: "app-notification-banner--full-width" }) %}
     <h3 class="govuk-notification-banner__heading">
-      {% if assignSuccess.count > 1 %}
-        {{ assignSuccess.count }} consultations have been
+      {% if assignSuccess.responded %}
+        Your response to {{ assignSuccess.projectName }} ({{ assignSuccess.applicationReference }}) has been sent
       {% else %}
-        {{ assignSuccess.projectName }} has been
+        {% if assignSuccess.count > 1 %}
+          {{ assignSuccess.count }} consultations have been
+        {% else %}
+          {{ assignSuccess.projectName }} has been
+        {% endif %}
+        {% if assignSuccess.unassigned %}unassigned{% else %}assigned to {{ assignSuccess.assignee }}{% endif %}
       {% endif %}
-      {% if assignSuccess.unassigned %}unassigned{% else %}assigned to {{ assignSuccess.assignee }}{% endif %}
     </h3>
   {% endcall %}
 {% endif %}

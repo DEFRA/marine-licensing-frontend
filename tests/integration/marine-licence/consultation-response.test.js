@@ -20,6 +20,7 @@ import { statusCodes } from '~/src/server/common/constants/status-codes.js'
 import { authenticatedPatchRequest } from '~/src/server/common/helpers/authenticated-requests.js'
 import { expectInputError } from '~/tests/integration/shared/expect-utils.js'
 import { vi } from 'vitest'
+import { JSDOM } from 'jsdom'
 import { routes } from '#src/server/common/constants/routes.js'
 import { mockMarineLicenceWithConsultationApplication } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
 import { mockMarineLicenceWithConsultationApplicationNotification } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
@@ -165,6 +166,32 @@ describe('Consultation response', () => {
 
     expect(response.statusCode).toBe(statusCodes.redirect)
     expect(response.headers.location).toBe(routes.CONSULTATIONS)
+  })
+
+  test('shows the response sent banner on the consultations dashboard', async () => {
+    const { consultation } = mockMarineLicenceWithConsultationApplication
+    mockMarineLicence({
+      consultation,
+      consultations: [{ ...consultation, id: marineLicenceId }]
+    })
+
+    const response = await makePostRequest({
+      url: consultationResponseUrl,
+      server: getServer(),
+      formData: { consultationResponse: 'No objections' }
+    })
+    const page = await makeGetRequest({
+      url: routes.CONSULTATIONS,
+      server: getServer(),
+      headers: { cookie: response.headers['set-cookie'][0].split(';')[0] }
+    })
+    const { document } = new JSDOM(page.result).window
+
+    expect(
+      document.querySelector('.govuk-notification-banner__heading')
+    ).toHaveTextContent(
+      'Your response to Test Marine Project (MLA/2026/10003) has been sent'
+    )
   })
 
   describe('when the consultation has already been responded to', () => {

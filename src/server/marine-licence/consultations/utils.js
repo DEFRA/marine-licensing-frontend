@@ -52,10 +52,20 @@ export const getAssignSuccess = async (
   }
 
   const { ids, user, action } = storedSuccessDetails
-  const projectName = consultations.find(({ id }) => id === ids[0])?.projectName
+  const consultation = consultations.find(({ id }) => id === ids[0])
+  const projectName = consultation?.projectName
 
   if (ids.length === 1 && !projectName) {
     return null
+  }
+
+  if (action === ASSIGN_ACTION.RESPOND) {
+    return {
+      count: ids.length,
+      projectName,
+      applicationReference: consultation.applicationReference,
+      responded: true
+    }
   }
 
   if (action === ASSIGN_ACTION.UNASSIGN) {

@@ -9,5 +9,6 @@ export const CONSULTATIONS_ERROR_KEY = 'consultationsError'
 export const CONSULTATION_ASSIGN_SUCCESS_KEY = 'consultationAssignSuccess'
 export const ASSIGN_ACTION = {
   ASSIGN: 'assign',
-  UNASSIGN: 'unassign'
+  UNASSIGN: 'unassign',
+  RESPOND: 'respond'
 }

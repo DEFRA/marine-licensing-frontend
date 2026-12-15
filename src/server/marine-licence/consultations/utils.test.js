@@ -394,6 +394,22 @@ describe('#getAssignSuccess', () => {
     expect(getUsers).not.toHaveBeenCalled()
   })
 
+  test('marks the success as responded without looking up users', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({
+      ids: [firstConsultation.id],
+      action: ASSIGN_ACTION.RESPOND
+    })
+
+    expect(await getAssignSuccess(request, options)).toEqual({
+      count: 1,
+      projectName: firstConsultation.projectName,
+      applicationReference: firstConsultation.applicationReference,
+      responded: true
+    })
+    expect(getUsers).not.toHaveBeenCalled()
+  })
+
   test('returns null without looking up users when there is no cache', async () => {
     const request = createMockRequest()
     request.yar.flash.mockReturnValue([])

@@ -15,6 +15,10 @@ import {
 } from '#src/server/common/helpers/errors.js'
 import { consultationResponseSchema } from '#src/server/marine-licence/consultation-response/schema.js'
 import { CONSULTATION_TYPE_CODE } from '#src/server/common/constants/marine-licence.js'
+import {
+  ASSIGN_ACTION,
+  CONSULTATION_ASSIGN_SUCCESS_KEY
+} from '#src/server/common/constants/cache.js'
 import { getClosingDate } from '#src/server/marine-licence/consultations/closing-date.js'
 
 export const CONSULTATION_RESPONSE_VIEW_ROUTE =
@@ -131,6 +135,12 @@ export const consultationResponseSubmitController = {
         response: request.payload.consultationResponse,
         id: marineLicenceId
       }
+    )
+
+    request.yar.flash(
+      CONSULTATION_ASSIGN_SUCCESS_KEY,
+      { ids: [marineLicenceId], action: ASSIGN_ACTION.RESPOND },
+      true
     )
 
     return h.redirect(routes.CONSULTATIONS)

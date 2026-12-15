@@ -1,0 +1,31 @@
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+<h2 class="govuk-heading-m">{{ aboutHeading }}</h2>
+
+{{ govukSummaryList({
+  attributes: { id: "about-consultation" },
+  rows: [
+    { key: { text: "Status" }, value: status },
+    { key: { text: "Closing date" }, value: closingDate },
+    { key: { text: "Date received" }, value: { text: receivedDate } },
+    { key: { text: "Assigned to" }, value: { text: assignedTo } }
+  ]
+}) }}
+
+{% set fullDetailsHtml %}
+<a href="{{ viewApplicationLink }}" class="govuk-link govuk-link--no-visited-state" target="_blank" rel="noopener noreferrer">View the application (opens in new tab)</a>
+{% endset %}
+
+<h2 class="govuk-heading-m">About the application</h2>
+
+{{ govukSummaryList({
+  attributes: { id: "about-application" },
+  rows: [
+    { key: { text: "Who the marine licence is for" }, value: { text: whoMarineLicenceIsFor } },
+    { key: { text: "Application name" }, value: { text: projectName } },
+    { key: { text: marinePlanAreaLabel }, value: marinePlanAreas },
+    { key: { text: "Site location data" }, value: { html: "Site location KML file (KML)<br>Site location Shapefile (ZIP)" } },
+    { key: { text: "Summary of the proposed works" }, value: projectBackground },
+    { key: { text: "Full details" }, value: { html: fullDetailsHtml } }
+  ]
+}) }}

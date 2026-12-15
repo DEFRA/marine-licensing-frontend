@@ -13,6 +13,7 @@ import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
 import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
 import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
+import { buildConsultationDetailsViewModel } from './view-model.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
@@ -81,11 +82,14 @@ describe('#consultation-details', () => {
         apiRoutes.GET_CONSULTATION.replace('{marineLicenceId}', marineLicenceId)
       )
       expect(h.view).toHaveBeenCalledWith(notificationOfApplicationViewRoute, {
-        pageTitle: 'Notification of a marine licence application',
-        heading: 'Notification of a marine licence application',
+        ...buildConsultationDetailsViewModel(
+          { ...consultation, consultationType: 'APPLICATION_NOTIFICATION' },
+          {}
+        ),
+        pageTitle: 'Application notification',
         marineLicenceId,
-        projectName: consultation.projectName,
         canRespond: true,
+        consulteeResponse: undefined,
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
         assignPath: '/marine-licence/assign-consultation',
@@ -107,11 +111,14 @@ describe('#consultation-details', () => {
         apiRoutes.GET_CONSULTATION.replace('{marineLicenceId}', marineLicenceId)
       )
       expect(h.view).toHaveBeenCalledWith(requestForAdviceViewRoute, {
-        pageTitle: 'Request for advice for a marine licence application',
-        heading: 'Request for advice for a marine licence application',
+        ...buildConsultationDetailsViewModel(
+          { ...consultation, consultationType: 'REQUEST_FOR_ADVICE' },
+          {}
+        ),
+        pageTitle: 'Request for advice',
         marineLicenceId,
-        projectName: consultation.projectName,
         canRespond: true,
+        consulteeResponse: undefined,
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
         assignPath: '/marine-licence/assign-consultation',

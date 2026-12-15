@@ -79,6 +79,40 @@ const marineLicencePages = [
       shouldShowOrgOrUserName: false
     }
   },
+  ...[
+    [
+      'REQUEST_FOR_ADVICE',
+      'MARINE_LICENCE_REQUEST_FOR_ADVICE',
+      'Request for advice'
+    ],
+    [
+      'APPLICATION_NOTIFICATION',
+      'MARINE_LICENCE_NOTIFICATION_OF_APPLICATION',
+      'Application notification'
+    ]
+  ].map(([consultationType, route, title]) => ({
+    url: marineLicenceConsultationDetailsRoutes[route].replace(
+      '{marineLicenceId}',
+      mockMarineLicenceWithConsultationApplication.consultation.id
+    ),
+    title,
+    marineLicence: {
+      ...mockMarineLicenceWithConsultationApplication,
+      consultation: {
+        ...mockMarineLicenceWithConsultationApplication.consultation,
+        consultationType,
+        whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
+        projectBackground: 'Works at ***REDACTED***',
+        marinePlanAreas: ['South Inshore', 'South West Inshore']
+      }
+    },
+    session: {
+      ...consulteeSession,
+      contactId:
+        mockMarineLicenceWithConsultationApplication.consultation.assignedTo,
+      shouldShowOrgOrUserName: false
+    }
+  })),
   {
     url: marineLicenceRoutes.MARINE_LICENCE_SITE_NAME,
     title: 'Site name'

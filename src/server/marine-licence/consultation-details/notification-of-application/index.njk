@@ -1,6 +1,5 @@
 {% extends 'layouts/page.njk' %}
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
-{% from "govuk/components/button/macro.njk" import govukButton %}
 
 {% block beforeContent %}
 {{ super() }}
@@ -17,39 +16,20 @@
   <div class="govuk-grid-column-two-thirds">
     {% include "partials/assign-success-banner.njk" %}
 
-    <span class="govuk-caption-l">{{ projectName }}</span>
+    <span class="govuk-caption-l">{{ caption }}</span>
     <h1 class="govuk-heading-l">{{ heading }}</h1>
 
-    <p class="govuk-body">
-      <a href="{{ viewApplicationLink }}" class="govuk-link govuk-link--no-visited-state" target="_blank" rel="noopener noreferrer">View the application (opens in new tab)</a>
-    </p>
+    <p class="govuk-body">This is for your information only. It is not a request for advice, and you do not need to respond.</p>
 
-    {% if canRespond %}
+    <p class="govuk-body">We are telling you about this marine licence application because you have statutory responsibilities or an interest in this area.</p>
+
+    {% include "marine-licence/consultation-details/partials/about-sections.njk" %}
+
     <h2 class="govuk-heading-m">If you need to respond</h2>
 
-    <p class="govuk-body">
-      <a href="{{ responseLink }}" class="govuk-link govuk-link--no-visited-state">Respond to the notification</a>
-    </p>
-    {% endif %}
+    <p class="govuk-body">The closing date for responses is {{ closingDateText }}. We will consider any responses we receive by then when we make our decision.</p>
 
-
-    {% if consulteeResponse %}
-      <h2 class="govuk-heading-m">Your response</h2>
-
-      <p class="govuk-body">{{ consulteeResponse | escape | nl2br }}</p>
-    {% endif %}
-
-    <form method="POST" action="{{ assignPath }}" novalidate>
-      <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
-      <input type="hidden" name="consultationIds" value="{{ marineLicenceId }}" />
-
-      {{ govukButton({
-        text: "Assign",
-        classes: "govuk-button--secondary",
-        preventDoubleClick: true
-      }) }}
-    </form>
-
+    {% include "marine-licence/consultation-details/partials/actions.njk" %}
   </div>
 </div>
 {% endblock %}

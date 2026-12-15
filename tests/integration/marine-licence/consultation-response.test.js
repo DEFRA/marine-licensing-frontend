@@ -17,6 +17,7 @@ import { expectInputError } from '~/tests/integration/shared/expect-utils.js'
 import { vi } from 'vitest'
 import { routes } from '#src/server/common/constants/routes.js'
 import { mockMarineLicenceWithConsultationApplication } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
+import { mockMarineLicenceWithConsultationApplicationNotification } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 
 vi.mock('~/src/server/common/plugins/auth/utils.js')
 
@@ -31,7 +32,7 @@ describe('Consultation response', () => {
   const consultationDetailsUrl = withId(
     marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_DETAILS
   )
-  const textareaLabel = 'Test Marine Project Your response'
+  const textareaLabel = 'Test Marine Project Respond to this request for advice'
 
   beforeEach(() => {
     vi.mocked(getUserSession).mockResolvedValue({
@@ -42,7 +43,9 @@ describe('Consultation response', () => {
     mockMarineLicence(mockMarineLicenceWithConsultationApplication)
   })
 
-  test('page elements', async () => {
+  test('page elements for application notifcation', async () => {
+    mockMarineLicence(mockMarineLicenceWithConsultationApplicationNotification)
+
     const document = await loadPage({
       requestUrl: consultationResponseUrl,
       server: getServer()
@@ -50,14 +53,40 @@ describe('Consultation response', () => {
 
     expect(getByText(document, 'Test Marine Project')).toBeInTheDocument()
     expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
-      'Your response'
+      'Respond to this marine licence application'
     )
     expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
       'href',
       consultationDetailsUrl
     )
 
-    const textarea = getByRole(document, 'textbox', { name: textareaLabel })
+    const textarea = getByRole(document, 'textbox', {
+      name: 'Test Marine Project Respond to this marine licence application'
+    })
+    expect(textarea).toHaveValue('')
+    expect(textarea).toHaveAttribute('rows', '10')
+
+    getByRole(document, 'button', { name: 'Send response' })
+  })
+
+  test('page elements for request for advice', async () => {
+    const document = await loadPage({
+      requestUrl: consultationResponseUrl,
+      server: getServer()
+    })
+
+    expect(getByText(document, 'Test Marine Project')).toBeInTheDocument()
+    expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
+      'Respond to this request for advice'
+    )
+    expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      consultationDetailsUrl
+    )
+
+    const textarea = getByRole(document, 'textbox', {
+      name: textareaLabel
+    })
     expect(textarea).toHaveValue('')
     expect(textarea).toHaveAttribute('rows', '10')
 

@@ -14,6 +14,7 @@ import {
   mapErrorsForDisplay
 } from '#src/server/common/helpers/errors.js'
 import { consultationResponseSchema } from '#src/server/marine-licence/consultation-response/schema.js'
+import { CONSULTATION_TYPE } from '#src/server/common/constants/marine-licence.js'
 
 export const CONSULTATION_RESPONSE_VIEW_ROUTE =
   'marine-licence/consultation-response/index'
@@ -24,10 +25,9 @@ export const errorMessages = {
     'Your response to the consultation must be 1000 characters or fewer'
 }
 
-const consultationResponseSettings = {
-  pageTitle: 'Your response',
-  heading: 'Your response'
-}
+const REQUEST_FOR_ADVICE_TITLE = 'Respond to this request for advice'
+const APPLICATION_NOTIFICATION_TITLE =
+  'Respond to this marine licence application'
 
 const getConsultationDetailsLink = (marineLicenceId) =>
   marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_DETAILS.replace(
@@ -54,8 +54,19 @@ const canCurrentUserRespond = async (request, consultation) => {
   return canRespond(consultation, userSession)
 }
 
+const getPageTitle = (consultation) =>
+  consultation?.consultationType === CONSULTATION_TYPE.APPLICATION_NOTIFICATION
+    ? {
+        pageTitle: APPLICATION_NOTIFICATION_TITLE,
+        heading: APPLICATION_NOTIFICATION_TITLE
+      }
+    : {
+        pageTitle: REQUEST_FOR_ADVICE_TITLE,
+        heading: REQUEST_FOR_ADVICE_TITLE
+      }
+
 const getViewContext = (request, consultation) => ({
-  ...consultationResponseSettings,
+  ...getPageTitle(consultation),
   projectName: consultation.projectName,
   backLink: getConsultationDetailsLink(request.params.marineLicenceId)
 })

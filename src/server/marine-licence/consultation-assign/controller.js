@@ -58,9 +58,16 @@ const getAssignedProjectName = async (request, ids) => {
     return undefined
   }
 
-  const [consultation] = await getSelectedConsultations(request, ids)
-
-  return consultation?.projectName
+  try {
+    const [consultation] = await getSelectedConsultations(request, ids)
+    return consultation?.projectName
+  } catch (error) {
+    request.logger.error(
+      { err: error },
+      'Error fetching the assigned consultation name'
+    )
+    return undefined
+  }
 }
 
 const storeAssignSuccess = (request, details) =>
@@ -138,12 +145,11 @@ export const consultationAssignSubmitController = {
     if (request.payload?.user !== undefined) {
       const ids = toConsultationIds(request.payload)
       const { user } = request.payload
-      const projectName = await getAssignedProjectName(request, ids)
-
       await authenticatedPatchRequest(request, apiRoutes.ASSIGN_CONSULTATION, {
         ids,
         user
       })
+      const projectName = await getAssignedProjectName(request, ids)
       storeAssignSuccess(request, { ids, user, projectName })
 
       const returnLink = getReturnLink(request)

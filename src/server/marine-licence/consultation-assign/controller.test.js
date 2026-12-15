@@ -184,4 +184,47 @@ describe('#consultationAssignSubmitController', () => {
       true
     )
   })
+
+  test('assigns before looking up the project name', async () => {
+    const request = buildRequest({
+      consultationIds: mockConsultation.id,
+      user: 'user-1'
+    })
+
+    await consultationAssignSubmitController.handler(request, createMockH())
+
+    expect(
+      vi.mocked(authenticatedPatchRequest).mock.invocationCallOrder[0]
+    ).toBeLessThan(
+      vi.mocked(authenticatedPostRequest).mock.invocationCallOrder[0]
+    )
+  })
+
+  test('still assigns and redirects when the project name lookup fails', async () => {
+    const error = new Error('Consultations unavailable')
+    vi.mocked(authenticatedPostRequest).mockRejectedValue(error)
+    const request = buildRequest({
+      consultationIds: mockConsultation.id,
+      user: 'user-1'
+    })
+    const h = createMockH()
+
+    await consultationAssignSubmitController.handler(request, h)
+
+    expect(authenticatedPatchRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.ASSIGN_CONSULTATION,
+      { ids: [mockConsultation.id], user: 'user-1' }
+    )
+    expect(request.logger.error).toHaveBeenCalledWith(
+      { err: error },
+      'Error fetching the assigned consultation name'
+    )
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY,
+      { ids: [mockConsultation.id], user: 'user-1', projectName: undefined },
+      true
+    )
+    expect(h.redirect).toHaveBeenCalled()
+  })
 })

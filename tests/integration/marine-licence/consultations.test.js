@@ -259,9 +259,12 @@ describe('Consultations', () => {
         `form[action="${marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN}"]`
       )
 
-      expect(within(form).getByRole('button', { name: 'Assign' })).toHaveClass(
-        'govuk-button--secondary'
-      )
+      const assignButton = within(
+        document.querySelector('.moj-action-bar')
+      ).getByRole('button', { name: 'Assign' })
+
+      expect(assignButton).toHaveClass('govuk-button--secondary')
+      expect(assignButton).toHaveAttribute('form', form.id)
       expect(
         within(form).getByRole('checkbox', { name: 'Select Project 10024' })
       ).toHaveAttribute('value', 'id-10024')

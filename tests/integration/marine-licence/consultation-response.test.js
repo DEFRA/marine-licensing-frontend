@@ -38,7 +38,9 @@ describe('Consultation response', () => {
     marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_DETAILS
   )
   const pageCaption = 'MLA/2026/10003 - Test Marine Project'
-  const textareaLabel = 'Respond to this request for advice'
+  const textareaLabel = 'Your response'
+  const responseHint =
+    'Write your response in plain language so the applicant can understand it. Explain any technical terms.'
   const closingDateText = 'The closing date for responses is 16 November 2026'
 
   beforeEach(() => {
@@ -68,9 +70,13 @@ describe('Consultation response', () => {
     )
 
     const textarea = getByRole(document, 'textbox', {
-      name: 'Respond to this marine licence application'
+      name: textareaLabel
     })
     expect(getByText(document, closingDateText)).toHaveClass('govuk-body')
+    expect(
+      getByRole(document, 'heading', { level: 2, name: textareaLabel })
+    ).toBeInTheDocument()
+    expect(textarea).toHaveAccessibleDescription(responseHint)
     expect(textarea).toHaveValue('')
     expect(textarea).toHaveAttribute('rows', '10')
     expect(
@@ -109,6 +115,10 @@ describe('Consultation response', () => {
       name: textareaLabel
     })
     expect(getByText(document, closingDateText)).toHaveClass('govuk-body')
+    expect(
+      getByRole(document, 'heading', { level: 2, name: textareaLabel })
+    ).toBeInTheDocument()
+    expect(textarea).toHaveAccessibleDescription(responseHint)
     expect(textarea).toHaveValue('')
     expect(textarea).toHaveAttribute('rows', '10')
 

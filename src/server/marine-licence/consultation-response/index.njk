@@ -70,12 +70,16 @@
         name: "consultationResponse",
         rows: 10,
         label: {
-          text: heading,
-          classes: "govuk-visually-hidden"
+          text: "Your response",
+          classes: "govuk-label--m",
+          isPageHeading: true
+        },
+        hint: {
+          text: "Write your response in plain language so the applicant can understand it. Explain any technical terms."
         },
         errorMessage: errors['consultationResponse'],
         value: payload.consultationResponse
-      }) }}
+      }) | replace('<h1 class="govuk-label-wrapper">', '<h2 class="govuk-label-wrapper">') | replace('</h1>', '</h2>') }}
 
       {{ govukButton({
         text: "Send response",

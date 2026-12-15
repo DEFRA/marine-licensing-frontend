@@ -78,11 +78,9 @@ describe('#toConsultationViewModel', () => {
     expect(areas[0]).toBe('South West inshore')
   })
 
-  test('Should leave the closing date empty when there is no daysToRespondForConsultees', () => {
+  test('Should leave the closing date empty when there is no closingDate', () => {
     const result = toConsultationViewModel(
-      createMockConsultation('10001', {
-        daysToRespondForConsultees: undefined
-      }),
+      createMockConsultation('10001', { closingDate: null }),
       NOW
     )
 
@@ -215,21 +213,19 @@ describe('#getClosingDateCell', () => {
     )
 
   test('Should show a plain date for a Request for advice more than 7 days away', () => {
-    expect(
-      cellFor({ consultationStartDate: '2026-11-15T09:00:00.000Z' })
-    ).toEqual({ text: '29 Nov 2026' })
+    expect(cellFor({ closingDate: '2026-11-29T00:00:00.000Z' })).toEqual({
+      text: '29 Nov 2026'
+    })
   })
 
   test('Should show an orange countdown 3 to 7 days away', () => {
-    expect(
-      cellFor({ consultationStartDate: '2026-11-13T09:00:00.000Z' }).html
-    ).toBe(
+    expect(cellFor({ closingDate: '2026-11-27T00:00:00.000Z' }).html).toBe(
       '<div class="app-contextual-date app-contextual-date--orange"><strong class="app-contextual-date__date">27 Nov 2026</strong><span class="app-contextual-date__label">Closes in 7 days</span></div>'
     )
   })
 
   test('Should show a placeholder when there is no closing date', () => {
-    expect(cellFor({ daysToRespondForConsultees: null })).toEqual({ text: '-' })
+    expect(cellFor({ closingDate: null })).toEqual({ text: '-' })
   })
 })
 

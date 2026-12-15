@@ -1,8 +1,12 @@
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc.js'
 import { londonToday } from '#src/server/common/helpers/dates/london-today.js'
 import {
   CONSULTATION_STATUS_CODE,
   CONSULTATION_TYPE_CODE
 } from '#src/server/common/constants/marine-licence.js'
+
+dayjs.extend(utc)
 
 export const CLOSING_SOON_DAYS = 7
 export const CLOSING_URGENT_DAYS = 2
@@ -25,22 +29,8 @@ export const getLondonDate = (isoDateTime) => {
   return Number.isNaN(date.getTime()) ? null : londonToday(date)
 }
 
-export const getClosingDate = (
-  consultationStartDate,
-  daysToRespondForConsultees
-) => {
-  const receivedDate = getLondonDate(consultationStartDate)
-
-  if (
-    !receivedDate ||
-    !Number.isInteger(daysToRespondForConsultees) ||
-    daysToRespondForConsultees < 0
-  ) {
-    return null
-  }
-
-  return receivedDate.add(daysToRespondForConsultees, 'day')
-}
+export const getClosingDate = (closingDate) =>
+  closingDate ? dayjs.utc(closingDate) : null
 
 export const getDaysUntilClosing = (closingDate, now = new Date()) =>
   closingDate ? closingDate.diff(londonToday(now), 'day') : null

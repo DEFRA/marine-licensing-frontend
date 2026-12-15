@@ -32,7 +32,9 @@ describe('Consultation response', () => {
   const consultationDetailsUrl = withId(
     marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_DETAILS
   )
-  const textareaLabel = 'Test Marine Project Respond to this request for advice'
+  const pageCaption = 'MLA/2026/10003 - Test Marine Project'
+  const textareaLabel = 'Respond to this request for advice'
+  const closingDateText = 'The closing date for responses is 16 November 2026'
 
   beforeEach(() => {
     vi.mocked(getUserSession).mockResolvedValue({
@@ -51,7 +53,7 @@ describe('Consultation response', () => {
       server: getServer()
     })
 
-    expect(getByText(document, 'Test Marine Project')).toBeInTheDocument()
+    expect(getByText(document, pageCaption)).toBeInTheDocument()
     expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
       'Respond to this marine licence application'
     )
@@ -61,8 +63,9 @@ describe('Consultation response', () => {
     )
 
     const textarea = getByRole(document, 'textbox', {
-      name: 'Test Marine Project Respond to this marine licence application'
+      name: 'Respond to this marine licence application'
     })
+    expect(getByText(document, closingDateText)).toHaveClass('govuk-body')
     expect(textarea).toHaveValue('')
     expect(textarea).toHaveAttribute('rows', '10')
 
@@ -75,7 +78,7 @@ describe('Consultation response', () => {
       server: getServer()
     })
 
-    expect(getByText(document, 'Test Marine Project')).toBeInTheDocument()
+    expect(getByText(document, pageCaption)).toBeInTheDocument()
     expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
       'Respond to this request for advice'
     )
@@ -87,6 +90,7 @@ describe('Consultation response', () => {
     const textarea = getByRole(document, 'textbox', {
       name: textareaLabel
     })
+    expect(getByText(document, closingDateText)).toHaveClass('govuk-body')
     expect(textarea).toHaveValue('')
     expect(textarea).toHaveAttribute('rows', '10')
 

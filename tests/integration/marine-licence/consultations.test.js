@@ -33,22 +33,27 @@ const consultations = [
   createMockConsultation('10024'),
   createMockConsultation('10029', {
     marinePlanAreas: ['South West inshore', 'South inshore'],
-    consultationStartDate: '2026-11-07T09:00:00.000Z'
+    consultationStartDate: '2026-11-07T09:00:00.000Z',
+    closingDate: '2026-11-21T00:00:00.000Z'
   }),
   createMockConsultation('10027', {
     consultationType: 'APPLICATION_NOTIFICATION',
     consultationStatus: 'NO_RESPONSE_NEEDED',
-    consultationStartDate: '2026-11-08T09:00:00.000Z'
+    consultationStartDate: '2026-11-08T09:00:00.000Z',
+    closingDate: '2026-11-22T00:00:00.000Z'
   }),
   createMockConsultation('10031', {
-    consultationStartDate: '2026-11-09T09:00:00.000Z'
+    consultationStartDate: '2026-11-09T09:00:00.000Z',
+    closingDate: '2026-11-23T00:00:00.000Z'
   }),
   createMockConsultation('10041', {
-    consultationStartDate: '2026-11-16T09:00:00.000Z'
+    consultationStartDate: '2026-11-16T09:00:00.000Z',
+    closingDate: '2026-11-30T00:00:00.000Z'
   }),
-  createMockConsultation('10050', { daysToRespondForConsultees: undefined }),
+  createMockConsultation('10050', { closingDate: null }),
   createMockConsultation('10001', {
-    consultationStartDate: '2026-11-05T09:00:00.000Z'
+    consultationStartDate: '2026-11-05T09:00:00.000Z',
+    closingDate: '2026-11-19T00:00:00.000Z'
   }),
   createMockConsultation('10002', { consultationStatus: 'RESPONDED' })
 ]

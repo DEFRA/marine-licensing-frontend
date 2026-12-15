@@ -15,6 +15,7 @@ import {
 } from '#src/server/common/helpers/errors.js'
 import { consultationResponseSchema } from '#src/server/marine-licence/consultation-response/schema.js'
 import { CONSULTATION_TYPE_CODE } from '#src/server/common/constants/marine-licence.js'
+import { getClosingDate } from '#src/server/marine-licence/consultations/closing-date.js'
 
 export const CONSULTATION_RESPONSE_VIEW_ROUTE =
   'marine-licence/consultation-response/index'
@@ -68,7 +69,8 @@ const getPageTitle = (consultation) =>
 
 const getViewContext = (request, consultation) => ({
   ...getPageTitle(consultation),
-  projectName: consultation.projectName,
+  pageCaption: `${consultation.applicationReference} - ${consultation.projectName}`,
+  closingDate: getClosingDate(consultation.closingDate)?.format('D MMMM YYYY'),
   backLink: getConsultationDetailsLink(request.params.marineLicenceId)
 })
 

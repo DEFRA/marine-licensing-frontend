@@ -94,10 +94,7 @@ export const toConsultationViewModel = (
   now = new Date(),
   users = {}
 ) => {
-  const closingDate = getClosingDate(
-    consultation.consultationStartDate,
-    consultation.daysToRespondForConsultees
-  )
+  const closingDate = getClosingDate(consultation.closingDate)
 
   return {
     ...consultation,

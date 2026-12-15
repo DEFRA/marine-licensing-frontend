@@ -708,6 +708,8 @@ export const mockConsultation = {
   applicationReference: 'MLA/2026/10003',
   consultationStatus: 'RESPONSE_NEEDED',
   consultationStartDate: '2026-10-20T09:00:00.000Z',
+  daysToRespondForConsultees: 27,
+  closingDate: '2026-11-16T00:00:00.000Z',
   assignedTo: '3f9c2a1e-0000-4000-8000-000000000001'
 }
 
@@ -718,6 +720,8 @@ export const mockConsultationApplicationNotification = {
   applicationReference: 'MLA/2026/10003',
   consultationStatus: 'RESPONSE_NEEDED',
   consultationStartDate: '2026-10-20T09:00:00.000Z',
+  daysToRespondForConsultees: 27,
+  closingDate: '2026-11-16T00:00:00.000Z',
   assignedTo: '3f9c2a1e-0000-4000-8000-000000000001'
 }
 
@@ -748,6 +752,7 @@ export const createMockConsultation = (
   consultationStatus: 'RESPONSE_NEEDED',
   consultationStartDate: '2026-11-06T09:00:00.000Z',
   daysToRespondForConsultees: 14,
+  closingDate: '2026-11-20T00:00:00.000Z',
   ...overrides
 })
 

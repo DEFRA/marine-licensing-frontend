@@ -28,7 +28,8 @@ describe('#consultation-response', () => {
   const viewContext = {
     pageTitle: 'Respond to this request for advice',
     heading: 'Respond to this request for advice',
-    projectName: consultation.projectName,
+    pageCaption: `${consultation.applicationReference} - ${consultation.projectName}`,
+    closingDate: '16 November 2026',
     backLink: consultationDetailsLink
   }
 

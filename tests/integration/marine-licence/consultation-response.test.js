@@ -22,8 +22,10 @@ import { expectInputError } from '~/tests/integration/shared/expect-utils.js'
 import { vi } from 'vitest'
 import { JSDOM } from 'jsdom'
 import { routes } from '#src/server/common/constants/routes.js'
-import { mockMarineLicenceWithConsultationApplication } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
-import { mockMarineLicenceWithConsultationApplicationNotification } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import {
+  mockMarineLicenceWithConsultationApplication,
+  mockMarineLicenceWithConsultationApplicationNotification
+} from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
 
 vi.mock('~/src/server/common/plugins/auth/utils.js')
 
@@ -53,7 +55,7 @@ describe('Consultation response', () => {
     mockMarineLicence(mockMarineLicenceWithConsultationApplication)
   })
 
-  test('page elements for application notifcation', async () => {
+  test('page elements for application notification', async () => {
     mockMarineLicence(mockMarineLicenceWithConsultationApplicationNotification)
 
     const document = await loadPage({
@@ -162,6 +164,20 @@ describe('Consultation response', () => {
     )
     getByText(document, /We may publish your response on our public register/)
     getByRole(document, 'button', { name: 'Send response' })
+  })
+
+  test('hides the closing date when there is none', async () => {
+    const { consultation } = mockMarineLicenceWithConsultationApplication
+    mockMarineLicence({ consultation: { ...consultation, closingDate: null } })
+
+    const document = await loadPage({
+      requestUrl: consultationResponseUrl,
+      server: getServer()
+    })
+
+    expect(
+      queryByText(document, /The closing date for responses is/)
+    ).not.toBeInTheDocument()
   })
 
   test('returns not found when no consultation is returned', async () => {

@@ -716,17 +716,8 @@ export const mockConsultation = {
 }
 
 export const mockConsultationApplicationNotification = {
-  id: '6a1b2c3d4e5f6a7b8c9d0e3f',
-  projectName: 'Test Marine Project',
-  consultationType: CONSULTATION_TYPE_CODE.APPLICATION_NOTIFICATION,
-  applicationReference: 'MLA/2026/10003',
-  consultationStatus: 'RESPONSE_NEEDED',
-  consultationStartDate: '2026-10-20T09:00:00.000Z',
-  daysToRespondForConsultees: 27,
-  closingDate: '2026-11-16T00:00:00.000Z',
-  notes:
-    'We would like your advice on the repairs.\nTell us about any timing restrictions.',
-  assignedTo: '3f9c2a1e-0000-4000-8000-000000000001'
+  ...mockConsultation,
+  consultationType: CONSULTATION_TYPE_CODE.APPLICATION_NOTIFICATION
 }
 
 export const mockAssignableUsers = {

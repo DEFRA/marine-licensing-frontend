@@ -81,6 +81,10 @@
         value: payload.consultationResponse
       }) | replace('<h1 class="govuk-label-wrapper">', '<h2 class="govuk-label-wrapper">') | replace('</h1>', '</h2>') }}
 
+      <h2 class="govuk-heading-s">How we share your response</h2>
+      <p class="govuk-body">We will share a summary of your response with the applicant.</p>
+      <p class="govuk-body">We may publish your response on our public register. If we do not publish it, we may still have to share it under the Freedom of Information Act 2000 or the Environmental Information Regulations 2004.</p>
+      <p class="govuk-body">This includes the names of any staff who respond on behalf of your organisation.</p>
       {{ govukButton({
         text: "Send response",
         classes: "govuk-button--primary",

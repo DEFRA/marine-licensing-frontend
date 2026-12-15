@@ -94,6 +94,15 @@ describe('Consultation response', () => {
       queryByText(document, 'Help with providing your advice')
     ).not.toBeInTheDocument()
 
+    getByRole(document, 'heading', {
+      level: 2,
+      name: 'How we share your response'
+    })
+    getByText(
+      document,
+      'We will share a summary of your response with the applicant.'
+    )
+    getByText(document, /We may publish your response on our public register/)
     getByRole(document, 'button', { name: 'Send response' })
   })
 
@@ -143,6 +152,15 @@ describe('Consultation response', () => {
       queryByText(document, 'Help with your response')
     ).not.toBeInTheDocument()
 
+    getByRole(document, 'heading', {
+      level: 2,
+      name: 'How we share your response'
+    })
+    getByText(
+      document,
+      'We will share a summary of your response with the applicant.'
+    )
+    getByText(document, /We may publish your response on our public register/)
     getByRole(document, 'button', { name: 'Send response' })
   })
 

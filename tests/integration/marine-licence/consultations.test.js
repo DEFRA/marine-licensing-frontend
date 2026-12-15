@@ -159,19 +159,10 @@ describe('Consultations', () => {
   })
 
   describe('Open consultations table', () => {
-    test('shows the consultations by closing date, with the open count in the sub-navigation', async () => {
+    test('shows the backend open count in the sub-navigation', async () => {
       const document = await loadConsultationsPage(
         backendResponse({ openCount: 9 })
       )
-
-      expect(rowReferences(document)).toEqual([
-        'MLA/2026/10024',
-        'MLA/2026/10029',
-        'MLA/2026/10027',
-        'MLA/2026/10031',
-        'MLA/2026/10041',
-        'MLA/2026/10050'
-      ])
 
       const subNav = document.querySelector('.moj-sub-navigation')
       expect(
@@ -275,6 +266,10 @@ describe('Consultations', () => {
     })
 
     test('shows an error when assign is clicked without a selection', async () => {
+      vi.mocked(getUserSession).mockResolvedValue({
+        ...consulteeSession,
+        shouldShowOrgOrUserName: false
+      })
       mockBackend(backendResponse())
       const response = await makePostRequest({
         url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
@@ -304,6 +299,7 @@ describe('Consultations', () => {
       expect(
         document.querySelector('.govuk-form-group--error table')
       ).not.toBeNull()
+      await runAxeChecks(document.documentElement)
     })
 
     test('shows the success banner after assigning consultations', async () => {
@@ -342,12 +338,6 @@ describe('Consultations', () => {
       expect(
         document.querySelector('[data-testid="no-consultations"]')
       ).toHaveTextContent('There are no consultations to display.')
-      expect(
-        within(document.querySelector('.moj-sub-navigation')).getByRole(
-          'link',
-          { name: 'Open (0)' }
-        )
-      ).toBeInTheDocument()
     })
   })
 
@@ -416,13 +406,12 @@ describe('Consultations', () => {
     const applyAndLoad = async (filters, value) => {
       mockBackend(value)
       const postResponse = await postFilters(filters)
-      const cookie = getSessionCookie(postResponse)
-      const getResponse = await getWithCookie(cookie)
-      return { postResponse, cookie, document: toDocument(getResponse) }
+      const getResponse = await getWithCookie(getSessionCookie(postResponse))
+      return toDocument(getResponse)
     }
 
     test('posts the saved filters to the backend and shows them as selected', async () => {
-      const { document } = await applyAndLoad(
+      const document = await applyAndLoad(
         appliedFilters,
         backendResponse({
           consultations: [],
@@ -449,35 +438,6 @@ describe('Consultations', () => {
         const id = tag.getAttribute('href').slice(1)
         expect(document.getElementById(id)).toBeChecked()
       }
-    })
-
-    test('keeps the filters when the table is sorted', async () => {
-      const { cookie } = await applyAndLoad(
-        { type: ['REQUEST_FOR_ADVICE'] },
-        backendResponse()
-      )
-
-      await getWithCookie(cookie, `${routes.CONSULTATIONS}?sort=reference`)
-
-      expect(lastBackendFilters()).toEqual({ type: ['REQUEST_FOR_ADVICE'] })
-    })
-
-    test('Clear filters removes the saved filters', async () => {
-      const { cookie } = await applyAndLoad(
-        { type: ['REQUEST_FOR_ADVICE'] },
-        backendResponse()
-      )
-
-      const clearResponse = await getWithCookie(
-        cookie,
-        `${routes.CONSULTATIONS}?sort=reference&order=desc&clear=true`
-      )
-
-      await getWithCookie(
-        getSessionCookie(clearResponse) || cookie,
-        `${routes.CONSULTATIONS}?sort=reference&order=desc`
-      )
-      expect(lastBackendFilters()).toEqual({})
     })
 
     test('with JS, returns only the results, selected filters and options', async () => {

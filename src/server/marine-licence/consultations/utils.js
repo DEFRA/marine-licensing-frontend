@@ -36,7 +36,10 @@ const getAssigneeName = async (user, contactId, getUsers) => {
   return users?.[user]
 }
 
-export const getAssignSuccess = async (request, { contactId, getUsers }) => {
+export const getAssignSuccess = async (
+  request,
+  { consultations = [], contactId, getUsers }
+) => {
   const storedSuccessDetails = request.yar.flash(
     CONSULTATION_ASSIGN_SUCCESS_KEY
   )
@@ -45,7 +48,10 @@ export const getAssignSuccess = async (request, { contactId, getUsers }) => {
     return null
   }
 
-  const { ids, user, projectName } = storedSuccessDetails
+  const { ids, user } = storedSuccessDetails
+  const projectName =
+    storedSuccessDetails.projectName ??
+    consultations.find(({ id }) => id === ids[0])?.projectName
 
   if (ids.length === 1 && !projectName) {
     return null

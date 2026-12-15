@@ -343,7 +343,7 @@ describe('#getAssignSuccess', () => {
   const [contactId, otherUserId] = Object.keys(mockAssignableUsers)
   const [firstConsultation, secondConsultation] = mockConsultations
   const getUsers = vi.fn()
-  const options = { contactId, getUsers }
+  const options = { consultations: mockConsultations, contactId, getUsers }
 
   beforeEach(() => {
     getUsers.mockResolvedValue(mockAssignableUsers)
@@ -402,12 +402,21 @@ describe('#getAssignSuccess', () => {
     expect(getUsers).not.toHaveBeenCalled()
   })
 
-  test('returns null when the single assignment has no stored project name', async () => {
+  test('falls back to the listed consultation when no project name is stored', async () => {
     const request = createMockRequest()
     request.yar.flash.mockReturnValue({
       ids: [firstConsultation.id],
       user: contactId
     })
+
+    expect(await getAssignSuccess(request, options)).toMatchObject({
+      projectName: firstConsultation.projectName
+    })
+  })
+
+  test('returns null when the single assignment has no stored or listed project name', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({ ids: ['unknown-id'], user: contactId })
 
     expect(await getAssignSuccess(request, options)).toBeNull()
   })

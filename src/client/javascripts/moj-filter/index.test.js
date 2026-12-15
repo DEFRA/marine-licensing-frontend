@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
-import { describe, expect, vi, beforeEach, afterEach } from 'vitest'
-import { FilterToggleButton } from '@ministryofjustice/frontend'
+import {
+  describe,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  onTestFinished
+} from 'vitest'
+import { FilterToggleButton, MultiSelect } from '@ministryofjustice/frontend'
 import { MojFilter } from './index.js'
 
 vi.mock('@ministryofjustice/frontend', () => ({
   FilterToggleButton: vi.fn(),
-  MultiSelect: vi.fn(),
+  MultiSelect: Object.assign(vi.fn(), { moduleName: 'moj-multi-select' }),
   SortableTable: vi.fn()
 }))
 
@@ -535,6 +542,35 @@ describe('MojFilter', () => {
       expect(
         document.getElementById('app-consultation-results-status').textContent
       ).toBe('1 result')
+    })
+
+    test('swaps the fetched results into the configured results id and initialises the multi-select', async () => {
+      document.body.innerHTML = buildConsultationsMarkup()
+      document.body.classList.add('govuk-frontend-supported')
+      onTestFinished(() =>
+        document.body.classList.remove('govuk-frontend-supported')
+      )
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        text: async () =>
+          '<div id="app-consultation-results"><table data-module="moj-multi-select"><tbody><tr></tr><tr></tr></tbody></table></div>'
+      })
+
+      const init = () => new MojFilter()
+      init()
+
+      document
+        .querySelector('form')
+        .dispatchEvent(new Event('submit', { cancelable: true }))
+
+      const $status = document.getElementById('app-consultation-results-status')
+      await vi.waitFor(() => {
+        expect($status.textContent).toBe('2 results')
+      })
+
+      const $table = document.querySelector('#app-consultation-results table')
+      expect($table.querySelectorAll('tbody tr')).toHaveLength(2)
+      expect(MultiSelect).toHaveBeenCalledWith($table)
     })
   })
 })

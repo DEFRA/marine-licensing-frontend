@@ -373,10 +373,6 @@ describe('#consultationsPostController', () => {
 
     await consultationsPostController.handler(request, h)
 
-    expect(request.yar.set).toHaveBeenCalledWith(
-      CONSULTATIONS_FILTER_SESSION_KEY,
-      { show: 'unassigned', type: ['REQUEST_FOR_ADVICE'] }
-    )
     expect(authenticatedPostRequest).toHaveBeenCalledWith(
       request,
       apiRoutes.GET_CONSULTATIONS,

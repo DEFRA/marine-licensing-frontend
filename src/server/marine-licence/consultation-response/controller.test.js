@@ -26,8 +26,8 @@ describe('#consultation-response', () => {
   }
   const consultationDetailsLink = `/marine-licence/consultation-details/${marineLicenceId}`
   const viewContext = {
-    pageTitle: 'Your response',
-    heading: 'Your response',
+    pageTitle: 'Respond to this request for advice',
+    heading: 'Respond to this request for advice',
     projectName: consultation.projectName,
     backLink: consultationDetailsLink
   }

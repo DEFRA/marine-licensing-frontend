@@ -1,5 +1,5 @@
 import {
-  CONSULTATION_TYPE,
+  CONSULTATION_TYPE_CODE,
   MARINE_LICENCE_KEY
 } from '#src/server/common/constants/marine-licence.js'
 import { faker } from '@faker-js/faker'
@@ -704,7 +704,7 @@ export const mockPolygonMarineLicence = {
 export const mockConsultation = {
   id: '6a1b2c3d4e5f6a7b8c9d0e3f',
   projectName: 'Test Marine Project',
-  consultationType: CONSULTATION_TYPE.REQUEST_FOR_ADVICE,
+  consultationType: CONSULTATION_TYPE_CODE.REQUEST_FOR_ADVICE,
   applicationReference: 'MLA/2026/10003',
   consultationStatus: 'RESPONSE_NEEDED',
   consultationStartDate: '2026-10-20T09:00:00.000Z',
@@ -714,7 +714,7 @@ export const mockConsultation = {
 export const mockConsultationApplicationNotification = {
   id: '6a1b2c3d4e5f6a7b8c9d0e3f',
   projectName: 'Test Marine Project',
-  consultationType: CONSULTATION_TYPE.APPLICATION_NOTIFICATION,
+  consultationType: CONSULTATION_TYPE_CODE.APPLICATION_NOTIFICATION,
   applicationReference: 'MLA/2026/10003',
   consultationStatus: 'RESPONSE_NEEDED',
   consultationStartDate: '2026-10-20T09:00:00.000Z',

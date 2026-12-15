@@ -14,7 +14,7 @@ import {
   mapErrorsForDisplay
 } from '#src/server/common/helpers/errors.js'
 import { consultationResponseSchema } from '#src/server/marine-licence/consultation-response/schema.js'
-import { CONSULTATION_TYPE } from '#src/server/common/constants/marine-licence.js'
+import { CONSULTATION_TYPE_CODE } from '#src/server/common/constants/marine-licence.js'
 
 export const CONSULTATION_RESPONSE_VIEW_ROUTE =
   'marine-licence/consultation-response/index'
@@ -55,7 +55,8 @@ const canCurrentUserRespond = async (request, consultation) => {
 }
 
 const getPageTitle = (consultation) =>
-  consultation?.consultationType === CONSULTATION_TYPE.APPLICATION_NOTIFICATION
+  consultation?.consultationType ===
+  CONSULTATION_TYPE_CODE.APPLICATION_NOTIFICATION
     ? {
         pageTitle: APPLICATION_NOTIFICATION_TITLE,
         heading: APPLICATION_NOTIFICATION_TITLE

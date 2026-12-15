@@ -152,7 +152,7 @@ describe('#consultationAssignSubmitController', () => {
     )
   })
 
-  test('stores the assigned ids as a success message', async () => {
+  test('stores the assigned ids as a success message without looking up a project name', async () => {
     const ids = [mockConsultation.id, mockConsultations[0].id]
     const request = buildRequest({ consultationIds: ids, user: 'user-1' })
 
@@ -161,6 +161,26 @@ describe('#consultationAssignSubmitController', () => {
     expect(request.yar.flash).toHaveBeenCalledWith(
       CONSULTATION_ASSIGN_SUCCESS_KEY,
       { ids, user: 'user-1' },
+      true
+    )
+    expect(authenticatedPostRequest).not.toHaveBeenCalled()
+  })
+
+  test('stores the project name with a single assigned id', async () => {
+    const request = buildRequest({
+      consultationIds: mockConsultation.id,
+      user: 'user-1'
+    })
+
+    await consultationAssignSubmitController.handler(request, createMockH())
+
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY,
+      {
+        ids: [mockConsultation.id],
+        user: 'user-1',
+        projectName: mockConsultation.projectName
+      },
       true
     )
   })

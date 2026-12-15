@@ -27,7 +27,10 @@ import {
   marineLicenceConsultationDetailsRoutes,
   routes
 } from '#src/server/common/constants/routes.js'
-import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
+import {
+  CONSULTATIONS_ERROR_KEY,
+  CONSULTATIONS_FILTER_SESSION_KEY
+} from '#src/server/common/constants/cache.js'
 import { errorDescriptionByFieldName } from '#src/server/common/helpers/errors.js'
 import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 import { statusCodes } from '#src/server/common/constants/status-codes.js'
@@ -38,8 +41,6 @@ import { consultationsFilterSchema } from '#src/server/common/validation/consult
 export const CONSULTATIONS_VIEW_ROUTE = 'marine-licence/consultations/index'
 export const CONSULTATIONS_RESULTS_VIEW_ROUTE =
   'marine-licence/consultations/partials/fetch-response.njk'
-
-export const CONSULTATIONS_FILTER_SESSION_KEY = 'consultationsFilters'
 
 const CONSULTATIONS_PAGE_TITLE = 'Consultations'
 const RESULTS_ANCHOR = '#app-consultation-results'
@@ -69,20 +70,27 @@ const fetchConsultationsOrEmpty = async (request, filters) => {
   }
 }
 
-const getSortQueryString = ({ sort, order }) => {
-  if (!sort) {
-    return ''
+const toSortParams = ({ sort, order }) => {
+  const params = new URLSearchParams()
+
+  if (sort) {
+    params.set('sort', sort)
+
+    if (order) {
+      params.set('order', order)
+    }
   }
 
-  const params = new URLSearchParams({ sort })
-  if (order) {
-    params.set('order', order)
-  }
-  return `?${params}`
+  return params
+}
+
+const getSortQueryString = (sortQuery) => {
+  const params = toSortParams(sortQuery)
+  return params.size ? `?${params}` : ''
 }
 
 const getClearHref = (sortQuery) => {
-  const params = new URLSearchParams(sortQuery)
+  const params = toSortParams(sortQuery)
   params.set('clear', 'true')
   return `${routes.CONSULTATIONS}?${params}`
 }
@@ -144,7 +152,7 @@ const buildViewModel = (
     filters: appliedFilters,
     isFilterApplied: isAnyFilterApplied(appliedFilters),
     filterCategories: getFilterCategories(appliedFilters, assignees),
-    clearHref: getClearHref(getSortQueryString(sortQuery)),
+    clearHref: getClearHref(sortQuery),
     showValues: CONSULTATION_FILTER_SHOW,
     showOptions: getShowOptions(
       appliedFilters.show,
@@ -175,7 +183,6 @@ export const consultationsController = {
     const filters = request.yar.get(CONSULTATIONS_FILTER_SESSION_KEY) ?? {}
     const data = await loadConsultations(request, filters)
     const assignSuccess = await getAssignSuccess(request, {
-      consultations: data.consultations,
       contactId: data.userSession?.contactId,
       getUsers: () => data.users
     })

@@ -2,7 +2,6 @@ import { vi } from 'vitest'
 import {
   consultationsController,
   consultationsPostController,
-  CONSULTATIONS_FILTER_SESSION_KEY,
   CONSULTATIONS_RESULTS_VIEW_ROUTE,
   CONSULTATIONS_VIEW_ROUTE
 } from './controller.js'
@@ -10,7 +9,10 @@ import { authenticatedPostRequest } from '#src/server/common/helpers/authenticat
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { apiRoutes } from '#src/server/common/constants/routes.js'
 import { createMockConsultation } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
-import { CONSULTATIONS_ERROR_KEY } from '#src/server/common/constants/cache.js'
+import {
+  CONSULTATIONS_ERROR_KEY,
+  CONSULTATIONS_FILTER_SESSION_KEY
+} from '#src/server/common/constants/cache.js'
 import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
@@ -233,19 +235,23 @@ describe('#consultationsController', () => {
     ])
   })
 
-  test('Should name another assignee in the success banner', async () => {
+  test('Should show the success banner when the filters hide the assigned consultation', async () => {
     vi.mocked(getUserSession).mockResolvedValue({
       organisationName: 'Natural England',
       contactId: 'me'
     })
     mockBackend({
-      consultations: [createMockConsultation('10001')],
+      consultations: [],
       openCount: 1,
-      assignees: [],
-      appliedFilters: {}
+      assignees: [ALEX_ID],
+      appliedFilters: { show: 'unassigned' }
     })
     const request = buildRequest()
-    request.yar.flash.mockReturnValue({ ids: ['id-10001'], user: ALEX_ID })
+    request.yar.flash.mockReturnValue({
+      ids: ['id-10001'],
+      user: ALEX_ID,
+      projectName: 'Project 10001'
+    })
     const h = buildH()
 
     await consultationsController.handler(request, h)

@@ -53,8 +53,18 @@ const fetchUsersForOrganisation = async (request) => {
 
 const toConsultationIds = (payload) => [payload?.consultationIds ?? []].flat()
 
-const storeAssignSuccess = (request, ids, user) =>
-  request.yar.flash(CONSULTATION_ASSIGN_SUCCESS_KEY, { ids, user }, true)
+const getAssignedProjectName = async (request, ids) => {
+  if (ids.length !== 1) {
+    return undefined
+  }
+
+  const [consultation] = await getSelectedConsultations(request, ids)
+
+  return consultation?.projectName
+}
+
+const storeAssignSuccess = (request, details) =>
+  request.yar.flash(CONSULTATION_ASSIGN_SUCCESS_KEY, details, true)
 
 const getReturnLink = (request) =>
   getBackUrl(request, routes.CONSULTATIONS, [ASSIGN_PATH])
@@ -128,12 +138,13 @@ export const consultationAssignSubmitController = {
     if (request.payload?.user !== undefined) {
       const ids = toConsultationIds(request.payload)
       const { user } = request.payload
+      const projectName = await getAssignedProjectName(request, ids)
 
       await authenticatedPatchRequest(request, apiRoutes.ASSIGN_CONSULTATION, {
         ids,
         user
       })
-      storeAssignSuccess(request, ids, user)
+      storeAssignSuccess(request, { ids, user, projectName })
 
       const returnLink = getReturnLink(request)
       clearStoredReferrer(request)

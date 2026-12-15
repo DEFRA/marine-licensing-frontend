@@ -1,4 +1,9 @@
-import { getByRole, getByText } from '@testing-library/dom'
+import {
+  getByRole,
+  getByText,
+  queryByRole,
+  queryByText
+} from '@testing-library/dom'
 import { marineLicenceConsultationDetailsRoutes } from '~/src/server/common/constants/routes.js'
 import {
   mockMarineLicence,
@@ -68,6 +73,19 @@ describe('Consultation response', () => {
     expect(getByText(document, closingDateText)).toHaveClass('govuk-body')
     expect(textarea).toHaveValue('')
     expect(textarea).toHaveAttribute('rows', '10')
+    expect(
+      queryByRole(document, 'heading', { name: 'Advice requested' })
+    ).not.toBeInTheDocument()
+    expect(getByText(document, 'Help with your response')).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'Focus on matters within your area of expertise or responsibility.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      queryByText(document, 'Help with providing your advice')
+    ).not.toBeInTheDocument()
 
     getByRole(document, 'button', { name: 'Send response' })
   })
@@ -93,6 +111,26 @@ describe('Consultation response', () => {
     expect(getByText(document, closingDateText)).toHaveClass('govuk-body')
     expect(textarea).toHaveValue('')
     expect(textarea).toHaveAttribute('rows', '10')
+
+    getByRole(document, 'heading', { level: 2, name: 'Advice requested' })
+    const advice = document.querySelector('.govuk-inset-text p')
+    expect(advice).toHaveTextContent(
+      'We would like your advice on the repairs. Tell us about any timing restrictions.'
+    )
+    expect(advice.querySelector('br')).toBeInTheDocument()
+
+    expect(
+      getByText(document, 'Help with providing your advice')
+    ).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'You can also tell us about anything else you think we should consider.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      queryByText(document, 'Help with your response')
+    ).not.toBeInTheDocument()
 
     getByRole(document, 'button', { name: 'Send response' })
   })

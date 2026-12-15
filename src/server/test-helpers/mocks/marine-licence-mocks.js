@@ -710,6 +710,8 @@ export const mockConsultation = {
   consultationStartDate: '2026-10-20T09:00:00.000Z',
   daysToRespondForConsultees: 27,
   closingDate: '2026-11-16T00:00:00.000Z',
+  notes:
+    'We would like your advice on the repairs.\nTell us about any timing restrictions.',
   assignedTo: '3f9c2a1e-0000-4000-8000-000000000001'
 }
 
@@ -722,6 +724,8 @@ export const mockConsultationApplicationNotification = {
   consultationStartDate: '2026-10-20T09:00:00.000Z',
   daysToRespondForConsultees: 27,
   closingDate: '2026-11-16T00:00:00.000Z',
+  notes:
+    'We would like your advice on the repairs.\nTell us about any timing restrictions.',
   assignedTo: '3f9c2a1e-0000-4000-8000-000000000001'
 }
 

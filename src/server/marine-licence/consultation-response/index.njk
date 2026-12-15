@@ -3,6 +3,8 @@
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/details/macro.njk" import govukDetails %}
 
 {% block beforeContent %}
 {{ super() }}
@@ -29,6 +31,36 @@
     <h1 class="govuk-heading-l">{{ heading }}</h1>
 
     <p class="govuk-body">The closing date for responses is {{ closingDate }}</p>
+
+    {% if isRequestForAdvice and notes %}
+      <h2 class="govuk-heading-m">Advice requested</h2>
+
+      {% set adviceRequestedHtml %}
+        <p class="govuk-body govuk-!-margin-bottom-0">{{ notes | escape | nl2br }}</p>
+      {% endset %}
+
+      {{ govukInsetText({ html: adviceRequestedHtml }) }}
+    {% endif %}
+
+    {% if isRequestForAdvice %}
+      {% set responseHelpHtml %}
+        <p class="govuk-body">Focus on matters within your area of expertise or responsibility, and answer the questions we’ve asked.</p>
+        <p class="govuk-body">You can also tell us about anything else you think we should consider.</p>
+        <p class="govuk-body govuk-!-margin-bottom-0">It helps us if, for each point you raise, you tell us what the issue is, why it matters and what could avoid or reduce it.</p>
+      {% endset %}
+      {% set responseHelpTitle = "Help with providing your advice" %}
+    {% else %}
+      {% set responseHelpHtml %}
+        <p class="govuk-body">Focus on matters within your area of expertise or responsibility.</p>
+        <p class="govuk-body govuk-!-margin-bottom-0">It helps us if, for each point you raise, you tell us what the issue is, why it matters and what could avoid or reduce it.</p>
+      {% endset %}
+      {% set responseHelpTitle = "Help with your response" %}
+    {% endif %}
+
+    {{ govukDetails({
+      summaryText: responseHelpTitle,
+      html: responseHelpHtml
+    }) }}
 
     <form method="POST">
       <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />

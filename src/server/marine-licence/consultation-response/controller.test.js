@@ -30,6 +30,8 @@ describe('#consultation-response', () => {
     heading: 'Respond to this request for advice',
     pageCaption: `${consultation.applicationReference} - ${consultation.projectName}`,
     closingDate: '16 November 2026',
+    isRequestForAdvice: true,
+    notes: consultation.notes,
     backLink: consultationDetailsLink
   }
 

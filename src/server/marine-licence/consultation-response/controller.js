@@ -71,6 +71,9 @@ const getViewContext = (request, consultation) => ({
   ...getPageTitle(consultation),
   pageCaption: `${consultation.applicationReference} - ${consultation.projectName}`,
   closingDate: getClosingDate(consultation.closingDate)?.format('D MMMM YYYY'),
+  isRequestForAdvice:
+    consultation.consultationType === CONSULTATION_TYPE_CODE.REQUEST_FOR_ADVICE,
+  notes: consultation.notes,
   backLink: getConsultationDetailsLink(request.params.marineLicenceId)
 })
 

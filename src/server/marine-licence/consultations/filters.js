@@ -4,7 +4,7 @@ import {
   CONSULTATION_TYPE_CODE,
   MARINE_PLAN_AREAS
 } from '#src/server/common/constants/marine-licence.js'
-import { getFilterInputId } from '#src/server/common/helpers/filter-input-id.js'
+import { getFilterInputId } from '#src/server/marine-licence/consultations/filter-input-id.js'
 import { CLOSING_SOON_DAYS } from '#src/server/marine-licence/consultations/closing-date.js'
 
 const FILTER_KEYS = ['show', 'assignee', 'type', 'closingSoon', 'area']

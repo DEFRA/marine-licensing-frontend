@@ -36,7 +36,7 @@ import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/
 import { statusCodes } from '#src/server/common/constants/status-codes.js'
 import { isClientSideFetchRequest } from '#src/server/common/helpers/is-client-side-fetch-request.js'
 import { CONSULTATION_FILTER_SHOW } from '#src/server/common/constants/marine-licence.js'
-import { consultationsFilterSchema } from '#src/server/common/validation/consultations/schema.js'
+import { consultationsFilterSchema } from '#src/server/marine-licence/consultations/schema.js'
 
 export const CONSULTATIONS_VIEW_ROUTE = 'marine-licence/consultations/index'
 export const CONSULTATIONS_RESULTS_VIEW_ROUTE =

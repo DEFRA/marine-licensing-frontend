@@ -279,12 +279,9 @@ describe('Consultations', () => {
       expect(response.statusCode).toBe(statusCodes.redirect)
       expect(response.headers.location).toBe(routes.CONSULTATIONS)
 
-      const page = await makeGetRequest({
-        url: routes.CONSULTATIONS,
-        server: getServer(),
-        headers: { cookie: response.headers['set-cookie'][0].split(';')[0] }
-      })
-      const { document } = new JSDOM(page.result).window
+      const document = toDocument(
+        await getWithCookie(getSessionCookie(response))
+      )
 
       expect(
         within(document.querySelector('.govuk-error-summary')).getByRole(
@@ -315,14 +312,9 @@ describe('Consultations', () => {
         formData: { consultationIds: ['id-10024', 'id-10029'], user: contactId }
       })
 
-      const page = await makeGetRequest({
-        url: routes.CONSULTATIONS,
-        server: getServer(),
-        headers: {
-          cookie: assignResponse.headers['set-cookie'][0].split(';')[0]
-        }
-      })
-      const { document } = new JSDOM(page.result).window
+      const document = toDocument(
+        await getWithCookie(getSessionCookie(assignResponse))
+      )
 
       expect(
         document.querySelector('.govuk-notification-banner__heading')

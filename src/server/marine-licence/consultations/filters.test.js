@@ -9,7 +9,7 @@ import {
   isAnyFilterApplied,
   pickFilters
 } from './filters.js'
-import { getFilterInputId } from '#src/server/common/helpers/filter-input-id.js'
+import { getFilterInputId } from '#src/server/marine-licence/consultations/filter-input-id.js'
 
 const SAM = { contactId: 'sam-id', name: 'Sam Evans' }
 const ALEX = { contactId: 'alex-id', name: 'Alex Williams' }

@@ -5,7 +5,8 @@ import {
 } from '#src/server/marine-licence/consultation-assign/controller.js'
 import {
   authenticatedGetRequest,
-  authenticatedPatchRequest
+  authenticatedPatchRequest,
+  authenticatedPostRequest
 } from '#src/server/common/helpers/authenticated-requests.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import {
@@ -36,17 +37,14 @@ describe('#consultationAssignSubmitController', () => {
   const cachedUsers = { 'owner-contact-id': 'Owner Name' }
 
   const mockApi = (users) => {
-    vi.mocked(authenticatedGetRequest).mockImplementation(
-      (_request, endpoint) =>
-        Promise.resolve({
-          payload: {
-            value:
-              endpoint === apiRoutes.GET_CONSULTATION_USERS
-                ? users
-                : { consultations: [mockConsultation, ...mockConsultations] }
-          }
-        })
-    )
+    vi.mocked(authenticatedGetRequest).mockResolvedValue({
+      payload: { value: users }
+    })
+    vi.mocked(authenticatedPostRequest).mockResolvedValue({
+      payload: {
+        value: { consultations: [mockConsultation, ...mockConsultations] }
+      }
+    })
   }
 
   const buildRequest = (payload) => createMockRequest({ payload })
@@ -158,7 +156,7 @@ describe('#consultationAssignSubmitController', () => {
     )
   })
 
-  test('stores the assigned ids as a success message', async () => {
+  test('stores the assigned ids as a success message without looking up a project name', async () => {
     const ids = [mockConsultation.id, mockConsultations[0].id]
     const request = buildRequest({ consultationIds: ids, user: 'user-1' })
 
@@ -169,6 +167,75 @@ describe('#consultationAssignSubmitController', () => {
       { ids, user: 'user-1', action: ASSIGN_ACTION.ASSIGN },
       true
     )
+    expect(authenticatedPostRequest).not.toHaveBeenCalled()
+  })
+
+  test('stores the project name with a single assigned id', async () => {
+    const request = buildRequest({
+      consultationIds: mockConsultation.id,
+      user: 'user-1'
+    })
+
+    await consultationAssignSubmitController.handler(request, createMockH())
+
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY,
+      {
+        ids: [mockConsultation.id],
+        user: 'user-1',
+        action: ASSIGN_ACTION.ASSIGN,
+        projectName: mockConsultation.projectName
+      },
+      true
+    )
+  })
+
+  test('assigns before looking up the project name', async () => {
+    const request = buildRequest({
+      consultationIds: mockConsultation.id,
+      user: 'user-1'
+    })
+
+    await consultationAssignSubmitController.handler(request, createMockH())
+
+    expect(
+      vi.mocked(authenticatedPatchRequest).mock.invocationCallOrder[0]
+    ).toBeLessThan(
+      vi.mocked(authenticatedPostRequest).mock.invocationCallOrder[0]
+    )
+  })
+
+  test('still assigns and redirects when the project name lookup fails', async () => {
+    const error = new Error('Consultations unavailable')
+    vi.mocked(authenticatedPostRequest).mockRejectedValue(error)
+    const request = buildRequest({
+      consultationIds: mockConsultation.id,
+      user: 'user-1'
+    })
+    const h = createMockH()
+
+    await consultationAssignSubmitController.handler(request, h)
+
+    expect(authenticatedPatchRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.ASSIGN_CONSULTATION,
+      { ids: [mockConsultation.id], user: 'user-1' }
+    )
+    expect(request.logger.error).toHaveBeenCalledWith(
+      { err: error },
+      'Error fetching the assigned consultation name'
+    )
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY,
+      {
+        ids: [mockConsultation.id],
+        user: 'user-1',
+        action: ASSIGN_ACTION.ASSIGN,
+        projectName: undefined
+      },
+      true
+    )
+    expect(h.redirect).toHaveBeenCalled()
   })
 })
 

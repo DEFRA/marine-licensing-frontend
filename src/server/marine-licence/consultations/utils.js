@@ -1,4 +1,4 @@
-import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
+import { authenticatedPostRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import escapeHtml from 'lodash/escape.js'
 import {
   apiRoutes,
@@ -52,7 +52,9 @@ export const getAssignSuccess = async (
   }
 
   const { ids, user, action } = storedSuccessDetails
-  const projectName = consultations.find(({ id }) => id === ids[0])?.projectName
+  const projectName =
+    storedSuccessDetails.projectName ??
+    consultations.find(({ id }) => id === ids[0])?.projectName
 
   if (ids.length === 1 && !projectName) {
     return null
@@ -69,13 +71,20 @@ export const getAssignSuccess = async (
   }
 }
 
-export const fetchConsultations = async (request) => {
-  const { payload } = await authenticatedGetRequest(
+export const fetchConsultations = async (request, filters) => {
+  const { payload } = await authenticatedPostRequest(
     request,
-    apiRoutes.GET_CONSULTATIONS
+    apiRoutes.GET_CONSULTATIONS,
+    filters
   )
+  const value = payload?.value ?? {}
 
-  return payload?.value?.consultations ?? []
+  return {
+    consultations: value.consultations ?? [],
+    openCount: value.openCount ?? 0,
+    assignees: value.assignees ?? [],
+    appliedFilters: value.appliedFilters ?? filters
+  }
 }
 
 const consultationStatusTagClasses = {

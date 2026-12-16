@@ -41,7 +41,7 @@ export const consultationAssignSettings = {
 }
 
 const getSelectedConsultations = async (request, consultationIds) => {
-  const consultations = await fetchConsultations(request)
+  const { consultations } = await fetchConsultations(request, {})
 
   return consultations.filter(({ id }) => consultationIds.includes(id))
 }
@@ -54,12 +54,25 @@ const fetchUsersForOrganisation = async (request) => {
 
 const toConsultationIds = (payload) => [payload?.consultationIds ?? []].flat()
 
-const storeAssignSuccess = (request, { ids, user, action }) =>
-  request.yar.flash(
-    CONSULTATION_ASSIGN_SUCCESS_KEY,
-    { ids, user, action },
-    true
-  )
+const getAssignedProjectName = async (request, ids) => {
+  if (ids.length !== 1) {
+    return undefined
+  }
+
+  try {
+    const [consultation] = await getSelectedConsultations(request, ids)
+    return consultation?.projectName
+  } catch (error) {
+    request.logger.error(
+      { err: error },
+      'Error fetching the assigned consultation name'
+    )
+    return undefined
+  }
+}
+
+const storeAssignSuccess = (request, details) =>
+  request.yar.flash(CONSULTATION_ASSIGN_SUCCESS_KEY, details, true)
 
 const getReturnLink = (request) =>
   getBackUrl(request, routes.CONSULTATIONS, [ASSIGN_PATH])
@@ -71,7 +84,8 @@ const submitAssignment = async (request, h, { user, action }) => {
     ids,
     user
   })
-  storeAssignSuccess(request, { ids, user, action })
+  const projectName = await getAssignedProjectName(request, ids)
+  storeAssignSuccess(request, { ids, user, action, projectName })
 
   const returnLink =
     action === ASSIGN_ACTION.UNASSIGN

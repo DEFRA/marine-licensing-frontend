@@ -1,18 +1,17 @@
+// @vitest-environment jsdom
 import { vi } from 'vitest'
+import { JSDOM } from 'jsdom'
 import { getByRole, within } from '@testing-library/dom'
+import { toHaveNoViolations } from 'vitest-axe/matchers'
+import { runAxeChecks } from '~/.vite/axe-helper.js'
 import {
+  apiRoutes,
   marineLicenceConsultationDetailsRoutes,
   routes
 } from '~/src/server/common/constants/routes.js'
-import {
-  mockMarineLicence,
-  setupTestServer
-} from '~/tests/integration/shared/test-setup-helpers.js'
+import { setupTestServer } from '~/tests/integration/shared/test-setup-helpers.js'
 import { loadPage } from '~/tests/integration/shared/app-server.js'
-import {
-  createMockConsultation,
-  mockConsultations
-} from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
+import { createMockConsultation } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 import {
   consulteeSession,
   employeeSession
@@ -22,15 +21,29 @@ import {
   makeGetRequest,
   makePostRequest
 } from '~/src/server/test-helpers/server-requests.js'
-import { JSDOM } from 'jsdom'
 import { statusCodes } from '~/src/server/common/constants/status-codes.js'
+import {
+  authenticatedGetRequest,
+  authenticatedPostRequest
+} from '~/src/server/common/helpers/authenticated-requests.js'
 
 vi.mock('~/src/server/common/plugins/auth/utils.js')
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
+const SAM = {
+  contactId: '3f2a1b7c-5d4e-4f6a-8b9c-0d1e2f3a4b5c',
+  name: 'Sam Evans'
+}
+const ALEX = {
+  contactId: '7c6b5a4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d',
+  name: 'Alex Williams'
+}
+
 const consultations = [
-  createMockConsultation('10024'),
+  createMockConsultation('10024', {
+    assignedTo: SAM.contactId
+  }),
   createMockConsultation('10029', {
     marinePlanAreas: ['South West inshore', 'South inshore'],
     consultationStartDate: '2026-11-07T09:00:00.000Z'
@@ -46,30 +59,86 @@ const consultations = [
   createMockConsultation('10041', {
     consultationStartDate: '2026-11-16T09:00:00.000Z'
   }),
-  createMockConsultation('10050', { daysToRespondForConsultees: undefined }),
-  createMockConsultation('10001', {
-    consultationStartDate: '2026-11-05T09:00:00.000Z'
-  }),
-  createMockConsultation('10002', { consultationStatus: 'RESPONDED' })
+  createMockConsultation('10050', { daysToRespondForConsultees: undefined })
 ]
+
+const backendResponse = (overrides = {}) => ({
+  consultations,
+  openCount: consultations.length,
+  assignees: [],
+  appliedFilters: {},
+  ...overrides
+})
+
+const mockBackend = (value) =>
+  vi
+    .mocked(authenticatedPostRequest)
+    .mockResolvedValue({ payload: { message: 'success', value } })
+
+const getSessionCookie = (response) =>
+  []
+    .concat(response.headers['set-cookie'] ?? [])
+    .map((cookie) => cookie.split(';')[0])
+    .join('; ')
+
+const toDocument = (response) => new JSDOM(response.result).window.document
 
 describe('Consultations', () => {
   const getServer = setupTestServer()
 
-  beforeEach(() => {
-    vi.mocked(getUserSession).mockResolvedValue(consulteeSession)
+  beforeAll(() => {
+    expect.extend(toHaveNoViolations)
   })
 
-  const loadConsultationsPage = (query = '') =>
-    loadPage({
+  beforeEach(() => {
+    vi.mocked(getUserSession).mockResolvedValue(consulteeSession)
+    vi.mocked(authenticatedGetRequest).mockImplementation(
+      (_request, endpoint) =>
+        Promise.resolve({
+          payload: {
+            value:
+              endpoint === apiRoutes.GET_CONSULTATION_USERS
+                ? { [SAM.contactId]: SAM.name, [ALEX.contactId]: ALEX.name }
+                : {}
+          }
+        })
+    )
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const loadConsultationsPage = (value, query = '') => {
+    mockBackend(value)
+    return loadPage({
       requestUrl: `${routes.CONSULTATIONS}${query}`,
       server: getServer()
     })
+  }
+
+  const postFilters = (formData, headers = {}) =>
+    makePostRequest({
+      url: routes.CONSULTATIONS,
+      server: getServer(),
+      formData,
+      headers
+    })
+
+  const getWithCookie = (cookie, url = routes.CONSULTATIONS) =>
+    makeGetRequest({ url, server: getServer(), headers: { cookie } })
+
+  const lastBackendFilters = () =>
+    vi.mocked(authenticatedPostRequest).mock.calls.at(-1)[2]
+
+  const rowReferences = (document) =>
+    [...document.querySelectorAll('tbody tr')].map((row) =>
+      row.querySelectorAll('td')[2].textContent.trim()
+    )
 
   test('page heading', async () => {
-    mockMarineLicence({ consultations: mockConsultations })
-
-    const document = await loadConsultationsPage()
+    const document = await loadConsultationsPage(backendResponse())
 
     expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
       'Consultations'
@@ -78,7 +147,7 @@ describe('Consultations', () => {
 
   test('redirects users who are not consultees', async () => {
     vi.mocked(getUserSession).mockResolvedValue(employeeSession)
-    mockMarineLicence({ consultations: mockConsultations })
+    mockBackend(backendResponse())
 
     const response = await makeGetRequest({
       url: routes.CONSULTATIONS,
@@ -89,45 +158,20 @@ describe('Consultations', () => {
     expect(response.headers.location).toBe(routes.SERVICE_HOME)
   })
 
-  describe('Open consultations', () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ['Date'], now: NOW })
-    })
-
-    afterEach(() => {
-      vi.useRealTimers()
-    })
-
-    const loadOpenConsultations = (items, query) => {
-      mockMarineLicence({ consultations: items })
-      return loadConsultationsPage(query)
-    }
-
-    const rowReferences = (document) =>
-      [...document.querySelectorAll('tbody tr')].map((row) =>
-        row.querySelectorAll('td')[2].textContent.trim()
+  describe('Open consultations table', () => {
+    test('shows the backend open count in the sub-navigation', async () => {
+      const document = await loadConsultationsPage(
+        backendResponse({ openCount: 9 })
       )
-
-    test('shows only open consultations, by closing date, with the count in the sub-navigation', async () => {
-      const document = await loadOpenConsultations(consultations)
-
-      expect(rowReferences(document)).toEqual([
-        'MLA/2026/10024',
-        'MLA/2026/10029',
-        'MLA/2026/10027',
-        'MLA/2026/10031',
-        'MLA/2026/10041',
-        'MLA/2026/10050'
-      ])
 
       const subNav = document.querySelector('.moj-sub-navigation')
       expect(
-        within(subNav).getByRole('link', { name: 'Open (6)' })
+        within(subNav).getByRole('link', { name: 'Open (9)' })
       ).toHaveAttribute('aria-current', 'page')
     })
 
     test('renders the column headers and cell markup', async () => {
-      const document = await loadOpenConsultations(consultations)
+      const document = await loadConsultationsPage(backendResponse())
       const headers = [...document.querySelectorAll('thead th')].map((th) =>
         th.textContent.trim()
       )
@@ -159,7 +203,7 @@ describe('Consultations', () => {
     })
 
     test('marks the default sort on Closing date', async () => {
-      const document = await loadOpenConsultations(consultations)
+      const document = await loadConsultationsPage(backendResponse())
       const headers = document.querySelectorAll('thead th')
 
       expect(headers[6]).toHaveAttribute('aria-sort', 'ascending')
@@ -172,8 +216,8 @@ describe('Consultations', () => {
     })
 
     test('sorts by the column in the query string', async () => {
-      const document = await loadOpenConsultations(
-        consultations,
+      const document = await loadConsultationsPage(
+        backendResponse(),
         '?sort=reference&order=desc'
       )
 
@@ -191,7 +235,7 @@ describe('Consultations', () => {
     })
 
     test('wraps the table in a focusable, labelled scrollable pane', async () => {
-      const document = await loadOpenConsultations(consultations)
+      const document = await loadConsultationsPage(backendResponse())
       const pane = document.querySelector('.moj-scrollable-pane')
 
       expect(pane).toHaveAttribute('role', 'region')
@@ -201,14 +245,17 @@ describe('Consultations', () => {
     })
 
     test('posts the selected consultations to the assign page', async () => {
-      const document = await loadOpenConsultations(consultations)
+      const document = await loadConsultationsPage(backendResponse())
       const form = document.querySelector(
         `form[action="${marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN}"]`
       )
 
-      expect(within(form).getByRole('button', { name: 'Assign' })).toHaveClass(
-        'govuk-button--secondary'
-      )
+      const assignButton = within(
+        document.querySelector('.moj-action-bar')
+      ).getByRole('button', { name: 'Assign' })
+
+      expect(assignButton).toHaveClass('govuk-button--secondary')
+      expect(assignButton).toHaveAttribute('form', form.id)
       expect(
         within(form).getByRole('checkbox', { name: 'Select Project 10024' })
       ).toHaveAttribute('value', 'id-10024')
@@ -219,7 +266,11 @@ describe('Consultations', () => {
     })
 
     test('shows an error when assign is clicked without a selection', async () => {
-      mockMarineLicence({ consultations })
+      vi.mocked(getUserSession).mockResolvedValue({
+        ...consulteeSession,
+        shouldShowOrgOrUserName: false
+      })
+      mockBackend(backendResponse())
       const response = await makePostRequest({
         url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
         server: getServer()
@@ -228,12 +279,9 @@ describe('Consultations', () => {
       expect(response.statusCode).toBe(statusCodes.redirect)
       expect(response.headers.location).toBe(routes.CONSULTATIONS)
 
-      const page = await makeGetRequest({
-        url: routes.CONSULTATIONS,
-        server: getServer(),
-        headers: { cookie: response.headers['set-cookie'][0].split(';')[0] }
-      })
-      const { document } = new JSDOM(page.result).window
+      const document = toDocument(
+        await getWithCookie(getSessionCookie(response))
+      )
 
       expect(
         within(document.querySelector('.govuk-error-summary')).getByRole(
@@ -248,6 +296,7 @@ describe('Consultations', () => {
       expect(
         document.querySelector('.govuk-form-group--error table')
       ).not.toBeNull()
+      await runAxeChecks(document.documentElement)
     })
 
     test('shows the success banner after assigning consultations', async () => {
@@ -256,21 +305,16 @@ describe('Consultations', () => {
         ...consulteeSession,
         contactId
       })
-      mockMarineLicence({ consultations })
+      mockBackend(backendResponse())
       const assignResponse = await makePostRequest({
         url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
         server: getServer(),
         formData: { consultationIds: ['id-10024', 'id-10029'], user: contactId }
       })
 
-      const page = await makeGetRequest({
-        url: routes.CONSULTATIONS,
-        server: getServer(),
-        headers: {
-          cookie: assignResponse.headers['set-cookie'][0].split(';')[0]
-        }
-      })
-      const { document } = new JSDOM(page.result).window
+      const document = toDocument(
+        await getWithCookie(getSessionCookie(assignResponse))
+      )
 
       expect(
         document.querySelector('.govuk-notification-banner__heading')
@@ -278,44 +322,204 @@ describe('Consultations', () => {
     })
 
     test('shows the success banner after unassigning consultations', async () => {
-      mockMarineLicence({ consultations })
+      mockBackend(backendResponse())
       const unassignResponse = await makePostRequest({
         url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
         server: getServer(),
         formData: { consultationIds: ['id-10024', 'id-10029'] }
       })
 
-      const page = await makeGetRequest({
-        url: routes.CONSULTATIONS,
-        server: getServer(),
-        headers: {
-          cookie: unassignResponse.headers['set-cookie'][0].split(';')[0]
-        }
-      })
-      const { document } = new JSDOM(page.result).window
+      const document = toDocument(
+        await getWithCookie(getSessionCookie(unassignResponse))
+      )
 
       expect(
         document.querySelector('.govuk-notification-banner__heading')
       ).toHaveTextContent('2 consultations have been unassigned')
     })
 
-    test('shows an empty state when there are no open consultations', async () => {
-      const document = await loadOpenConsultations([
-        createMockConsultation('10002', { consultationStatus: 'RESPONDED' })
-      ])
+    test('shows the empty state when there are no consultations', async () => {
+      const document = await loadConsultationsPage(
+        backendResponse({ consultations: [], openCount: 0 })
+      )
 
       expect(document.querySelector('table')).toBeNull()
       expect(
-        document.querySelector('[data-testid="no-open-consultations"]')
-      ).toHaveTextContent('There are no open consultations.')
+        document.querySelector('[data-testid="no-consultations"]')
+      ).toHaveTextContent('There are no consultations to display.')
+    })
+  })
+
+  describe('Filter pane', () => {
+    test('is a POST form with the CSRF token and the current sort', async () => {
+      const document = await loadConsultationsPage(
+        backendResponse(),
+        '?sort=reference&order=desc'
+      )
+      const form = document.querySelector('form.app-filter-form')
+
+      expect(form).toHaveAttribute('method', 'post')
+      expect(form.querySelector('input[name="csrfToken"]')).not.toBeNull()
+      expect(form.querySelector('input[name="sort"]')).toHaveValue('reference')
+      expect(form.querySelector('input[name="order"]')).toHaveValue('desc')
+    })
+
+    test('renders the no-JS markup: pane, Apply filters and a standalone Clear filters, with no toggle button', async () => {
+      const document = await loadConsultationsPage(backendResponse())
+      const filter = document.querySelector('[data-module="moj-filter"]')
+
       expect(
-        within(document.querySelector('.moj-sub-navigation')).getByRole(
-          'link',
-          {
-            name: 'Open (0)'
-          }
-        )
+        getByRole(filter, 'heading', { name: 'Filter' })
       ).toBeInTheDocument()
+      expect(
+        getByRole(filter, 'button', { name: 'Apply filters' })
+      ).toBeInTheDocument()
+      expect(filter.querySelector('.moj-filter__clear')).toHaveAttribute(
+        'href',
+        '/consultations?clear=true'
+      )
+      expect(document.querySelector('.moj-filter__toggle')).toBeNull()
+      expect(filter).toHaveAttribute('data-start-hidden', 'true')
+      expect(filter).toHaveAttribute('data-default-show', 'all-consultations')
+    })
+
+    test('shows the default options with nothing selected', async () => {
+      const document = await loadConsultationsPage(backendResponse())
+      const filter = document.querySelector('[data-module="moj-filter"]')
+
+      const show = getByRole(filter, 'group', { name: 'Show' })
+      expect(
+        getByRole(show, 'radio', { name: 'All Consultee Org consultations' })
+      ).toBeChecked()
+      expect(getByRole(filter, 'group', { name: 'Type' })).toBeInTheDocument()
+      expect(
+        getByRole(filter, 'group', { name: 'Closing date' })
+      ).toBeInTheDocument()
+
+      const area = getByRole(filter, 'group', { name: 'Marine plan area' })
+      const details = area.querySelector('details')
+      expect(details).not.toHaveAttribute('open')
+      expect(details.querySelector('summary')).toHaveTextContent('Select areas')
+    })
+  })
+
+  describe('Applying filters', () => {
+    const appliedFilters = {
+      show: 'assigned-to-someone-else',
+      assignee: [SAM.contactId],
+      type: ['APPLICATION_NOTIFICATION'],
+      closingSoon: true,
+      area: ['South Inshore']
+    }
+
+    const applyAndLoad = async (filters, value) => {
+      mockBackend(value)
+      const postResponse = await postFilters(filters)
+      const getResponse = await getWithCookie(getSessionCookie(postResponse))
+      return toDocument(getResponse)
+    }
+
+    test('posts the saved filters to the backend and shows them as selected', async () => {
+      const document = await applyAndLoad(
+        appliedFilters,
+        backendResponse({
+          consultations: [],
+          assignees: [ALEX.contactId, SAM.contactId],
+          appliedFilters
+        })
+      )
+
+      expect(lastBackendFilters()).toEqual(appliedFilters)
+
+      expect(
+        getByRole(document, 'radio', { name: 'Assigned to someone else' })
+      ).toBeChecked()
+      expect(document.querySelector('details')).toHaveAttribute('open')
+      expect(
+        document.querySelector('[data-module="moj-filter"]')
+      ).toHaveAttribute('data-start-hidden', 'false')
+
+      const tags = [
+        ...document.querySelectorAll('.moj-filter__selected .moj-filter__tag')
+      ]
+      expect(tags).toHaveLength(4)
+      for (const tag of tags) {
+        const id = tag.getAttribute('href').slice(1)
+        expect(document.getElementById(id)).toBeChecked()
+      }
+    })
+
+    test('with JS, returns only the results, selected filters and options', async () => {
+      mockBackend(
+        backendResponse({
+          consultations: consultations.slice(0, 1),
+          appliedFilters: { show: 'unassigned' }
+        })
+      )
+
+      const response = await postFilters(
+        { show: 'unassigned' },
+        { 'x-requested-with': 'XMLHttpRequest' }
+      )
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      const document = toDocument(response)
+      expect(document.querySelector('h1')).toBeNull()
+      expect(
+        document.querySelector('#app-consultation-results tbody tr')
+      ).not.toBeNull()
+      const selected = document.querySelector('.moj-filter__selected')
+      expect(selected.querySelector('h3')).toHaveTextContent('Assigned to')
+      const tag = selected.querySelector('.moj-filter__tag')
+      expect(tag).toHaveTextContent('Unassigned')
+      expect(tag).toHaveAttribute('href', '#filter-show-unassigned')
+      expect(
+        document.querySelector('.moj-filter__heading-action a')
+      ).toHaveAttribute('href', `${routes.CONSULTATIONS}?clear=true`)
+      expect(document.getElementById('app-filter-options')).not.toBeNull()
+    })
+
+    test('an invalid filter redirects without JS', async () => {
+      const response = await postFilters({ show: 'everyone' })
+
+      expect(response.statusCode).toBe(statusCodes.redirect)
+      expect(response.headers.location).toBe(routes.CONSULTATIONS)
+    })
+  })
+
+  describe('Accessibility', () => {
+    beforeEach(() => {
+      vi.mocked(getUserSession).mockResolvedValue({
+        ...consulteeSession,
+        shouldShowOrgOrUserName: false
+      })
+    })
+
+    test('has no axe violations with filters applied', async () => {
+      const filters = {
+        show: 'assigned-to-someone-else',
+        assignee: [SAM.contactId],
+        type: ['REQUEST_FOR_ADVICE'],
+        area: ['South Inshore']
+      }
+      mockBackend(
+        backendResponse({
+          assignees: [ALEX.contactId, SAM.contactId],
+          appliedFilters: filters
+        })
+      )
+      const postResponse = await postFilters(filters)
+      const response = await getWithCookie(getSessionCookie(postResponse))
+
+      await runAxeChecks(toDocument(response).documentElement)
+    })
+
+    test('has no axe violations in the empty state', async () => {
+      const document = await loadConsultationsPage(
+        backendResponse({ consultations: [], openCount: 0 })
+      )
+
+      await runAxeChecks(document.documentElement)
     })
   })
 })

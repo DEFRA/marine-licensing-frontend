@@ -1,8 +1,5 @@
 import { londonToday } from '#src/server/common/helpers/dates/london-today.js'
-import {
-  CONSULTATION_STATUS_CODE,
-  CONSULTATION_TYPE_CODE
-} from '#src/server/common/constants/marine-licence.js'
+import { CONSULTATION_TYPE_CODE } from '#src/server/common/constants/marine-licence.js'
 
 export const CLOSING_SOON_DAYS = 7
 export const CLOSING_URGENT_DAYS = 2
@@ -11,11 +8,6 @@ export const COUNTDOWN_COLOUR = {
   ORANGE: 'orange',
   RED: 'red'
 }
-
-const OPEN_STATUSES = new Set([
-  CONSULTATION_STATUS_CODE.RESPONSE_NEEDED,
-  CONSULTATION_STATUS_CODE.NO_RESPONSE_NEEDED
-])
 
 export const getLondonDate = (isoDateTime) => {
   if (!isoDateTime) {
@@ -73,7 +65,3 @@ export const getClosingCountdown = (consultationType, days) => {
         : COUNTDOWN_COLOUR.ORANGE
   }
 }
-
-export const isOpenConsultation = ({ consultationStatus, daysUntilClosing }) =>
-  OPEN_STATUSES.has(consultationStatus) &&
-  (daysUntilClosing === null || daysUntilClosing >= 0)

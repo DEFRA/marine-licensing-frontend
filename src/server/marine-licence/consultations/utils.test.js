@@ -12,7 +12,7 @@ import {
   apiRoutes,
   marineLicenceConsultationDetailsRoutes
 } from '#src/server/common/constants/routes.js'
-import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
+import { authenticatedPostRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
 import {
   ASSIGN_ACTION,
@@ -35,25 +35,38 @@ const display = (overrides) =>
 
 describe('#fetchConsultations', () => {
   const request = {}
+  const filters = { show: 'unassigned' }
 
-  test('Should request consultations and return the value', async () => {
-    vi.mocked(authenticatedGetRequest).mockResolvedValueOnce({
-      payload: { value: { consultations: mockConsultations } }
+  test('Should post the filters and return the value', async () => {
+    const value = {
+      consultations: mockConsultations,
+      openCount: 4,
+      assignees: [{ contactId: 'a', name: 'Alex' }],
+      appliedFilters: filters
+    }
+    vi.mocked(authenticatedPostRequest).mockResolvedValueOnce({
+      payload: { value }
     })
 
-    const result = await fetchConsultations(request)
+    const result = await fetchConsultations(request, filters)
 
-    expect(authenticatedGetRequest).toHaveBeenCalledWith(
+    expect(authenticatedPostRequest).toHaveBeenCalledWith(
       request,
-      apiRoutes.GET_CONSULTATIONS
+      apiRoutes.GET_CONSULTATIONS,
+      filters
     )
-    expect(result).toEqual(mockConsultations)
+    expect(result).toEqual(value)
   })
 
-  test('Should return an empty array when there is no value', async () => {
-    vi.mocked(authenticatedGetRequest).mockResolvedValueOnce({ payload: {} })
+  test('Should fall back to empty values and the requested filters when there is no value', async () => {
+    vi.mocked(authenticatedPostRequest).mockResolvedValueOnce({ payload: {} })
 
-    expect(await fetchConsultations(request)).toEqual([])
+    expect(await fetchConsultations(request, filters)).toEqual({
+      consultations: [],
+      openCount: 0,
+      assignees: [],
+      appliedFilters: filters
+    })
   })
 })
 
@@ -343,7 +356,8 @@ describe('#getAssignSuccess', () => {
     const request = createMockRequest()
     request.yar.flash.mockReturnValue({
       ids: [firstConsultation.id],
-      user: contactId
+      user: contactId,
+      projectName: firstConsultation.projectName
     })
 
     expect(await getAssignSuccess(request, options)).toEqual({
@@ -361,7 +375,8 @@ describe('#getAssignSuccess', () => {
     const request = createMockRequest()
     request.yar.flash.mockReturnValue({
       ids: [firstConsultation.id],
-      user: otherUserId
+      user: otherUserId,
+      projectName: firstConsultation.projectName
     })
 
     const { assignee } = await getAssignSuccess(request, options)
@@ -406,7 +421,19 @@ describe('#getAssignSuccess', () => {
     expect(getUsers).not.toHaveBeenCalled()
   })
 
-  test('returns null when the single assigned consultation is not listed', async () => {
+  test('falls back to the listed consultation when no project name is stored', async () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue({
+      ids: [firstConsultation.id],
+      user: contactId
+    })
+
+    expect(await getAssignSuccess(request, options)).toMatchObject({
+      projectName: firstConsultation.projectName
+    })
+  })
+
+  test('returns null when the single assignment has no stored or listed project name', async () => {
     const request = createMockRequest()
     request.yar.flash.mockReturnValue({ ids: ['unknown-id'], user: contactId })
 

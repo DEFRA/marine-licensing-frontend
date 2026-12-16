@@ -63,12 +63,7 @@ const consultations = [
     consultationStartDate: '2026-11-16T09:00:00.000Z',
     closingDate: '2026-11-30T00:00:00.000Z'
   }),
-  createMockConsultation('10050', { closingDate: null }),
-  createMockConsultation('10001', {
-    consultationStartDate: '2026-11-05T09:00:00.000Z',
-    closingDate: '2026-11-19T00:00:00.000Z'
-  }),
-  createMockConsultation('10002', { consultationStatus: 'RESPONDED' })
+  createMockConsultation('10050', { closingDate: null })
 ]
 
 const backendResponse = (overrides = {}) => ({
@@ -331,21 +326,16 @@ describe('Consultations', () => {
     })
 
     test('shows the success banner after unassigning consultations', async () => {
-      mockMarineLicence({ consultations })
+      mockBackend(backendResponse())
       const unassignResponse = await makePostRequest({
         url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
         server: getServer(),
         formData: { consultationIds: ['id-10024', 'id-10029'] }
       })
 
-      const page = await makeGetRequest({
-        url: routes.CONSULTATIONS,
-        server: getServer(),
-        headers: {
-          cookie: unassignResponse.headers['set-cookie'][0].split(';')[0]
-        }
-      })
-      const { document } = new JSDOM(page.result).window
+      const document = toDocument(
+        await getWithCookie(getSessionCookie(unassignResponse))
+      )
 
       expect(
         document.querySelector('.govuk-notification-banner__heading')

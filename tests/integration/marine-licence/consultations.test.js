@@ -277,6 +277,28 @@ describe('Consultations', () => {
       ).toHaveTextContent('2 consultations have been assigned to you')
     })
 
+    test('shows the success banner after unassigning consultations', async () => {
+      mockMarineLicence({ consultations })
+      const unassignResponse = await makePostRequest({
+        url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
+        server: getServer(),
+        formData: { consultationIds: ['id-10024', 'id-10029'] }
+      })
+
+      const page = await makeGetRequest({
+        url: routes.CONSULTATIONS,
+        server: getServer(),
+        headers: {
+          cookie: unassignResponse.headers['set-cookie'][0].split(';')[0]
+        }
+      })
+      const { document } = new JSDOM(page.result).window
+
+      expect(
+        document.querySelector('.govuk-notification-banner__heading')
+      ).toHaveTextContent('2 consultations have been unassigned')
+    })
+
     test('shows an empty state when there are no open consultations', async () => {
       const document = await loadOpenConsultations([
         createMockConsultation('10002', { consultationStatus: 'RESPONDED' })

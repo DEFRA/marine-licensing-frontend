@@ -1,0 +1,30 @@
+{%- from "govuk/components/error-message/macro.njk" import govukErrorMessage -%}
+{%- from "govuk/components/table/macro.njk" import govukTable -%}
+{%- from "moj/components/scrollable-pane/macro.njk" import mojScrollablePane -%}
+
+<h2 class="govuk-heading-s" data-testid="results-caption">{{ resultsCaption }}</h2>
+
+<form method="POST" action="{{ assignPath }}" id="app-assign-consultations-form" novalidate>
+  <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+
+  {% if consultations.length > 0 %}
+    <div class="govuk-form-group{% if errors.consultationIds %} govuk-form-group--error{% endif %}">
+      {% if errors.consultationIds %}
+        {{ govukErrorMessage({ text: errors.consultationIds.text }) }}
+      {% endif %}
+
+      {% call mojScrollablePane({ label: "Open consultations" }) %}
+        {{ govukTable({
+          caption: "Open consultations",
+          captionClasses: "govuk-visually-hidden",
+          classes: "app-consultations-table",
+          attributes: { "data-module": "moj-multi-select" },
+          head: headings,
+          rows: consultations
+        }) }}
+      {% endcall %}
+    </div>
+  {% else %}
+    <p class="govuk-body" data-testid="no-consultations">There are no consultations to display.</p>
+  {% endif %}
+</form>

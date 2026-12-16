@@ -261,4 +261,7 @@ export const mockConsultationAssign = ({ consultations, users }) => {
       }
     })
   )
+  vi.mocked(authenticatedPostRequest).mockResolvedValue({
+    payload: { message: 'success', value: { consultations } }
+  })
 }

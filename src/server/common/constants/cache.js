@@ -12,3 +12,4 @@ export const ASSIGN_ACTION = {
   UNASSIGN: 'unassign',
   RESPOND: 'respond'
 }
+export const CONSULTATIONS_FILTER_SESSION_KEY = 'consultationsFilters'

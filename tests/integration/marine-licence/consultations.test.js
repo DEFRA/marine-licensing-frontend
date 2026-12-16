@@ -321,6 +321,23 @@ describe('Consultations', () => {
       ).toHaveTextContent('2 consultations have been assigned to you')
     })
 
+    test('shows the success banner after unassigning consultations', async () => {
+      mockBackend(backendResponse())
+      const unassignResponse = await makePostRequest({
+        url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
+        server: getServer(),
+        formData: { consultationIds: ['id-10024', 'id-10029'] }
+      })
+
+      const document = toDocument(
+        await getWithCookie(getSessionCookie(unassignResponse))
+      )
+
+      expect(
+        document.querySelector('.govuk-notification-banner__heading')
+      ).toHaveTextContent('2 consultations have been unassigned')
+    })
+
     test('shows the empty state when there are no consultations', async () => {
       const document = await loadConsultationsPage(
         backendResponse({ consultations: [], openCount: 0 })

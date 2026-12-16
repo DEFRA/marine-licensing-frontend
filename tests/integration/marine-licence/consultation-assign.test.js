@@ -1,4 +1,9 @@
-import { getByRole, getByText } from '@testing-library/dom'
+import {
+  getByRole,
+  getByText,
+  queryByRole,
+  queryByText
+} from '@testing-library/dom'
 import {
   apiRoutes,
   marineLicenceConsultationDetailsRoutes,
@@ -107,6 +112,27 @@ describe('Assign consultation', () => {
         name: 'Who do you want to assign them to?'
       })
     ).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'You can also unassign these consultations. No one will be able to respond until they’re assigned again.'
+      )
+    ).toBeInTheDocument()
+  })
+
+  test('hides unassign when all selected consultations are unassigned', async () => {
+    const { document } = await submitForm({
+      requestUrl: consultationAssignUrl,
+      server: getServer(),
+      formData: { consultationIds: unassignedConsultation.id }
+    })
+
+    expect(
+      queryByRole(document, 'button', { name: 'Unassign' })
+    ).not.toBeInTheDocument()
+    expect(
+      queryByText(document, /You can also unassign/)
+    ).not.toBeInTheDocument()
   })
 
   test('assigns the consultations and redirects', async () => {
@@ -123,6 +149,40 @@ describe('Assign consultation', () => {
       expect.anything(),
       apiRoutes.ASSIGN_CONSULTATION,
       { ids: [mockConsultation.id, unassignedConsultation.id], user: userId }
+    )
+    expect(response.headers.location).toBe(routes.CONSULTATIONS)
+  })
+
+  test('unassigns the consultations and redirects', async () => {
+    const { document } = await submitForm({
+      requestUrl: consultationAssignUrl,
+      server: getServer(),
+      formData: { consultationIds: mockConsultation.id }
+    })
+
+    expect(
+      getByText(
+        document,
+        'You can also unassign this consultation. No one will be able to respond until it’s assigned again.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      getByRole(document, 'button', { name: 'Unassign' }).closest('form')
+    ).toHaveAttribute(
+      'action',
+      marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN
+    )
+
+    const response = await makePostRequest({
+      url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
+      server: getServer(),
+      formData: { consultationIds: mockConsultation.id }
+    })
+
+    expect(authenticatedPatchRequest).toHaveBeenCalledWith(
+      expect.anything(),
+      apiRoutes.ASSIGN_CONSULTATION,
+      { ids: [mockConsultation.id], user: null }
     )
     expect(response.headers.location).toBe(routes.CONSULTATIONS)
   })
@@ -170,6 +230,22 @@ describe('Assign consultation', () => {
       })
 
       expect(response.headers.location).toBe(detailsUrl)
+    })
+
+    test('unassigns and redirects to consultations', async () => {
+      const page = await openFromDetails()
+
+      const response = await makePostRequest({
+        url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
+        server: getServer(),
+        formData: { consultationIds: mockConsultation.id },
+        headers: {
+          cookie: page.headers['set-cookie'][0].split(';')[0],
+          referer: `http://localhost${consultationAssignUrl}`
+        }
+      })
+
+      expect(response.headers.location).toBe(routes.CONSULTATIONS)
     })
   })
 

@@ -54,12 +54,9 @@ const fetchUsersForOrganisation = async (request) => {
 
 const toConsultationIds = (payload) => [payload?.consultationIds ?? []].flat()
 
-const storeAssignSuccess = (request, { ids, user, action }) =>
-  request.yar.flash(
-    CONSULTATION_ASSIGN_SUCCESS_KEY,
-    { ids, user, action },
-    true
-  )
+const storeAssignSuccess = (request, details) =>
+  request.yar.flash(CONSULTATION_ASSIGN_SUCCESS_KEY, details, true)
+
 const getAssignedProjectName = async (request, ids) => {
   if (ids.length !== 1) {
     return undefined

@@ -51,8 +51,7 @@ export const getAssignSuccess = async (
     return null
   }
 
-  const { ids, user, action } = storedSuccessDetails
-  const consultation = consultations.find(({ id }) => id === ids[0])
+  const { ids, user, action, applicationReference } = storedSuccessDetails
   const projectName =
     storedSuccessDetails.projectName ??
     consultations.find(({ id }) => id === ids[0])?.projectName
@@ -65,7 +64,7 @@ export const getAssignSuccess = async (
     return {
       count: ids.length,
       projectName,
-      applicationReference: consultation.applicationReference,
+      applicationReference,
       responded: true
     }
   }

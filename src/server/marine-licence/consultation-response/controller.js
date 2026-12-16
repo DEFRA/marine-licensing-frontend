@@ -139,7 +139,12 @@ export const consultationResponseSubmitController = {
 
     request.yar.flash(
       CONSULTATION_ASSIGN_SUCCESS_KEY,
-      { ids: [marineLicenceId], action: ASSIGN_ACTION.RESPOND },
+      {
+        ids: [marineLicenceId],
+        action: ASSIGN_ACTION.RESPOND,
+        projectName: consultation.projectName,
+        applicationReference: consultation.applicationReference
+      },
       true
     )
 

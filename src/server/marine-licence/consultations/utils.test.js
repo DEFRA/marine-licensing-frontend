@@ -413,7 +413,9 @@ describe('#getAssignSuccess', () => {
     const request = createMockRequest()
     request.yar.flash.mockReturnValue({
       ids: [firstConsultation.id],
-      action: ASSIGN_ACTION.RESPOND
+      action: ASSIGN_ACTION.RESPOND,
+      projectName: firstConsultation.projectName,
+      applicationReference: firstConsultation.applicationReference
     })
 
     expect(await getAssignSuccess(request, options)).toEqual({

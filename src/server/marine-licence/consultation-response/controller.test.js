@@ -103,7 +103,12 @@ describe('#consultation-response', () => {
       )
       expect(request.yar.flash).toHaveBeenCalledWith(
         CONSULTATION_ASSIGN_SUCCESS_KEY,
-        { ids: [marineLicenceId], action: ASSIGN_ACTION.RESPOND },
+        {
+          ids: [marineLicenceId],
+          action: ASSIGN_ACTION.RESPOND,
+          projectName: consultation.projectName,
+          applicationReference: consultation.applicationReference
+        },
         true
       )
       expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)

@@ -6,6 +6,8 @@ import {
   routes
 } from '~/src/server/common/constants/routes.js'
 import {
+  mockAssignableUsers,
+  mockConsultation,
   mockConsultations,
   mockManualCoordinatesMarineLicence,
   mockMarineLicenceApplication,
@@ -26,6 +28,7 @@ import {
   withReadyToSend
 } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
 import {
+  mockConsultationAssign,
   mockMarineLicence,
   setupTestServer
 } from '../shared/test-setup-helpers.js'
@@ -40,6 +43,7 @@ import { toApplicationReferenceUrlSegment } from '~/src/server/common/helpers/ma
 import { runPageAccessibilityTests } from './page-accessibility-tests.js'
 import { loadPage, submitForm } from '../shared/app-server.js'
 import { runAxeChecks } from '~/.vite/axe-helper.js'
+import { getUserSession } from '~/src/server/common/plugins/auth/utils.js'
 import * as addressLookup from '~/src/server/common/helpers/marine-licence/invoicing/address-lookup.js'
 import * as pendingUnlink from '~/src/server/marine-licence/marine-plan-policies/marine-plan-policy-unlink-supporting-documents/pending-unlink.js'
 
@@ -68,7 +72,12 @@ const marineLicencePages = [
     ),
     title: 'Your response',
     marineLicence: mockMarineLicenceWithConsultationApplication,
-    session: { ...consulteeSession, shouldShowOrgOrUserName: false }
+    session: {
+      ...consulteeSession,
+      contactId:
+        mockMarineLicenceWithConsultationApplication.consultation.assignedTo,
+      shouldShowOrgOrUserName: false
+    }
   },
   {
     url: marineLicenceRoutes.MARINE_LICENCE_SITE_NAME,
@@ -534,6 +543,28 @@ describe('Marine licence page accessibility checks (Axe)', () => {
       const document = await loadPage({
         requestUrl: marineLicenceRoutes.MARINE_LICENCE_CHOOSE_YOUR_ADDRESS,
         server: getServer()
+      })
+
+      await runAxeChecks(document.documentElement)
+    })
+  })
+
+  describe('"Assign consultation" page', () => {
+    test('has no accessibility violations', async () => {
+      vi.mocked(getUserSession).mockResolvedValue({
+        ...consulteeSession,
+        shouldShowOrgOrUserName: false
+      })
+      mockConsultationAssign({
+        consultations: [mockConsultation],
+        users: mockAssignableUsers
+      })
+
+      const { document } = await submitForm({
+        requestUrl:
+          marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
+        server: getServer(),
+        formData: { consultationIds: mockConsultation.id }
       })
 
       await runAxeChecks(document.documentElement)

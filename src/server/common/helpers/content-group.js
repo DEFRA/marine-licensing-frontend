@@ -22,6 +22,7 @@ const rules = [
   ['/marine-licence/view-public-details', contentGroups.VIEW_DETAILS],
   ['/marine-licence/consultation-details', contentGroups.CONSULTATION],
   ['/marine-licence/consultation-response', contentGroups.CONSULTATION],
+  ['/marine-licence/assign-consultation', contentGroups.CONSULTATION],
   ['/marine-licence/notification-of-application', contentGroups.CONSULTATION],
   ['/marine-licence/request-for-advice', contentGroups.CONSULTATION],
   ['/marine-licence', contentGroups.MARINE_LICENCE],

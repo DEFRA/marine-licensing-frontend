@@ -7,7 +7,8 @@ import {
 import { authenticatedPatchRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
 import { fetchConsultation } from '#src/server/common/helpers/marine-licence/consultation/fetch-consultation.js'
-import { hasResponded } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
+import { canRespond } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
+import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import {
   errorDescriptionByFieldName,
   mapErrorsForDisplay
@@ -47,6 +48,12 @@ const getConsultation = async (request) => {
   return consultation
 }
 
+const canCurrentUserRespond = async (request, consultation) => {
+  const userSession = await getUserSession(request, request.state?.userSession)
+
+  return canRespond(consultation, userSession)
+}
+
 const getViewContext = (request, consultation) => ({
   ...consultationResponseSettings,
   projectName: consultation.projectName,
@@ -60,7 +67,7 @@ export const consultationResponseController = {
   async handler(request, h) {
     const consultation = await getConsultation(request)
 
-    if (hasResponded(consultation)) {
+    if (!(await canCurrentUserRespond(request, consultation))) {
       return h.redirect(routes.CONSULTATIONS)
     }
 
@@ -96,7 +103,7 @@ export const consultationResponseSubmitController = {
 
     const consultation = await getConsultation(request)
 
-    if (hasResponded(consultation)) {
+    if (!(await canCurrentUserRespond(request, consultation))) {
       return h.redirect(routes.CONSULTATIONS)
     }
 

@@ -2,3 +2,8 @@ import { CONSULTATION_STATUS_CODE } from '#src/server/common/constants/marine-li
 
 export const hasResponded = (consultation) =>
   consultation.consultationStatus === CONSULTATION_STATUS_CODE.RESPONDED
+
+export const canRespond = (consultation, userSession) =>
+  !hasResponded(consultation) &&
+  Boolean(userSession?.contactId) &&
+  consultation.assignedTo === userSession.contactId

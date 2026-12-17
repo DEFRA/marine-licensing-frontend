@@ -21,7 +21,7 @@ export const buildConsultationDetailsViewModel = (
 
   return {
     ...CONSULTATION_DETAILS_PAGE_TEXT[consultation.consultationType],
-    caption: [consultation.applicationReference, consultation.projectName]
+    pageCaption: [consultation.applicationReference, consultation.projectName]
       .filter(Boolean)
       .join(' – '),
     status: getConsultationStatusCell(consultation.consultationStatus),

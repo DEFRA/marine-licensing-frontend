@@ -34,7 +34,7 @@ describe('buildConsultationDetailsViewModel', () => {
       heading: 'Request for advice',
       aboutHeading: 'About this request',
       respondButtonText: 'Respond to this request',
-      caption: 'MLA/2026/10029 – Dart estuary navigation buoy replacement',
+      pageCaption: 'MLA/2026/10029 – Dart estuary navigation buoy replacement',
       status: {
         html: '<strong class="govuk-tag govuk-tag--blue">Response needed</strong>'
       },
@@ -91,7 +91,7 @@ describe('buildConsultationDetailsViewModel', () => {
   })
 
   test('leaves a missing reference out of the caption', () => {
-    expect(build({ applicationReference: undefined }).caption).toBe(
+    expect(build({ applicationReference: undefined }).pageCaption).toBe(
       'Dart estuary navigation buoy replacement'
     )
   })

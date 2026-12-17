@@ -35,7 +35,7 @@ describe('#consultation-details', () => {
       }
     })
 
-  const viewModel = { heading: 'Page heading', caption: 'Page caption' }
+  const viewModel = { heading: 'Page heading', pageCaption: 'Page caption' }
 
   beforeEach(() => {
     vi.mocked(getUserSession).mockResolvedValue({

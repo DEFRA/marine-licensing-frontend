@@ -27,6 +27,7 @@ import {
 } from '#src/server/common/constants/cache.js'
 
 const DISPLAY_DATE_FORMAT = 'D MMM YYYY'
+export const LONG_DATE_FORMAT = 'D MMMM YYYY'
 const EMPTY_CELL = { text: '-' }
 
 const getAssigneeName = async (user, contactId, getUsers) => {

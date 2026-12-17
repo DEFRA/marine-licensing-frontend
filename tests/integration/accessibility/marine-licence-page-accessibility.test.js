@@ -58,6 +58,23 @@ const applicationTaskOwnerSession = {
   contactId: mockApplicationTaskContactId
 }
 
+const consultationDetailsMarineLicence = {
+  ...mockMarineLicenceWithConsultationApplication,
+  consultation: {
+    ...mockMarineLicenceWithConsultationApplication.consultation,
+    whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
+    projectBackground: 'Works at ***REDACTED***',
+    marinePlanAreas: ['South Inshore', 'South West Inshore']
+  }
+}
+
+const consultationDetailsSession = {
+  ...consulteeSession,
+  contactId:
+    mockMarineLicenceWithConsultationApplication.consultation.assignedTo,
+  shouldShowOrgOrUserName: false
+}
+
 const marineLicencePages = [
   {
     url: routes.CONSULTATIONS,
@@ -79,40 +96,36 @@ const marineLicencePages = [
       shouldShowOrgOrUserName: false
     }
   },
-  ...[
-    [
-      'REQUEST_FOR_ADVICE',
-      'MARINE_LICENCE_REQUEST_FOR_ADVICE',
-      'Request for advice'
-    ],
-    [
-      'APPLICATION_NOTIFICATION',
-      'MARINE_LICENCE_NOTIFICATION_OF_APPLICATION',
-      'Application notification'
-    ]
-  ].map(([consultationType, route, title]) => ({
-    url: marineLicenceConsultationDetailsRoutes[route].replace(
+  {
+    url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_REQUEST_FOR_ADVICE.replace(
       '{marineLicenceId}',
-      mockMarineLicenceWithConsultationApplication.consultation.id
+      consultationDetailsMarineLicence.consultation.id
     ),
-    title,
+    title: 'Request for advice',
     marineLicence: {
-      ...mockMarineLicenceWithConsultationApplication,
+      ...consultationDetailsMarineLicence,
       consultation: {
-        ...mockMarineLicenceWithConsultationApplication.consultation,
-        consultationType,
-        whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
-        projectBackground: 'Works at ***REDACTED***',
-        marinePlanAreas: ['South Inshore', 'South West Inshore']
+        ...consultationDetailsMarineLicence.consultation,
+        consultationType: 'REQUEST_FOR_ADVICE'
       }
     },
-    session: {
-      ...consulteeSession,
-      contactId:
-        mockMarineLicenceWithConsultationApplication.consultation.assignedTo,
-      shouldShowOrgOrUserName: false
-    }
-  })),
+    session: consultationDetailsSession
+  },
+  {
+    url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_NOTIFICATION_OF_APPLICATION.replace(
+      '{marineLicenceId}',
+      consultationDetailsMarineLicence.consultation.id
+    ),
+    title: 'Application notification',
+    marineLicence: {
+      ...consultationDetailsMarineLicence,
+      consultation: {
+        ...consultationDetailsMarineLicence.consultation,
+        consultationType: 'APPLICATION_NOTIFICATION'
+      }
+    },
+    session: consultationDetailsSession
+  },
   {
     url: marineLicenceRoutes.MARINE_LICENCE_SITE_NAME,
     title: 'Site name'

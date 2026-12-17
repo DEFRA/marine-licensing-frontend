@@ -25,7 +25,7 @@
     { key: { text: "Application name" }, value: { text: projectName } },
     { key: { text: marinePlanAreaLabel }, value: marinePlanAreas },
     { key: { text: "Site location data" }, value: { html: "Site location KML file (KML)<br>Site location Shapefile (ZIP)" } },
-    { key: { text: "Summary of the proposed works" }, value: projectBackground },
+    { key: { text: "Summary of the proposed works" }, value: { html: projectBackground | wrapRedactionLabels } },
     { key: { text: "Full details" }, value: { html: fullDetailsHtml } }
   ]
 }) }}

@@ -1,4 +1,4 @@
-import { buildConsultationDetailsViewModel } from './view-model.js'
+import { buildConsultationDetailsViewModel } from './utils.js'
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
@@ -48,9 +48,7 @@ describe('buildConsultationDetailsViewModel', () => {
       projectName: 'Dart estuary navigation buoy replacement',
       marinePlanAreaLabel: 'Marine plan areas',
       marinePlanAreas: { html: 'South Inshore<br>South West Inshore' },
-      projectBackground: {
-        html: 'Replace buoys at <span class="app-redaction-label">***REDACTED***</span>'
-      },
+      projectBackground: 'Replace buoys at ***REDACTED***',
       notes: 'Advise on seagrass'
     })
   })
@@ -86,7 +84,7 @@ describe('buildConsultationDetailsViewModel', () => {
     ).toMatchObject({
       assignedTo: '-',
       whoMarineLicenceIsFor: '-',
-      projectBackground: { text: '-' },
+      projectBackground: '-',
       closingDateText: '-',
       receivedDate: '-'
     })

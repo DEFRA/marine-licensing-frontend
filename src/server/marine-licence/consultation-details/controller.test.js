@@ -13,13 +13,14 @@ import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
 import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
 import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
-import { buildConsultationDetailsViewModel } from './view-model.js'
+import { buildConsultationDetailsViewModel } from './utils.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
 vi.mock(
   '~/src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 )
+vi.mock('./utils.js')
 
 describe('#consultation-details', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
@@ -34,10 +35,13 @@ describe('#consultation-details', () => {
       }
     })
 
+  const viewModel = { heading: 'Page heading', caption: 'Page caption' }
+
   beforeEach(() => {
     vi.mocked(getUserSession).mockResolvedValue({
       contactId: consultation.assignedTo
     })
+    vi.mocked(buildConsultationDetailsViewModel).mockReturnValue(viewModel)
   })
 
   describe('#consultationDetailsController', () => {
@@ -82,11 +86,8 @@ describe('#consultation-details', () => {
         apiRoutes.GET_CONSULTATION.replace('{marineLicenceId}', marineLicenceId)
       )
       expect(h.view).toHaveBeenCalledWith(notificationOfApplicationViewRoute, {
-        ...buildConsultationDetailsViewModel(
-          { ...consultation, consultationType: 'APPLICATION_NOTIFICATION' },
-          {}
-        ),
-        pageTitle: 'Application notification',
+        ...viewModel,
+        pageTitle: 'Page heading',
         marineLicenceId,
         canRespond: true,
         consulteeResponse: undefined,
@@ -111,11 +112,8 @@ describe('#consultation-details', () => {
         apiRoutes.GET_CONSULTATION.replace('{marineLicenceId}', marineLicenceId)
       )
       expect(h.view).toHaveBeenCalledWith(requestForAdviceViewRoute, {
-        ...buildConsultationDetailsViewModel(
-          { ...consultation, consultationType: 'REQUEST_FOR_ADVICE' },
-          {}
-        ),
-        pageTitle: 'Request for advice',
+        ...viewModel,
+        pageTitle: 'Page heading',
         marineLicenceId,
         canRespond: true,
         consulteeResponse: undefined,
@@ -178,10 +176,11 @@ describe('#consultation-details', () => {
       organisationId: 'org-1'
     })
 
-    vi.mocked(getConsultationUsers).mockResolvedValue({
+    const users = {
       'user-1': 'Casey Consultee',
       [consultation.assignedTo]: 'Jordan Lee'
-    })
+    }
+    vi.mocked(getConsultationUsers).mockResolvedValue(users)
 
     request.yar.flash.mockReturnValue({
       ids: [consultation.id],
@@ -205,9 +204,12 @@ describe('#consultation-details', () => {
           count: 1,
           projectName: consultation.projectName,
           assignee: 'Casey Consultee'
-        },
-        assignedTo: 'Jordan Lee'
+        }
       })
+    )
+    expect(buildConsultationDetailsViewModel).toHaveBeenCalledWith(
+      { ...consultation, consultationType: 'REQUEST_FOR_ADVICE' },
+      users
     )
   })
 })

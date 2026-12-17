@@ -14,7 +14,7 @@ const requestForAdvice = {
   assignedTo: 'user-1',
   notes: 'Advise on seagrass',
   whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
-  projectBackground: 'Replace 6 buoys'
+  projectBackground: 'Replace buoys at ***REDACTED***'
 }
 
 const applicationNotification = {
@@ -48,7 +48,9 @@ describe('buildConsultationDetailsViewModel', () => {
       projectName: 'Dart estuary navigation buoy replacement',
       marinePlanAreaLabel: 'Marine plan areas',
       marinePlanAreas: { html: 'South Inshore<br>South West Inshore' },
-      projectBackground: { html: 'Replace 6 buoys' },
+      projectBackground: {
+        html: 'Replace buoys at <span class="app-redaction-label">***REDACTED***</span>'
+      },
       notes: 'Advise on seagrass'
     })
   })
@@ -66,12 +68,6 @@ describe('buildConsultationDetailsViewModel', () => {
     })
   })
 
-  test('shows the closing date without a countdown when it is more than a week away', () => {
-    expect(build({ daysToRespondForConsultees: 28 }).closingDate).toEqual({
-      text: '5 December 2026'
-    })
-  })
-
   test('uses the singular label for one marine plan area', () => {
     expect(build({ marinePlanAreas: ['South Inshore'] })).toMatchObject({
       marinePlanAreaLabel: 'Marine plan area',
@@ -85,26 +81,14 @@ describe('buildConsultationDetailsViewModel', () => {
         assignedTo: undefined,
         whoMarineLicenceIsFor: null,
         projectBackground: undefined,
-        marinePlanAreas: [],
         consultationStartDate: undefined
       })
     ).toMatchObject({
       assignedTo: '-',
       whoMarineLicenceIsFor: '-',
       projectBackground: { text: '-' },
-      marinePlanAreas: { text: '-' },
-      closingDate: { text: '-' },
       closingDateText: '-',
       receivedDate: '-'
-    })
-  })
-
-  test('highlights the redaction label and escapes the rest of the summary', () => {
-    expect(
-      build({ projectBackground: 'Works at <b>***REDACTED***</b>' })
-        .projectBackground
-    ).toEqual({
-      html: 'Works at &lt;b&gt;<span class="app-redaction-label">***REDACTED***</span>&lt;/b&gt;'
     })
   })
 

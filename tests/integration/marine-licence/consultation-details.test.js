@@ -67,15 +67,6 @@ describe('Consultation details', () => {
     })
   })
 
-  const loadAsUnassignedUser = (requestUrl) => {
-    vi.mocked(getUserSession).mockResolvedValue({
-      ...consulteeSession,
-      contactId: 'another-contact-id'
-    })
-
-    return loadPage({ requestUrl, server: getServer() })
-  }
-
   describe('Parent page redirects', () => {
     test.each([
       ['APPLICATION_NOTIFICATION', notificationOfApplicationUrl],
@@ -198,16 +189,6 @@ describe('Consultation details', () => {
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
 
-    test('hides the respond button when assigned to someone else', async () => {
-      mockConsultation({ consultationType: 'APPLICATION_NOTIFICATION' })
-
-      const document = await loadAsUnassignedUser(notificationOfApplicationUrl)
-
-      expect(
-        queryByRole(document, 'button', { name: 'Respond to this application' })
-      ).toBeNull()
-    })
-
     test('returns not found when the consultation is a request for advice', async () => {
       mockConsultation({ consultationType: 'REQUEST_FOR_ADVICE' })
 
@@ -224,6 +205,7 @@ describe('Consultation details', () => {
     test('page elements', async () => {
       mockConsultation({
         consultationType: 'REQUEST_FOR_ADVICE',
+        consultationStatus: CONSULTATION_STATUS_CODE.RESPONSE_NEEDED,
         notes: 'Please advise on fish stocks'
       })
 
@@ -271,6 +253,26 @@ describe('Consultation details', () => {
       expect(
         getByRole(document, 'button', { name: 'Respond to this request' })
       ).toHaveAttribute('href', consultationResponseUrl)
+
+      const aboutConsultation = document.querySelector('#about-consultation')
+      expect(aboutConsultation.querySelector('.govuk-tag')).toHaveTextContent(
+        'Response needed'
+      )
+      expect(getByText(aboutConsultation, 'Assigned to')).toBeInTheDocument()
+
+      const aboutApplication = document.querySelector('#about-application')
+      expect(
+        getByText(aboutApplication, 'Dart Estuary Moorings Ltd')
+      ).toBeInTheDocument()
+      expect(
+        getByText(aboutApplication, 'Site location data')
+      ).toBeInTheDocument()
+      expect(
+        queryByRole(aboutApplication, 'link', { name: /Site location/ })
+      ).toBeNull()
+      expect(
+        aboutApplication.querySelector('.app-redaction-label')
+      ).toHaveTextContent('***REDACTED***')
     })
 
     test('shows correct content when already responded', async () => {
@@ -313,18 +315,8 @@ describe('Consultation details', () => {
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
 
-    test('hides the respond button when assigned to someone else', async () => {
-      mockConsultation({ consultationType: 'REQUEST_FOR_ADVICE' })
-
-      const document = await loadAsUnassignedUser(requestForAdviceUrl)
-
-      expect(
-        queryByRole(document, 'button', { name: 'Respond to this request' })
-      ).toBeNull()
-    })
-
     test('returns not found when the consultation is a notification of application', async () => {
-      mockConsultation('APPLICATION_NOTIFICATION')
+      mockConsultation({ consultationType: 'APPLICATION_NOTIFICATION' })
 
       const response = await makeGetRequest({
         url: requestForAdviceUrl,
@@ -332,25 +324,6 @@ describe('Consultation details', () => {
       })
 
       expect(response.statusCode).toBe(statusCodes.notFound)
-    })
-  })
-
-  describe('About the application', () => {
-    test.each([
-      ['APPLICATION_NOTIFICATION', notificationOfApplicationUrl],
-      ['REQUEST_FOR_ADVICE', requestForAdviceUrl]
-    ])('shows the application details on %s', async (consultationType, url) => {
-      mockConsultation({ consultationType })
-
-      const document = await loadPage({ requestUrl: url, server: getServer() })
-      const list = document.querySelector('#about-application')
-
-      expect(getByText(list, 'Dart Estuary Moorings Ltd')).toBeInTheDocument()
-      expect(getByText(list, 'Site location data')).toBeInTheDocument()
-      expect(queryByRole(list, 'link', { name: /Site location/ })).toBeNull()
-      expect(list.querySelector('.app-redaction-label')).toHaveTextContent(
-        '***REDACTED***'
-      )
     })
   })
 

@@ -179,7 +179,8 @@ describe('#consultation-details', () => {
     })
 
     vi.mocked(getConsultationUsers).mockResolvedValue({
-      'user-1': 'Casey Consultee'
+      'user-1': 'Casey Consultee',
+      [consultation.assignedTo]: 'Jordan Lee'
     })
 
     request.yar.flash.mockReturnValue({
@@ -204,7 +205,8 @@ describe('#consultation-details', () => {
           count: 1,
           projectName: consultation.projectName,
           assignee: 'Casey Consultee'
-        }
+        },
+        assignedTo: 'Jordan Lee'
       })
     )
   })

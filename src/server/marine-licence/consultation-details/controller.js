@@ -11,10 +11,7 @@ import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 import { getAssignSuccess } from '#src/server/marine-licence/consultations/utils.js'
 import { CONSULTATION_TYPE_CODE } from '#src/server/common/constants/marine-licence.js'
-import {
-  buildConsultationDetailsViewModel,
-  getPageHeading
-} from '#src/server/marine-licence/consultation-details/view-model.js'
+import { buildConsultationDetailsViewModel } from '#src/server/marine-licence/consultation-details/view-model.js'
 
 export const notificationOfApplicationViewRoute =
   'marine-licence/consultation-details/notification-of-application/index'
@@ -72,11 +69,11 @@ const createConsultationPageController = (consultationType, viewRoute) => ({
       contactId: userSession?.contactId,
       getUsers: () => users
     })
-    const heading = getPageHeading(consultationType)
+    const viewModel = buildConsultationDetailsViewModel(consultation, users)
 
     return h.view(viewRoute, {
-      ...buildConsultationDetailsViewModel(consultation, users),
-      pageTitle: heading,
+      ...viewModel,
+      pageTitle: viewModel.heading,
       marineLicenceId,
       canRespond: canRespond(consultation, userSession),
       consulteeResponse: consultation.response,

@@ -1,7 +1,4 @@
-import {
-  buildConsultationDetailsViewModel,
-  getPageHeading
-} from './view-model.js'
+import { buildConsultationDetailsViewModel } from './view-model.js'
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
@@ -30,15 +27,6 @@ const users = { 'user-1': 'Jordan Lee' }
 
 const build = (overrides = {}, type = requestForAdvice) =>
   buildConsultationDetailsViewModel({ ...type, ...overrides }, users, NOW)
-
-describe('getPageHeading', () => {
-  test.each([
-    ['REQUEST_FOR_ADVICE', 'Request for advice'],
-    ['APPLICATION_NOTIFICATION', 'Application notification']
-  ])('returns the heading for %s', (type, heading) => {
-    expect(getPageHeading(type)).toBe(heading)
-  })
-})
 
 describe('buildConsultationDetailsViewModel', () => {
   test('builds the request for advice page', () => {

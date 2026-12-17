@@ -1,11 +1,5 @@
 {% from "govuk/components/button/macro.njk" import govukButton %}
 
-{% if consulteeResponse %}
-  <h2 class="govuk-heading-m">Your response</h2>
-
-  <p class="govuk-body">{{ consulteeResponse | escape | nl2br }}</p>
-{% endif %}
-
 <form method="POST" action="{{ assignPath }}" novalidate>
   <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
   <input type="hidden" name="consultationIds" value="{{ marineLicenceId }}" />

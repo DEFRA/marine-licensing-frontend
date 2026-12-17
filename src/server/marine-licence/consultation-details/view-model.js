@@ -7,7 +7,7 @@ import {
   toConsultationViewModel
 } from '#src/server/marine-licence/consultations/utils.js'
 
-const DISPLAY_DATE_FORMAT = 'D MMMM YYYY'
+const LONG_DATE_FORMAT = 'D MMMM YYYY'
 const NO_VALUE = '-'
 
 const PAGE_TEXT = {
@@ -23,10 +23,7 @@ const PAGE_TEXT = {
   }
 }
 
-export const getPageHeading = (consultationType) =>
-  PAGE_TEXT[consultationType].heading
-
-const formatDate = (date) => date?.format(DISPLAY_DATE_FORMAT) ?? NO_VALUE
+const formatDateOrDash = (date) => date?.format(LONG_DATE_FORMAT) ?? NO_VALUE
 
 const getMarinePlanAreaLabel = (marinePlanAreas) =>
   marinePlanAreas.length > 1 ? 'Marine plan areas' : 'Marine plan area'
@@ -44,9 +41,9 @@ export const buildConsultationDetailsViewModel = (
       .filter(Boolean)
       .join(' – '),
     status: getConsultationStatusCell(consultation.consultationStatus),
-    closingDate: getClosingDateCell(viewModel, DISPLAY_DATE_FORMAT),
-    closingDateText: formatDate(viewModel.closingDate),
-    receivedDate: formatDate(viewModel.receivedDate),
+    closingDate: getClosingDateCell(viewModel, LONG_DATE_FORMAT),
+    closingDateText: formatDateOrDash(viewModel.closingDate),
+    receivedDate: formatDateOrDash(viewModel.receivedDate),
     assignedTo: viewModel.assignee || NO_VALUE,
     whoMarineLicenceIsFor: consultation.whoMarineLicenceIsFor || NO_VALUE,
     projectName: consultation.projectName,

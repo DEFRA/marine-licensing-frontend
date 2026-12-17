@@ -29,6 +29,12 @@
 
     <p class="govuk-body">The closing date for responses is {{ closingDateText }}. We will consider any responses we receive by then when we make our decision.</p>
 
+    {% if consulteeResponse %}
+      <h2 class="govuk-heading-m">Your response</h2>
+
+      <p class="govuk-body">{{ consulteeResponse | escape | nl2br }}</p>
+    {% endif %}
+
     {% include "marine-licence/consultation-details/partials/actions.njk" %}
   </div>
 </div>

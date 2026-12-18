@@ -151,6 +151,39 @@ describe('Project Details Card Component', () => {
         })
       })
 
+      test('Should display the purpose and legislation link for article 25ZA', () => {
+        const document = renderComponentJSDOM('project-details-card', {
+          projectName: 'Test Marine Project',
+          mcmsContext: {
+            activity: {
+              label: 'Construction',
+              purpose:
+                'Replacement of existing swinging mooring with advanced mooring system'
+            },
+            articleCode: '25ZA',
+            pdfDownloadUrl:
+              'https://marinelicensingtest.marinemanagement.org.uk/mmofox5uat/journey…',
+            isDownloadablePdf: true
+          },
+          isReadOnly: true,
+          isApplicantView: true
+        })
+        validateProjectDetails(document, {
+          projectDetails: {
+            'The purpose of the activity':
+              'Replacement of existing swinging mooring with advanced mooring system'
+          }
+        })
+        expect(
+          getByRole(document, 'link', {
+            name: 'Article 25ZA of the Marine Licensing (Exempted Activities) Order 2011 (opens in new tab)'
+          })
+        ).toHaveAttribute(
+          'href',
+          'https://www.legislation.gov.uk/uksi/2011/409/article/25ZA'
+        )
+      })
+
       test('Should display guidance text when showGuidance is true', () => {
         const document = renderComponentJSDOM('project-details-card', {
           projectName: 'Test Marine Project',

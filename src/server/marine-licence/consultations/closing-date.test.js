@@ -25,46 +25,17 @@ describe('#getLondonDate', () => {
 })
 
 describe('#getClosingDate', () => {
-  test('adds daysToRespondForConsultees to the received date', () => {
-    expect(ymd(getClosingDate('2026-11-01T09:00:00.000Z', 14))).toBe(
-      '2026-11-15'
-    )
+  test('reads the closing date from the API', () => {
+    expect(ymd(getClosingDate('2026-11-15T00:00:00.000Z'))).toBe('2026-11-15')
   })
 
-  test('crosses the change to BST without losing a day', () => {
-    expect(ymd(getClosingDate('2027-03-20T09:00:00.000Z', 14))).toBe(
-      '2027-04-03'
-    )
-  })
-
-  test('crosses the change back to GMT without gaining a day', () => {
-    expect(ymd(getClosingDate('2026-10-20T23:30:00.000Z', 14))).toBe(
-      '2026-11-04'
-    )
-  })
-
-  test('a daysToRespondForConsultees of 0 closes on the received date', () => {
-    expect(ymd(getClosingDate('2026-11-01T09:00:00.000Z', 0))).toBe(
-      '2026-11-01'
-    )
-  })
-
-  test.each([undefined, null, -1, 1.5, '14'])(
-    'returns null when daysToRespondForConsultees is %s',
-    (daysToRespondForConsultees) => {
-      expect(
-        getClosingDate('2026-11-01T09:00:00.000Z', daysToRespondForConsultees)
-      ).toBeNull()
-    }
-  )
-
-  test('returns null when there is no received date', () => {
-    expect(getClosingDate(undefined, 14)).toBeNull()
+  test.each([undefined, null])('returns null for %s', (value) => {
+    expect(getClosingDate(value)).toBeNull()
   })
 })
 
 describe('#getDaysUntilClosing', () => {
-  const closingDate = getClosingDate('2026-11-01T09:00:00.000Z', 14)
+  const closingDate = getClosingDate('2026-11-15T00:00:00.000Z')
 
   test('counts whole calendar days, not 24-hour periods', () => {
     expect(
@@ -76,7 +47,7 @@ describe('#getDaysUntilClosing', () => {
   })
 
   test('uses the London day during BST late in the evening', () => {
-    const summerClosing = getClosingDate('2026-07-01T09:00:00.000Z', 14)
+    const summerClosing = getClosingDate('2026-07-15T00:00:00.000Z')
 
     expect(
       getDaysUntilClosing(summerClosing, new Date('2026-07-14T23:30:00.000Z'))

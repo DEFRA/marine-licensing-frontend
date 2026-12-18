@@ -14,6 +14,12 @@ import {
   mapErrorsForDisplay
 } from '#src/server/common/helpers/errors.js'
 import { consultationResponseSchema } from '#src/server/marine-licence/consultation-response/schema.js'
+import { CONSULTATION_TYPE_CODE } from '#src/server/common/constants/marine-licence.js'
+import {
+  ASSIGN_ACTION,
+  CONSULTATION_ASSIGN_SUCCESS_KEY
+} from '#src/server/common/constants/cache.js'
+import { getClosingDate } from '#src/server/marine-licence/consultations/closing-date.js'
 
 export const CONSULTATION_RESPONSE_VIEW_ROUTE =
   'marine-licence/consultation-response/index'
@@ -24,10 +30,9 @@ export const errorMessages = {
     'Your response to the consultation must be 1000 characters or fewer'
 }
 
-const consultationResponseSettings = {
-  pageTitle: 'Your response',
-  heading: 'Your response'
-}
+const REQUEST_FOR_ADVICE_TITLE = 'Respond to this request for advice'
+const APPLICATION_NOTIFICATION_TITLE =
+  'Respond to this marine licence application'
 
 const getConsultationDetailsLink = (marineLicenceId) =>
   marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_DETAILS.replace(
@@ -54,9 +59,25 @@ const canCurrentUserRespond = async (request, consultation) => {
   return canRespond(consultation, userSession)
 }
 
+const getPageTitle = (consultation) =>
+  consultation?.consultationType ===
+  CONSULTATION_TYPE_CODE.APPLICATION_NOTIFICATION
+    ? {
+        pageTitle: APPLICATION_NOTIFICATION_TITLE,
+        heading: APPLICATION_NOTIFICATION_TITLE
+      }
+    : {
+        pageTitle: REQUEST_FOR_ADVICE_TITLE,
+        heading: REQUEST_FOR_ADVICE_TITLE
+      }
+
 const getViewContext = (request, consultation) => ({
-  ...consultationResponseSettings,
-  projectName: consultation.projectName,
+  ...getPageTitle(consultation),
+  pageCaption: `${consultation.applicationReference} - ${consultation.projectName}`,
+  closingDate: getClosingDate(consultation.closingDate)?.format('D MMMM YYYY'),
+  isRequestForAdvice:
+    consultation.consultationType === CONSULTATION_TYPE_CODE.REQUEST_FOR_ADVICE,
+  notes: consultation.notes,
   backLink: getConsultationDetailsLink(request.params.marineLicenceId)
 })
 
@@ -114,6 +135,17 @@ export const consultationResponseSubmitController = {
         response: request.payload.consultationResponse,
         id: marineLicenceId
       }
+    )
+
+    request.yar.flash(
+      CONSULTATION_ASSIGN_SUCCESS_KEY,
+      {
+        ids: [marineLicenceId],
+        action: ASSIGN_ACTION.RESPOND,
+        projectName: consultation.projectName,
+        applicationReference: consultation.applicationReference
+      },
+      true
     )
 
     return h.redirect(routes.CONSULTATIONS)

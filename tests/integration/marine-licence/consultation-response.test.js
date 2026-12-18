@@ -1,4 +1,9 @@
-import { getByRole, getByText } from '@testing-library/dom'
+import {
+  getByRole,
+  getByText,
+  queryByRole,
+  queryByText
+} from '@testing-library/dom'
 import { marineLicenceConsultationDetailsRoutes } from '~/src/server/common/constants/routes.js'
 import {
   mockMarineLicence,
@@ -15,8 +20,12 @@ import { statusCodes } from '~/src/server/common/constants/status-codes.js'
 import { authenticatedPatchRequest } from '~/src/server/common/helpers/authenticated-requests.js'
 import { expectInputError } from '~/tests/integration/shared/expect-utils.js'
 import { vi } from 'vitest'
+import { JSDOM } from 'jsdom'
 import { routes } from '#src/server/common/constants/routes.js'
-import { mockMarineLicenceWithConsultationApplication } from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
+import {
+  mockMarineLicenceWithConsultationApplication,
+  mockMarineLicenceWithConsultationApplicationNotification
+} from '~/src/server/test-helpers/mocks/marine-licence-mocks.js'
 
 vi.mock('~/src/server/common/plugins/auth/utils.js')
 
@@ -31,7 +40,11 @@ describe('Consultation response', () => {
   const consultationDetailsUrl = withId(
     marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_DETAILS
   )
-  const textareaLabel = 'Test Marine Project Your response'
+  const pageCaption = 'MLA/2026/10003 - Test Marine Project'
+  const textareaLabel = 'Your response'
+  const responseHint =
+    'Write your response in plain language so the applicant can understand it. Explain any technical terms.'
+  const closingDateText = 'The closing date for responses is 16 November 2026'
 
   beforeEach(() => {
     vi.mocked(getUserSession).mockResolvedValue({
@@ -42,26 +55,129 @@ describe('Consultation response', () => {
     mockMarineLicence(mockMarineLicenceWithConsultationApplication)
   })
 
-  test('page elements', async () => {
+  test('page elements for application notification', async () => {
+    mockMarineLicence(mockMarineLicenceWithConsultationApplicationNotification)
+
     const document = await loadPage({
       requestUrl: consultationResponseUrl,
       server: getServer()
     })
 
-    expect(getByText(document, 'Test Marine Project')).toBeInTheDocument()
+    expect(getByText(document, pageCaption)).toBeInTheDocument()
     expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
-      'Your response'
+      'Respond to this marine licence application'
     )
     expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
       'href',
       consultationDetailsUrl
     )
 
-    const textarea = getByRole(document, 'textbox', { name: textareaLabel })
+    const textarea = getByRole(document, 'textbox', {
+      name: textareaLabel
+    })
+    expect(getByText(document, closingDateText)).toHaveClass('govuk-body')
+    expect(
+      getByRole(document, 'heading', { level: 2, name: textareaLabel })
+    ).toBeInTheDocument()
+    expect(textarea).toHaveAccessibleDescription(responseHint)
+    expect(textarea).toHaveValue('')
+    expect(textarea).toHaveAttribute('rows', '10')
+    expect(
+      queryByRole(document, 'heading', { name: 'Advice requested' })
+    ).not.toBeInTheDocument()
+    expect(getByText(document, 'Help with your response')).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'Focus on matters within your area of expertise or responsibility.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      queryByText(document, 'Help with providing your advice')
+    ).not.toBeInTheDocument()
+
+    getByRole(document, 'heading', {
+      level: 2,
+      name: 'How we share your response'
+    })
+    getByText(
+      document,
+      'We will share a summary of your response with the applicant.'
+    )
+    getByText(document, /We may publish your response on our public register/)
+    getByRole(document, 'button', { name: 'Send response' })
+  })
+
+  test('page elements for request for advice', async () => {
+    const document = await loadPage({
+      requestUrl: consultationResponseUrl,
+      server: getServer()
+    })
+
+    expect(getByText(document, pageCaption)).toBeInTheDocument()
+    expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
+      'Respond to this request for advice'
+    )
+    expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      consultationDetailsUrl
+    )
+
+    const textarea = getByRole(document, 'textbox', {
+      name: textareaLabel
+    })
+    expect(getByText(document, closingDateText)).toHaveClass('govuk-body')
+    expect(
+      getByRole(document, 'heading', { level: 2, name: textareaLabel })
+    ).toBeInTheDocument()
+    expect(textarea).toHaveAccessibleDescription(responseHint)
     expect(textarea).toHaveValue('')
     expect(textarea).toHaveAttribute('rows', '10')
 
+    getByRole(document, 'heading', { level: 2, name: 'Advice requested' })
+    const advice = document.querySelector('.govuk-inset-text p')
+    expect(advice).toHaveTextContent(
+      'We would like your advice on the repairs. Tell us about any timing restrictions.'
+    )
+    expect(advice.querySelector('br')).toBeInTheDocument()
+
+    expect(
+      getByText(document, 'Help with providing your advice')
+    ).toBeInTheDocument()
+    expect(
+      getByText(
+        document,
+        'You can also tell us about anything else you think we should consider.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      queryByText(document, 'Help with your response')
+    ).not.toBeInTheDocument()
+
+    getByRole(document, 'heading', {
+      level: 2,
+      name: 'How we share your response'
+    })
+    getByText(
+      document,
+      'We will share a summary of your response with the applicant.'
+    )
+    getByText(document, /We may publish your response on our public register/)
     getByRole(document, 'button', { name: 'Send response' })
+  })
+
+  test('hides the closing date when there is none', async () => {
+    const { consultation } = mockMarineLicenceWithConsultationApplication
+    mockMarineLicence({ consultation: { ...consultation, closingDate: null } })
+
+    const document = await loadPage({
+      requestUrl: consultationResponseUrl,
+      server: getServer()
+    })
+
+    expect(
+      queryByText(document, /The closing date for responses is/)
+    ).not.toBeInTheDocument()
   })
 
   test('returns not found when no consultation is returned', async () => {
@@ -84,6 +200,32 @@ describe('Consultation response', () => {
 
     expect(response.statusCode).toBe(statusCodes.redirect)
     expect(response.headers.location).toBe(routes.CONSULTATIONS)
+  })
+
+  test('shows the response sent banner on the consultations dashboard', async () => {
+    const { consultation } = mockMarineLicenceWithConsultationApplication
+    mockMarineLicence({
+      consultation,
+      consultations: [{ ...consultation, id: marineLicenceId }]
+    })
+
+    const response = await makePostRequest({
+      url: consultationResponseUrl,
+      server: getServer(),
+      formData: { consultationResponse: 'No objections' }
+    })
+    const page = await makeGetRequest({
+      url: routes.CONSULTATIONS,
+      server: getServer(),
+      headers: { cookie: response.headers['set-cookie'][0].split(';')[0] }
+    })
+    const { document } = new JSDOM(page.result).window
+
+    expect(
+      document.querySelector('.govuk-notification-banner__heading')
+    ).toHaveTextContent(
+      'Your response to Test Marine Project (MLA/2026/10003) has been sent'
+    )
   })
 
   describe('when the consultation has already been responded to', () => {

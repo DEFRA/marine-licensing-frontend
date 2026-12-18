@@ -10,7 +10,7 @@ const requestForAdvice = {
   consultationType: 'REQUEST_FOR_ADVICE',
   consultationStatus: 'RESPONSE_NEEDED',
   consultationStartDate: '2026-11-07T09:00:00.000Z',
-  daysToRespondForConsultees: 14,
+  closingDate: '2026-11-21T00:00:00.000Z',
   assignedTo: 'user-1',
   notes: 'Advise on seagrass',
   whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
@@ -79,7 +79,8 @@ describe('buildConsultationDetailsViewModel', () => {
         assignedTo: undefined,
         whoMarineLicenceIsFor: null,
         projectBackground: undefined,
-        consultationStartDate: undefined
+        consultationStartDate: undefined,
+        closingDate: undefined
       })
     ).toMatchObject({
       assignedTo: '-',

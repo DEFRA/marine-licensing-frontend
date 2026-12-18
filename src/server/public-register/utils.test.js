@@ -1,137 +1,105 @@
-import { describe, expect, test } from 'vitest'
-import {
-  formatEntriesForDisplay,
-  parseApplicationReference,
-  sortByReferenceNewestFirst
-} from './utils.js'
-import { EXEMPTION_TYPE } from '#src/server/common/constants/exemptions.js'
-import { PROJECT_TYPE } from '#src/server/common/constants/projects.js'
+import { toRegisterEntries } from './utils.js'
 
-describe('public register utils', () => {
-  describe('#parseApplicationReference', () => {
-    test('parses a valid reference number', () => {
-      expect(parseApplicationReference('EXE/2026/00012')).toEqual({
-        year: 2026,
-        sequence: 12
-      })
-    })
+describe('#toRegisterEntries', () => {
+  const now = new Date('2026-12-17T10:00:00.000Z')
 
-    test('returns zero values for invalid references', () => {
-      expect(parseApplicationReference('invalid')).toEqual({
-        year: 0,
-        sequence: 0
-      })
-    })
+  const marineLicence = {
+    applicationReference: 'MLA/2026/10002',
+    projectName: 'Marine Draft',
+    marinePlanAreas: ['South Inshore', 'South Offshore'],
+    activities: [
+      'Maintenance of existing marine works',
+      'Deposit of <something> new',
+      'Removal of ***REDACTED***'
+    ],
+    closingDate: '2026-12-18T00:00:00.000Z'
+  }
+
+  const closes = (closingDate) =>
+    toRegisterEntries([{ ...marineLicence, closingDate }], now)[0].rows.at(-1)
+      .value.text
+
+  test('links the project name to the public view details page by reference', () => {
+    const [entry] = toRegisterEntries([marineLicence], now)
+
+    expect(entry.text).toBe('Marine Draft')
+    expect(entry.href).toBe(
+      '/marine-licence/view-public-details/MLA-2026-10002'
+    )
   })
 
-  describe('#sortByReferenceNewestFirst', () => {
-    test('sorts by year then sequence descending', () => {
-      const entries = [
-        { applicationReference: 'EXE/2025/00099' },
-        { applicationReference: 'EXE/2026/00003' },
-        { applicationReference: 'EXE/2026/00012' }
-      ]
+  test('falls back to the reference when there is no project name', () => {
+    const [entry] = toRegisterEntries(
+      [{ ...marineLicence, projectName: undefined }],
+      now
+    )
 
-      expect(sortByReferenceNewestFirst(entries)).toEqual([
-        { applicationReference: 'EXE/2026/00012' },
-        { applicationReference: 'EXE/2026/00003' },
-        { applicationReference: 'EXE/2025/00099' }
-      ])
-    })
+    expect(entry.text).toBe('MLA/2026/10002')
   })
 
-  describe('#formatEntriesForDisplay', () => {
-    test('formats rows for the public register table', () => {
-      const [row] = formatEntriesForDisplay([
-        {
-          applicationId: 'abc123',
-          applicationType: PROJECT_TYPE.EXEMPTION,
-          applicationReference: 'EXE/2026/00012',
-          projectName: 'South coast sea samples',
-          marinePlanAreas: ['South', 'South West'],
-          dateSubmitted: '2026-03-18',
-          status: 'Active'
+  test('summarises the reference, marine plan area, activities (one per line, escaped, redaction labels marked) and closing date', () => {
+    const [entry] = toRegisterEntries([marineLicence], now)
+
+    expect(entry.rows).toEqual([
+      {
+        key: { text: 'Application reference' },
+        value: { text: 'MLA/2026/10002' }
+      },
+      {
+        key: { text: 'Marine plan area' },
+        value: { text: 'South Inshore, South Offshore' }
+      },
+      {
+        key: { text: 'Activity' },
+        value: {
+          html: 'Maintenance of existing marine works<br>Deposit of &lt;something&gt; new<br>Removal of <span class="app-redaction-label">***REDACTED***</span>'
         }
-      ])
+      },
+      {
+        key: { text: 'Consultation closes' },
+        value: { text: '18 December 2026 (tomorrow)' }
+      }
+    ])
+  })
 
-      expect(row[0]).toEqual({ text: 'EXE/2026/00012' })
-      expect(row[1]).toEqual({ text: 'South coast sea samples' })
-      expect(row[2]).toEqual({ text: EXEMPTION_TYPE })
-      expect(row[3]).toEqual({ text: 'South, South West' })
-      expect(row[4]).toEqual({ text: '18 Mar 2026' })
-      expect(row[5].html).toContain('govuk-tag--teal')
-      expect(row[5].html).toContain('Active')
-      expect(row[6].html).toContain('/exemption/view-public-details/abc123')
-      expect(row[6].html).toContain('View details')
-      expect(row[6].html).toContain('South coast sea samples')
-    })
-
-    test('uses withdrawn tag styling', () => {
-      const [row] = formatEntriesForDisplay([
+  test('leaves out rows that have no value', () => {
+    const [entry] = toRegisterEntries(
+      [
         {
-          applicationId: 'abc123',
-          applicationType: PROJECT_TYPE.EXEMPTION,
-          applicationReference: 'EXE/2026/00001',
-          projectName: 'Withdrawn project',
-          status: 'Withdrawn'
+          ...marineLicence,
+          marinePlanAreas: [],
+          activities: [],
+          closingDate: undefined
         }
-      ])
+      ],
+      now
+    )
 
-      expect(row[5].html).toContain('govuk-tag--grey')
-      expect(row[5].html).toContain('Withdrawn')
-    })
+    expect(entry.rows).toEqual([
+      {
+        key: { text: 'Application reference' },
+        value: { text: 'MLA/2026/10002' }
+      }
+    ])
+  })
 
-    test('formats a single marine plan area from the array', () => {
-      const [row] = formatEntriesForDisplay([
-        {
-          applicationId: 'abc123',
-          applicationType: PROJECT_TYPE.EXEMPTION,
-          applicationReference: 'EXE/2026/00001',
-          projectName: 'Single area project',
-          marinePlanAreas: ['North'],
-          dateSubmitted: '2026-01-02',
-          status: 'Active'
-        }
-      ])
+  test.each([
+    ['2026-12-17T00:00:00.000Z', '17 December 2026 (today)'],
+    ['2026-12-18T00:00:00.000Z', '18 December 2026 (tomorrow)'],
+    ['2026-12-19T00:00:00.000Z', '19 December 2026 (in 2 days)'],
+    ['2026-12-24T00:00:00.000Z', '24 December 2026 (in 7 days)'],
+    ['2026-12-25T00:00:00.000Z', '25 December 2026'],
+    ['2026-12-16T00:00:00.000Z', '16 December 2026']
+  ])('shows the closing date %s as %s', (closingDate, expected) => {
+    expect(closes(closingDate)).toBe(expected)
+  })
 
-      expect(row[3]).toEqual({ text: 'North' })
-    })
-
-    test('falls back to defaults when optional fields are missing', () => {
-      const [row] = formatEntriesForDisplay([
-        {
-          applicationId: 'abc123',
-          applicationType: PROJECT_TYPE.EXEMPTION,
-          marinePlanAreas: []
-        }
-      ])
-
-      expect(row[0]).toEqual({ text: '-' })
-      expect(row[1]).toEqual({ text: '-' })
-      expect(row[3]).toEqual({ text: '-' })
-      expect(row[4]).toEqual({ text: '-' })
-      expect(row[5].html).toContain('Active')
-    })
-
-    test('ignores object-shaped field values', () => {
-      const [row] = formatEntriesForDisplay([
-        {
-          applicationId: { id: 'abc123' },
-          applicationType: { type: PROJECT_TYPE.EXEMPTION },
-          applicationReference: { ref: 'EXE/2026/00001' },
-          projectName: { name: 'Object project' },
-          marinePlanAreas: [{ area: 'North' }],
-          dateSubmitted: { date: '2026-01-02' },
-          status: { label: 'Active' }
-        }
-      ])
-
-      expect(row[0]).toEqual({ text: '-' })
-      expect(row[1]).toEqual({ text: '-' })
-      expect(row[2]).toEqual({ text: '-' })
-      expect(row[3]).toEqual({ text: '-' })
-      expect(row[4]).toEqual({ text: '-' })
-      expect(row[5].html).toContain('Active')
-    })
+  test('uses the London day, not the UTC day', () => {
+    expect(
+      toRegisterEntries(
+        [{ ...marineLicence, closingDate: '2026-06-17T23:30:00.000Z' }],
+        new Date('2026-06-17T12:00:00.000Z')
+      )[0].rows.at(-1).value.text
+    ).toBe('18 June 2026 (tomorrow)')
   })
 })

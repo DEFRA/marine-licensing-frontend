@@ -89,16 +89,17 @@ export class MarineLicenceService {
     const { payload } = await authenticatedGetRequest(this.request, endpoint)
 
     if (payload?.message !== 'success' || !payload.value) {
+      const reference = id ?? applicationReference
       this.logger.error(
         {
           event: {
             action: 'get-marine-licence-data',
             outcome: 'failure',
-            reference: id,
+            reference,
             reason: errorMessages.MARINE_LICENCE_DATA_NOT_FOUND
           }
         },
-        `${errorMessages.MARINE_LICENCE_DATA_NOT_FOUND} for ${id}`
+        `${errorMessages.MARINE_LICENCE_DATA_NOT_FOUND} for ${reference}`
       )
       throw new Error(errorMessages.MARINE_LICENCE_DATA_NOT_FOUND)
     }

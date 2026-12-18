@@ -52,13 +52,22 @@ export const getAssignSuccess = async (
     return null
   }
 
-  const { ids, user, action } = storedSuccessDetails
+  const { ids, user, action, applicationReference } = storedSuccessDetails
   const projectName =
     storedSuccessDetails.projectName ??
     consultations.find(({ id }) => id === ids[0])?.projectName
 
   if (ids.length === 1 && !projectName) {
     return null
+  }
+
+  if (action === ASSIGN_ACTION.RESPOND) {
+    return {
+      count: ids.length,
+      projectName,
+      applicationReference,
+      responded: true
+    }
   }
 
   if (action === ASSIGN_ACTION.UNASSIGN) {
@@ -111,10 +120,7 @@ export const toConsultationViewModel = (
   now = new Date(),
   users = {}
 ) => {
-  const closingDate = getClosingDate(
-    consultation.consultationStartDate,
-    consultation.daysToRespondForConsultees
-  )
+  const closingDate = getClosingDate(consultation.closingDate)
 
   return {
     ...consultation,

@@ -1,4 +1,7 @@
-import { MARINE_LICENCE_KEY } from '#src/server/common/constants/marine-licence.js'
+import {
+  CONSULTATION_TYPE_CODE,
+  MARINE_LICENCE_KEY
+} from '#src/server/common/constants/marine-licence.js'
 import { faker } from '@faker-js/faker'
 import { PROJECT_STATUS } from '#src/server/common/constants/projects.js'
 import { APPLICATION_TASK_TYPE } from '#src/server/common/helpers/marine-licence/application-tasks/registry.js'
@@ -701,11 +704,20 @@ export const mockPolygonMarineLicence = {
 export const mockConsultation = {
   id: '6a1b2c3d4e5f6a7b8c9d0e3f',
   projectName: 'Test Marine Project',
-  consultationType: 'REQUEST_FOR_ADVICE',
+  consultationType: CONSULTATION_TYPE_CODE.REQUEST_FOR_ADVICE,
   applicationReference: 'MLA/2026/10003',
   consultationStatus: 'RESPONSE_NEEDED',
   consultationStartDate: '2026-10-20T09:00:00.000Z',
+  daysToRespondForConsultees: 27,
+  closingDate: '2026-11-16T00:00:00.000Z',
+  notes:
+    'We would like your advice on the repairs.\nTell us about any timing restrictions.',
   assignedTo: '3f9c2a1e-0000-4000-8000-000000000001'
+}
+
+export const mockConsultationApplicationNotification = {
+  ...mockConsultation,
+  consultationType: CONSULTATION_TYPE_CODE.APPLICATION_NOTIFICATION
 }
 
 export const mockAssignableUsers = {
@@ -716,6 +728,11 @@ export const mockAssignableUsers = {
 export const mockMarineLicenceWithConsultationApplication = {
   ...mockMarineLicenceApplication,
   consultation: mockConsultation
+}
+
+export const mockMarineLicenceWithConsultationApplicationNotification = {
+  ...mockMarineLicenceApplication,
+  consultation: mockConsultationApplicationNotification
 }
 
 export const createMockConsultation = (
@@ -730,6 +747,7 @@ export const createMockConsultation = (
   consultationStatus: 'RESPONSE_NEEDED',
   consultationStartDate: '2026-11-06T09:00:00.000Z',
   daysToRespondForConsultees: 14,
+  closingDate: '2026-11-20T00:00:00.000Z',
   ...overrides
 })
 

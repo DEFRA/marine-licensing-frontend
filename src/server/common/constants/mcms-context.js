@@ -44,6 +44,7 @@ export const articleCodes = [
   '20',
   '21',
   '25',
+  '25ZA',
   '25A',
   '26',
   '26A',

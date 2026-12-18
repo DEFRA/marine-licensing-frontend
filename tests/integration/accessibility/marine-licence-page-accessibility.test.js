@@ -70,7 +70,7 @@ const marineLicencePages = [
       '{marineLicenceId}',
       mockMarineLicenceWithConsultationApplication.consultation.id
     ),
-    title: 'Your response',
+    title: 'Respond to this request for advice',
     marineLicence: mockMarineLicenceWithConsultationApplication,
     session: {
       ...consulteeSession,

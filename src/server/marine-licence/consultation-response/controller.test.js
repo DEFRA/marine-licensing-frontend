@@ -10,6 +10,10 @@ import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
 import { CONSULTATION_STATUS_CODE } from '#src/server/common/constants/marine-licence.js'
 import { mockMarineLicenceWithConsultationApplication } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
+import {
+  ASSIGN_ACTION,
+  CONSULTATION_ASSIGN_SUCCESS_KEY
+} from '#src/server/common/constants/cache.js'
 
 vi.mock(
   '~/src/server/common/helpers/marine-licence/consultation/fetch-consultation.js'
@@ -26,9 +30,12 @@ describe('#consultation-response', () => {
   }
   const consultationDetailsLink = `/marine-licence/consultation-details/${marineLicenceId}`
   const viewContext = {
-    pageTitle: 'Your response',
-    heading: 'Your response',
-    projectName: consultation.projectName,
+    pageTitle: 'Respond to this request for advice',
+    heading: 'Respond to this request for advice',
+    pageCaption: `${consultation.applicationReference} - ${consultation.projectName}`,
+    closingDate: '16 November 2026',
+    isRequestForAdvice: true,
+    notes: consultation.notes,
     backLink: consultationDetailsLink
   }
 
@@ -82,7 +89,8 @@ describe('#consultation-response', () => {
     test('Should send the response and redirect to the consultation dashboard page', async () => {
       const request = {
         params: { marineLicenceId },
-        payload: { consultationResponse: 'No objections' }
+        payload: { consultationResponse: 'No objections' },
+        yar: { flash: vi.fn() }
       }
       const h = { redirect: vi.fn() }
 
@@ -92,6 +100,16 @@ describe('#consultation-response', () => {
         request,
         apiRoutes.UPDATE_CONSULTATION_REQUEST,
         { response: 'No objections', id: marineLicenceId }
+      )
+      expect(request.yar.flash).toHaveBeenCalledWith(
+        CONSULTATION_ASSIGN_SUCCESS_KEY,
+        {
+          ids: [marineLicenceId],
+          action: ASSIGN_ACTION.RESPOND,
+          projectName: consultation.projectName,
+          applicationReference: consultation.applicationReference
+        },
+        true
       )
       expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)
     })

@@ -54,6 +54,9 @@ const fetchUsersForOrganisation = async (request) => {
 
 const toConsultationIds = (payload) => [payload?.consultationIds ?? []].flat()
 
+const storeAssignSuccess = (request, details) =>
+  request.yar.flash(CONSULTATION_ASSIGN_SUCCESS_KEY, details, true)
+
 const getAssignedProjectName = async (request, ids) => {
   if (ids.length !== 1) {
     return undefined
@@ -70,9 +73,6 @@ const getAssignedProjectName = async (request, ids) => {
     return undefined
   }
 }
-
-const storeAssignSuccess = (request, details) =>
-  request.yar.flash(CONSULTATION_ASSIGN_SUCCESS_KEY, details, true)
 
 const getReturnLink = (request) =>
   getBackUrl(request, routes.CONSULTATIONS, [ASSIGN_PATH])

@@ -7,7 +7,7 @@ import {
   PUBLIC_REGISTER_VIEW_ROUTE
 } from './controller.js'
 import { routes } from '#src/server/common/constants/routes.js'
-import { formatEntriesForDisplay } from './utils.js'
+import { toRegisterEntries } from './utils.js'
 
 vi.mock('@hapi/wreck')
 vi.mock('@defra/hapi-tracing')
@@ -36,7 +36,7 @@ describe('#publicRegisterBrowseController', () => {
     })
   })
 
-  test('renders the public register with sorted entries', async () => {
+  test('renders the public register entries in the order the API returns them', async () => {
     const entries = [
       {
         applicationId: 'abc123',
@@ -58,7 +58,7 @@ describe('#publicRegisterBrowseController', () => {
     await publicRegisterBrowseController.handler(request, h)
 
     expect(wreckGetMock).toHaveBeenCalledWith(
-      'http://localhost:3003/application-submissions',
+      'http://localhost:3003/marine-licences?sort=closingDate',
       {
         headers: {
           'Content-Type': 'application/json'
@@ -68,13 +68,44 @@ describe('#publicRegisterBrowseController', () => {
       }
     )
     expect(h.view).toHaveBeenCalledWith(PUBLIC_REGISTER_VIEW_ROUTE, {
-      pageTitle: 'Public register - Get permission for marine work',
-      heading: 'Public register',
+      pageTitle: 'Marine licence applications - Get permission for marine work',
+      heading: 'Marine licence applications',
       resultCount: 1,
-      rows: formatEntriesForDisplay(entries),
+      entries: toRegisterEntries(entries),
+      sort: 'closingDate',
+      sortOptions: {
+        closingDate: 'Closing date',
+        recentlyPublished: 'Recently published'
+      },
       serviceUrl: routes.PUBLIC_REGISTER_BROWSE
     })
   })
+
+  test.each([
+    ['recentlyPublished', 'recentlyPublished'],
+    ['closingDate', 'closingDate'],
+    ['nope', 'closingDate'],
+    ['toString', 'closingDate']
+  ])(
+    'asks the API to sort by %s and renders with sort %s',
+    async (requested, expected) => {
+      wreckGetMock.mockResolvedValueOnce({ payload: [] })
+
+      const { h, request } = createRequest()
+      request.query = { sort: requested }
+
+      await publicRegisterBrowseController.handler(request, h)
+
+      expect(wreckGetMock).toHaveBeenCalledWith(
+        `http://localhost:3003/marine-licences?sort=${expected}`,
+        expect.any(Object)
+      )
+      expect(h.view).toHaveBeenCalledWith(
+        PUBLIC_REGISTER_VIEW_ROUTE,
+        expect.objectContaining({ sort: expected })
+      )
+    }
+  )
 
   test('includes the tracing header when a trace id is present', async () => {
     getTraceIdMock.mockReturnValue('trace-123')
@@ -85,7 +116,7 @@ describe('#publicRegisterBrowseController', () => {
     await publicRegisterBrowseController.handler(request, h)
 
     expect(wreckGetMock).toHaveBeenCalledWith(
-      'http://localhost:3003/application-submissions',
+      'http://localhost:3003/marine-licences?sort=closingDate',
       {
         headers: {
           'Content-Type': 'application/json',
@@ -122,7 +153,7 @@ describe('#publicRegisterBrowseController', () => {
     )
   })
 
-  test('renders an empty table when the payload shape is unexpected', async () => {
+  test('renders no entries when the payload shape is unexpected', async () => {
     wreckGetMock.mockResolvedValueOnce({
       payload: { unexpected: true }
     })
@@ -135,7 +166,7 @@ describe('#publicRegisterBrowseController', () => {
       PUBLIC_REGISTER_VIEW_ROUTE,
       expect.objectContaining({
         resultCount: 0,
-        rows: []
+        entries: []
       })
     )
   })
@@ -149,10 +180,11 @@ describe('#publicRegisterBrowseController', () => {
 
     expect(request.logger.error).toHaveBeenCalled()
     expect(h.view).toHaveBeenCalledWith(PUBLIC_REGISTER_VIEW_ROUTE, {
-      pageTitle: 'Public register - Get permission for marine work',
-      heading: 'Public register',
+      pageTitle: 'Marine licence applications - Get permission for marine work',
+      heading: 'Marine licence applications',
       resultCount: 0,
-      rows: [],
+      entries: [],
+      sort: 'closingDate',
       serviceUrl: routes.PUBLIC_REGISTER_BROWSE,
       errorLoading: true
     })

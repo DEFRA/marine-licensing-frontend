@@ -258,11 +258,11 @@ describe('MarineLicenceService', () => {
           event: {
             action: 'get-marine-licence-data',
             outcome: 'failure',
-            reference: undefined,
+            reference: validReference,
             reason: errorMessages.MARINE_LICENCE_DATA_NOT_FOUND
           }
         },
-        `${errorMessages.MARINE_LICENCE_DATA_NOT_FOUND} for undefined`
+        `${errorMessages.MARINE_LICENCE_DATA_NOT_FOUND} for ${validReference}`
       )
     })
   })

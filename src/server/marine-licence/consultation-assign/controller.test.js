@@ -260,3 +260,25 @@ describe('#consultationUnassignSubmitController', () => {
     expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)
   })
 })
+
+describe('#consultationUnassignSubmitController', () => {
+  test('unassigns the consultations with a null user and stores an unassign success', async () => {
+    const ids = [mockConsultation.id]
+    const request = createMockRequest({ payload: { consultationIds: ids } })
+    const h = createMockH()
+
+    await consultationUnassignSubmitController.handler(request, h)
+
+    expect(authenticatedPatchRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.ASSIGN_CONSULTATION,
+      { ids, user: null }
+    )
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATION_ASSIGN_SUCCESS_KEY,
+      { ids, user: null, action: ASSIGN_ACTION.UNASSIGN },
+      true
+    )
+    expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)
+  })
+})

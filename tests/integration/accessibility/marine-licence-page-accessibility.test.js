@@ -58,6 +58,23 @@ const applicationTaskOwnerSession = {
   contactId: mockApplicationTaskContactId
 }
 
+const consultationDetailsMarineLicence = {
+  ...mockMarineLicenceWithConsultationApplication,
+  consultation: {
+    ...mockMarineLicenceWithConsultationApplication.consultation,
+    whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
+    projectBackground: 'Works at ***REDACTED***',
+    marinePlanAreas: ['South Inshore', 'South West Inshore']
+  }
+}
+
+const consultationDetailsSession = {
+  ...consulteeSession,
+  contactId:
+    mockMarineLicenceWithConsultationApplication.consultation.assignedTo,
+  shouldShowOrgOrUserName: false
+}
+
 const marineLicencePages = [
   {
     url: routes.CONSULTATIONS,
@@ -78,6 +95,36 @@ const marineLicencePages = [
         mockMarineLicenceWithConsultationApplication.consultation.assignedTo,
       shouldShowOrgOrUserName: false
     }
+  },
+  {
+    url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_REQUEST_FOR_ADVICE.replace(
+      '{marineLicenceId}',
+      consultationDetailsMarineLicence.consultation.id
+    ),
+    title: 'Request for advice',
+    marineLicence: {
+      ...consultationDetailsMarineLicence,
+      consultation: {
+        ...consultationDetailsMarineLicence.consultation,
+        consultationType: 'REQUEST_FOR_ADVICE'
+      }
+    },
+    session: consultationDetailsSession
+  },
+  {
+    url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_NOTIFICATION_OF_APPLICATION.replace(
+      '{marineLicenceId}',
+      consultationDetailsMarineLicence.consultation.id
+    ),
+    title: 'Application notification',
+    marineLicence: {
+      ...consultationDetailsMarineLicence,
+      consultation: {
+        ...consultationDetailsMarineLicence.consultation,
+        consultationType: 'APPLICATION_NOTIFICATION'
+      }
+    },
+    session: consultationDetailsSession
   },
   {
     url: marineLicenceRoutes.MARINE_LICENCE_SITE_NAME,

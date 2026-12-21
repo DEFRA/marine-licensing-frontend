@@ -96,12 +96,30 @@ describe('#toRegisterEntries', () => {
     expect(closes(closingDate)).toBe(expected)
   })
 
-  test('uses the London day, not the UTC day', () => {
+  test('reads the closing date as a UTC calendar day, like the consultation pages', () => {
     expect(
       toRegisterEntries(
         [{ ...marineLicence, closingDate: '2026-06-17T23:30:00.000Z' }],
         new Date('2026-06-17T12:00:00.000Z')
       )[0].rows.at(-1).value.text
-    ).toBe('18 June 2026 (tomorrow)')
+    ).toBe('17 June 2026 (today)')
+  })
+
+  test('tolerates null activities', () => {
+    const [entry] = toRegisterEntries(
+      [{ ...marineLicence, activities: null }],
+      now
+    )
+
+    expect(entry.rows.map((row) => row.key.text)).not.toContain('Activity')
+  })
+
+  test('skips records without a reference', () => {
+    expect(
+      toRegisterEntries(
+        [{ ...marineLicence, recordReference: undefined }, marineLicence],
+        now
+      )
+    ).toHaveLength(1)
   })
 })

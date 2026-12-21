@@ -3,8 +3,8 @@ import { toApplicationReferenceUrlSegment } from '#src/server/common/helpers/mar
 import { wrapRedactionLabels } from '#src/server/common/helpers/marine-licence/redaction-label.js'
 import {
   CLOSING_SOON_DAYS,
-  getDaysUntilClosing,
-  getLondonDate
+  getClosingDate,
+  getDaysUntilClosing
 } from '#src/server/marine-licence/consultations/closing-date.js'
 
 const getRelativeDay = (days) => {
@@ -21,20 +21,20 @@ const getRelativeDay = (days) => {
 }
 
 const formatClosingDate = (closingDate, now) => {
-  const londonDate = getLondonDate(closingDate)
+  const date = getClosingDate(closingDate)
 
-  if (!londonDate) {
+  if (!date) {
     return ''
   }
 
-  return `${londonDate.format('D MMMM YYYY')}${getRelativeDay(getDaysUntilClosing(londonDate, now))}`
+  return `${date.format('D MMMM YYYY')}${getRelativeDay(getDaysUntilClosing(date, now))}`
 }
 
 const textRow = (key, text) =>
   text ? { key: { text: key }, value: { text } } : null
 
-const linesRow = (key, lines = []) =>
-  lines.length
+const linesRow = (key, lines) =>
+  lines?.length
     ? {
         key: { text: key },
         value: {
@@ -48,13 +48,18 @@ const linesRow = (key, lines = []) =>
  * @param {Date} [now]
  */
 export const toRegisterEntries = (entries, now = new Date()) =>
-  entries.map((entry) => ({
-    text: entry.projectName || entry.recordReference,
-    href: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${toApplicationReferenceUrlSegment(entry.recordReference)}`,
-    rows: [
-      textRow('Application reference', entry.recordReference),
-      textRow('Marine plan area', entry.marinePlanAreas?.join(', ')),
-      linesRow('Activity', entry.activities),
-      textRow('Consultation closes', formatClosingDate(entry.closingDate, now))
-    ].filter(Boolean)
-  }))
+  entries
+    .filter((entry) => entry.recordReference)
+    .map((entry) => ({
+      text: entry.projectName || entry.recordReference,
+      href: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${toApplicationReferenceUrlSegment(entry.recordReference)}`,
+      rows: [
+        textRow('Application reference', entry.recordReference),
+        textRow('Marine plan area', entry.marinePlanAreas?.join(', ')),
+        linesRow('Activity', entry.activities),
+        textRow(
+          'Consultation closes',
+          formatClosingDate(entry.closingDate, now)
+        )
+      ].filter(Boolean)
+    }))

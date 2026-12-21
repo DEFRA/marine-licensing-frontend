@@ -43,37 +43,6 @@ const linesRow = (key, lines = []) =>
       }
     : null
 
-export const formatEntriesForDisplay = (entries) =>
-  entries.map((entry) => {
-    const projectName = asDisplayString(entry.projectName) || '-'
-    const status = asDisplayString(entry.status) || 'Active'
-    const applicationType = asDisplayString(entry.applicationType)
-    const applicationId = asDisplayString(entry.applicationId)
-    const applicationReference =
-      asDisplayString(entry.applicationReference) || '-'
-    const dateSubmitted = asDisplayString(entry.dateSubmitted)
-    const viewUrl = getPublicViewDetailsUrl(
-      applicationType,
-      applicationId,
-      asDisplayString(entry.applicationReference)
-    )
-
-    return [
-      { text: applicationReference },
-      { text: projectName },
-      { text: getApplicationTypeLabel(applicationType) },
-      { text: formatMarinePlanArea(entry) },
-      {
-        text: dateSubmitted ? formatDate(dateSubmitted, 'd MMM yyyy') : '-'
-      },
-      {
-        html: `<strong class="govuk-tag ${getTagStyle(status)}">${escapeHtml(status)}</strong>`
-      },
-      {
-        html: `<a class="govuk-link govuk-link--no-visited-state" href="${viewUrl}">View details<span class="govuk-visually-hidden"> of ${escapeHtml(projectName)}</span></a>`
-      }
-    : null
-
 /**
  * @param {Array<Record<string, any>>} entries
  * @param {Date} [now]

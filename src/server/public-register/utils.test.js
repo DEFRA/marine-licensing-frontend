@@ -1,4 +1,11 @@
-import { toRegisterEntries } from './utils.js'
+import { vi } from 'vitest'
+import Wreck from '@hapi/wreck'
+import { config } from '#src/config/config.js'
+import {
+  getFromPublicRegister,
+  isConsultationOpen,
+  toRegisterEntries
+} from './utils.js'
 
 describe('#toRegisterEntries', () => {
   const now = new Date('2026-12-17T10:00:00.000Z')
@@ -121,5 +128,63 @@ describe('#toRegisterEntries', () => {
         now
       )
     ).toHaveLength(1)
+  })
+})
+
+describe('#getFromPublicRegister', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  beforeEach(() => {
+    vi.spyOn(config, 'get').mockImplementation((key) =>
+      key === 'publicRegister'
+        ? { apiUrl: 'http://localhost:3003', timeout: 10000 }
+        : undefined
+    )
+  })
+
+  test('fetches the entry by application reference', async () => {
+    const entry = { recordReference: 'MLA/2026/00001' }
+    vi.spyOn(Wreck, 'get').mockResolvedValue({ payload: entry })
+
+    expect(await getFromPublicRegister('MLA-2026-00001')).toEqual(entry)
+    expect(Wreck.get).toHaveBeenCalledWith(
+      'http://localhost:3003/marine-licences/MLA-2026-00001',
+      expect.any(Object)
+    )
+  })
+
+  test('passes errors through', async () => {
+    const error = new Error('Response Error: 403 Forbidden')
+    vi.spyOn(Wreck, 'get').mockRejectedValue(error)
+
+    await expect(getFromPublicRegister('MLA-2026-00001')).rejects.toBe(error)
+  })
+})
+
+describe('#isConsultationOpen', () => {
+  const now = new Date('2026-12-21T23:30:00.000Z')
+
+  test.each([
+    {
+      name: 'closing date is in the future',
+      closingDate: '2026-12-22T00:00:00.000Z',
+      expected: true
+    },
+    {
+      name: 'closing date is today',
+      closingDate: '2026-12-21T00:00:00.000Z',
+      expected: true
+    },
+    {
+      name: 'closing date has passed',
+      closingDate: '2026-12-20T00:00:00.000Z',
+      expected: false
+    },
+    { name: 'closing date is null', closingDate: null, expected: false },
+    { name: 'closing date is missing', closingDate: undefined, expected: false }
+  ])('returns $expected when $name', ({ closingDate, expected }) => {
+    expect(isConsultationOpen(closingDate, now)).toBe(expected)
   })
 })

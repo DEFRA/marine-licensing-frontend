@@ -532,7 +532,8 @@ describe('Marine licence page accessibility checks (Axe)', () => {
           payload: {
             recordReference:
               mockSubmittedMarineLicenceApplication.applicationReference,
-            projectName: mockSubmittedMarineLicenceApplication.projectName
+            projectName: mockSubmittedMarineLicenceApplication.projectName,
+            closingDate: '2099-01-31T00:00:00.000Z'
           }
         })
 

@@ -1,12 +1,12 @@
-import Wreck from '@hapi/wreck'
-import { getTraceId } from '@defra/hapi-tracing'
-import { config } from '#src/config/config.js'
 import { routes } from '#src/server/common/constants/routes.js'
-import { toRegisterEntries } from '#src/server/public-register/utils.js'
+import {
+  fetchFromPublicRegister,
+  MARINE_LICENCES_ENDPOINT,
+  toRegisterEntries
+} from '#src/server/public-register/utils.js'
 
 export const PUBLIC_REGISTER_VIEW_ROUTE = 'public-register/index'
 const PAGE_TITLE = 'Marine licence applications'
-const MARINE_LICENCES_ENDPOINT = '/marine-licences'
 const SORT_OPTIONS = {
   closingDate: 'Closing date',
   recentlyPublished: 'Recently published'
@@ -27,30 +27,6 @@ const getEntriesFromPayload = (payload) => {
   }
 
   return []
-}
-
-/**
- * @param {string} path
- * @returns {Promise<{ payload: unknown }>}
- */
-export const fetchFromPublicRegister = async (path) => {
-  const headers = {
-    'Content-Type': 'application/json'
-  }
-
-  const tracingHeader = config.get('tracing.header')
-  const traceId = getTraceId()
-
-  if (traceId) {
-    headers[tracingHeader] = traceId
-  }
-
-  const { apiUrl, timeout } = config.get('publicRegister')
-  return Wreck.get(`${apiUrl}${path}`, {
-    headers,
-    json: true,
-    timeout
-  })
 }
 
 export const publicRegisterBrowseController = {

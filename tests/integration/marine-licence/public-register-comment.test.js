@@ -1,6 +1,5 @@
 import { vi } from 'vitest'
 import Wreck from '@hapi/wreck'
-import Boom from '@hapi/boom'
 import { getByRole, getByText } from '@testing-library/dom'
 import { marineLicenceRoutes } from '~/src/server/common/constants/routes.js'
 import { setupTestServer } from '~/tests/integration/shared/test-setup-helpers.js'
@@ -27,7 +26,8 @@ describe('Public register comment', () => {
     vi.spyOn(Wreck, 'get').mockResolvedValue({
       payload: {
         recordReference: applicationReference,
-        projectName
+        projectName,
+        closingDate: '2099-01-31T00:00:00.000Z'
       }
     })
 
@@ -66,9 +66,13 @@ describe('Public register comment', () => {
   })
 
   test('shows the forbidden page when the consultation has closed', async () => {
-    vi.mocked(Wreck.get).mockRejectedValueOnce(
-      new Boom.Boom('Response Error: 403 Forbidden', { statusCode: 403 })
-    )
+    vi.mocked(Wreck.get).mockResolvedValueOnce({
+      payload: {
+        recordReference: applicationReference,
+        projectName,
+        closingDate: '2020-01-01T00:00:00.000Z'
+      }
+    })
 
     const response = await makeGetRequest({
       url: requestUrl,

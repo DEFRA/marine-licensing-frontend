@@ -21,6 +21,10 @@ import {
 import { buildApplicationTasks } from '#src/server/common/helpers/marine-licence/application-tasks/build.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { isConsulteeUser } from '#src/server/common/helpers/user-session-utils.js'
+import {
+  formatClosingDate,
+  isConsultationOpen
+} from '#src/server/public-register/utils.js'
 
 export const VIEW_DETAILS_VIEW_ROUTE = 'marine-licence/view-details/index'
 
@@ -76,11 +80,28 @@ const fetchViewableMarineLicence = async (
   return marineLicence
 }
 
+export const getCommentPanel = ({ closingDate }, applicationReference) => {
+  if (!isConsultationOpen(closingDate)) {
+    return null
+  }
+
+  return {
+    closingDate: formatClosingDate(closingDate),
+    commentLink:
+      marineLicenceRoutes.MARINE_LICENCE_PUBLIC_REGISTER_COMMENT.replace(
+        '{applicationReference}',
+        applicationReference
+      )
+  }
+}
+
 const buildViewModel = async ({
   request,
   marineLicence,
   marineLicenceId,
-  isApplicantView
+  applicationReference,
+  isApplicantView,
+  isPublicView
 }) => {
   const formattedMarineLicence = buildSummaryData(marineLicence)
   const { coordinatesType, summaryData } = buildSiteData(marineLicence)
@@ -127,6 +148,9 @@ const buildViewModel = async ({
     applicationTasks,
     amount: FEE_ESTIMATE_AMOUNT,
     monitoringAmount: FEE_ESTIMATE_MONITORING_AMOUNT,
+    commentPanel: isPublicView
+      ? getCommentPanel(marineLicence, applicationReference)
+      : null,
     ...buildApplicationDetailsCardData(marineLicence)
   }
 }
@@ -154,7 +178,9 @@ export const viewDetailsController = {
         request,
         marineLicence,
         marineLicenceId,
-        isApplicantView
+        applicationReference,
+        isApplicantView,
+        isPublicView
       })
 
       return h.view(VIEW_DETAILS_VIEW_ROUTE, viewModel)

@@ -1,6 +1,5 @@
 import { vi } from 'vitest'
 import Wreck from '@hapi/wreck'
-import Boom from '@hapi/boom'
 import {
   getFromPublicRegister,
   publicRegisterCommentController,
@@ -13,7 +12,11 @@ describe('#publicRegisterComment', () => {
   const applicationReference = 'MLA-2026-00001'
   const projectName = 'Harbour wall repairs'
   const backLink = `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${applicationReference}`
-  const entry = { recordReference: 'MLA/2026/00001', projectName }
+  const entry = {
+    recordReference: 'MLA/2026/00001',
+    projectName,
+    closingDate: '2099-01-31T00:00:00.000Z'
+  }
 
   const createH = () => {
     const takeover = vi.fn()
@@ -33,21 +36,18 @@ describe('#publicRegisterComment', () => {
   })
 
   describe('#getFromPublicRegister', () => {
-    test('Should fetch the entry by application reference', async () => {
+    test('Should return the entry while the consultation is open', async () => {
       expect(await getFromPublicRegister(applicationReference)).toEqual(entry)
-      expect(Wreck.get).toHaveBeenCalledWith(
-        expect.stringMatching(/\/marine-licences\/MLA-2026-00001$/),
-        expect.any(Object)
-      )
     })
 
-    test('Should pass errors through to the global error page', async () => {
-      const error = Boom.forbidden()
-      vi.mocked(Wreck.get).mockRejectedValueOnce(error)
+    test('Should throw forbidden when the consultation has closed', async () => {
+      vi.mocked(Wreck.get).mockResolvedValueOnce({
+        payload: { ...entry, closingDate: '2020-01-01T00:00:00.000Z' }
+      })
 
-      await expect(getFromPublicRegister(applicationReference)).rejects.toBe(
-        error
-      )
+      await expect(
+        getFromPublicRegister(applicationReference)
+      ).rejects.toMatchObject({ output: { statusCode: 403 } })
     })
   })
 

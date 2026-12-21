@@ -39,9 +39,9 @@ describe('#publicRegisterBrowseController', () => {
   test('renders the public register entries in the order the API returns them', async () => {
     const entries = [
       {
-        applicationId: 'abc123',
-        applicationType: 'exemption',
-        applicationReference: 'EXE/2026/00012',
+        recordId: 'abc123',
+        recordType: 'marine-licence',
+        recordReference: 'MLA/2026/00012',
         projectName: 'South coast sea samples',
         marinePlanAreas: ['South'],
         dateSubmitted: '2026-03-18',
@@ -133,9 +133,9 @@ describe('#publicRegisterBrowseController', () => {
       payload: {
         value: [
           {
-            applicationId: 'abc123',
-            applicationType: 'exemption',
-            applicationReference: 'EXE/2026/00012'
+            recordId: 'abc123',
+            recordType: 'marine-licence',
+            recordReference: 'MLA/2026/00012'
           }
         ]
       }

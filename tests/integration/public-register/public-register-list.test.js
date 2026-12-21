@@ -9,7 +9,9 @@ import { setupTestServer } from '~/tests/integration/shared/test-setup-helpers.j
 import { loadPage } from '~/tests/integration/shared/app-server.js'
 
 const marineLicence = {
-  applicationReference: 'MLA/2026/10002',
+  recordType: 'marine-licence',
+  recordId: '6af488a086d0d0ffbf19d2c4',
+  recordReference: 'MLA/2026/10002',
   projectName: 'Harbour wall repairs',
   marinePlanAreas: ['South Inshore'],
   activities: ['Maintenance of existing marine works'],

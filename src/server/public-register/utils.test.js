@@ -4,7 +4,9 @@ describe('#toRegisterEntries', () => {
   const now = new Date('2026-12-17T10:00:00.000Z')
 
   const marineLicence = {
-    applicationReference: 'MLA/2026/10002',
+    recordType: 'marine-licence',
+    recordId: '6af488a086d0d0ffbf19d2c4',
+    recordReference: 'MLA/2026/10002',
     projectName: 'Marine Draft',
     marinePlanAreas: ['South Inshore', 'South Offshore'],
     activities: [

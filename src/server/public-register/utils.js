@@ -49,10 +49,10 @@ const linesRow = (key, lines = []) =>
  */
 export const toRegisterEntries = (entries, now = new Date()) =>
   entries.map((entry) => ({
-    text: entry.projectName || entry.applicationReference,
-    href: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${toApplicationReferenceUrlSegment(entry.applicationReference)}`,
+    text: entry.projectName || entry.recordReference,
+    href: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${toApplicationReferenceUrlSegment(entry.recordReference)}`,
     rows: [
-      textRow('Application reference', entry.applicationReference),
+      textRow('Application reference', entry.recordReference),
       textRow('Marine plan area', entry.marinePlanAreas?.join(', ')),
       linesRow('Activity', entry.activities),
       textRow('Consultation closes', formatClosingDate(entry.closingDate, now))

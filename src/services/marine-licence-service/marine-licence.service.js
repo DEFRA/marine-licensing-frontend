@@ -8,7 +8,8 @@ import { apiRoutes } from '#src/server/common/constants/routes.js'
 
 const apiPaths = {
   getMarineLicence: (id) => `/marine-licence/${id}`,
-  getPublicMarineLicence: (id) => `/public/marine-licence/${id}`,
+  getPublicMarineLicenceByReference: (applicationReference) =>
+    `/public/marine-licence/${applicationReference}`,
   getConsultationMarineLicence: (id) =>
     `/marine-licence/consultation/${id}/details`,
   getMarineLicenceByReference: (applicationReference) =>
@@ -21,12 +22,12 @@ const getEndpoint = ({
   isPublic,
   isConsultation
 }) => {
-  if (applicationReference) {
-    return apiPaths.getMarineLicenceByReference(applicationReference)
+  if (isPublic && applicationReference) {
+    return apiPaths.getPublicMarineLicenceByReference(applicationReference)
   }
 
-  if (isPublic) {
-    return apiPaths.getPublicMarineLicence(id)
+  if (applicationReference) {
+    return apiPaths.getMarineLicenceByReference(applicationReference)
   }
 
   if (isConsultation) {
@@ -46,8 +47,8 @@ export class MarineLicenceService {
     return this.getMarineLicenceData({ id })
   }
 
-  async getPublicMarineLicenceById(id) {
-    return this.getMarineLicenceData({ id, isPublic: true })
+  async getPublicMarineLicenceByReference(applicationReference) {
+    return this.getMarineLicenceData({ applicationReference, isPublic: true })
   }
 
   async getConsultationMarineLicenceById(id) {

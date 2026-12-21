@@ -38,7 +38,9 @@ export const siteNoticePrintController = {
         )
       }
 
-      const qrCode = await getSiteNoticeQrCode(marineLicenceId)
+      const qrCode = await getSiteNoticeQrCode(
+        marineLicence.applicationReference
+      )
 
       return h.view(SITE_NOTICE_PRINT_VIEW_ROUTE, {
         pageTitle: SITE_NOTICE_PRINT_PAGE_TITLE,

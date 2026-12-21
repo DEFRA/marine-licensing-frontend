@@ -29,7 +29,9 @@ vi.mock(
 vi.mock('#src/server/common/helpers/marine-licence/site-notice-qr-code.js')
 
 const marineLicenceId = mockMarineLicenceWithApplicationTask.id
-const qrCodeUrl = `https://example.gov.uk:8443/marine-licence/view-public-details/${marineLicenceId}`
+const { applicationReference } = mockMarineLicenceWithApplicationTask
+const urlReference = applicationReference.replaceAll('/', '-')
+const qrCodeUrl = `https://example.gov.uk:8443/marine-licence/view-public-details/${urlReference}`
 
 const withSiteNoticeSummary = (summary) => ({
   ...mockMarineLicenceWithApplicationTask,
@@ -65,7 +67,7 @@ describe('#siteNoticePrintController', () => {
 
     await siteNoticePrintController.handler(request, h)
 
-    expect(getSiteNoticeQrCode).toHaveBeenCalledWith(marineLicenceId)
+    expect(getSiteNoticeQrCode).toHaveBeenCalledWith(applicationReference)
     expect(h.view).toHaveBeenCalledWith(SITE_NOTICE_PRINT_VIEW_ROUTE, {
       pageTitle: 'Site notice',
       applicationReference:
@@ -75,7 +77,7 @@ describe('#siteNoticePrintController', () => {
       qrCode: {
         url: qrCodeUrl,
         svg: '<svg></svg>',
-        displayUrl: `example.gov.uk:8443/marine-licence/view-public-details/${marineLicenceId}`
+        displayUrl: `example.gov.uk:8443/marine-licence/view-public-details/${urlReference}`
       }
     })
     expect(request.logger.warn).not.toHaveBeenCalled()

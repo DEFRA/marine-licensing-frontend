@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import { config } from '#src/config/config.js'
 import { marineLicenceRoutes } from '#src/server/common/constants/routes.js'
+import { toApplicationReferenceUrlSegment } from '#src/server/common/helpers/marine-licence/application-reference-url-segment.js'
 
 export const SITE_NOTICE_QR_CODE_DEFAULT_SIZE = 200
 const ERROR_CORRECTION_LEVEL = 'Q'
@@ -15,13 +16,13 @@ const trimTrailingSlashes = (path) => {
 }
 
 export const getPublicViewDetailsAbsoluteUrl = (
-  marineLicenceId,
+  applicationReference,
   baseUrl = config.get('appBaseUrl')
 ) => {
   const base = new URL(baseUrl)
   const basePath = trimTrailingSlashes(base.pathname)
   return new URL(
-    `${basePath}${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${encodeURIComponent(marineLicenceId)}`,
+    `${basePath}${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${encodeURIComponent(toApplicationReferenceUrlSegment(applicationReference))}`,
     base.origin
   ).href
 }
@@ -37,7 +38,7 @@ export const createQrCodeSvg = (
     width: size
   })
 
-export const getSiteNoticeQrCode = async (marineLicenceId) => {
-  const url = getPublicViewDetailsAbsoluteUrl(marineLicenceId)
+export const getSiteNoticeQrCode = async (applicationReference) => {
+  const url = getPublicViewDetailsAbsoluteUrl(applicationReference)
   return { url, svg: await createQrCodeSvg(url) }
 }

@@ -72,10 +72,15 @@ export const marineLicenceRedactionRoutes = {
   MARINE_LICENCE_REDACTION_WFD_UPLOAD_AND_WAIT:
     '/marine-licence/redaction/{applicationReference}/water-framework-directive-upload-and-wait'
 }
+export const publicRegisterRoutes = {
+  MARINE_LICENCE_PUBLIC_REGISTER_COMMENT:
+    '/marine-licence/comment/{applicationReference}'
+}
 
 export const marineLicenceRoutes = {
   ...marineLicenceInvoicingRoutes,
   ...marineLicenceRedactionRoutes,
+  ...publicRegisterRoutes,
   MARINE_LICENCE_ACTIVITY_DESCRIPTION: '/marine-licence/activity-description',
   MARINE_LICENCE_COMPLETION_DATE: '/marine-licence/completion-date',
   MARINE_LICENCE_CHECK_YOUR_ANSWERS: '/marine-licence/check-your-answers',

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { vi } from 'vitest'
+import Wreck from '@hapi/wreck'
 import {
   marineLicenceConsultationDetailsRoutes,
   marineLicenceRoutes,
@@ -524,6 +525,33 @@ describe('Marine licence page accessibility checks (Axe)', () => {
     }
   })
 
+  describe('Public register', () => {
+    describe('"What do you want to tell us about this application?" page', () => {
+      test('has no accessibility violations', async () => {
+        vi.spyOn(Wreck, 'get').mockResolvedValue({
+          payload: {
+            recordReference:
+              mockSubmittedMarineLicenceApplication.applicationReference,
+            projectName: mockSubmittedMarineLicenceApplication.projectName
+          }
+        })
+
+        const document = await loadPage({
+          requestUrl:
+            marineLicenceRoutes.MARINE_LICENCE_PUBLIC_REGISTER_COMMENT.replace(
+              '{applicationReference}',
+              toApplicationReferenceUrlSegment(
+                mockSubmittedMarineLicenceApplication.applicationReference
+              )
+            ),
+          server: getServer()
+        })
+
+        await runAxeChecks(document.documentElement)
+      })
+    })
+  })
+
   // Not in the page list above: the picker only renders with a multi-result search
   // cached, which the shared mock application does not have.
   describe('"Choose your address" page', () => {
@@ -655,7 +683,10 @@ describe('Marine licence page accessibility checks (Axe)', () => {
       },
       {
         name: 'Yes is selected with too many characters',
-        formData: { nationalSecurityApproval: 'yes', reason: 'a'.repeat(1001) }
+        formData: {
+          nationalSecurityApproval: 'yes',
+          reason: 'a'.repeat(1001)
+        }
       }
     ])('has no accessibility violations when $name', async ({ formData }) => {
       mockMarineLicence(mockMarineLicenceApplication)

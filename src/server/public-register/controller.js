@@ -30,10 +30,10 @@ const getEntriesFromPayload = (payload) => {
 }
 
 /**
- * @param {string} sort
+ * @param {string} path
  * @returns {Promise<{ payload: unknown }>}
  */
-const fetchMarineLicences = async (sort) => {
+export const fetchFromPublicRegister = async (path) => {
   const headers = {
     'Content-Type': 'application/json'
   }
@@ -46,9 +46,7 @@ const fetchMarineLicences = async (sort) => {
   }
 
   const { apiUrl, timeout } = config.get('publicRegister')
-  const url = `${apiUrl}${MARINE_LICENCES_ENDPOINT}?sort=${sort}`
-
-  return Wreck.get(url, {
+  return Wreck.get(`${apiUrl}${path}`, {
     headers,
     json: true,
     timeout
@@ -65,7 +63,9 @@ export const publicRegisterBrowseController = {
       : DEFAULT_SORT
 
     try {
-      const { payload } = await fetchMarineLicences(sort)
+      const { payload } = await fetchFromPublicRegister(
+        `${MARINE_LICENCES_ENDPOINT}?sort=${sort}`
+      )
       const entries = toRegisterEntries(getEntriesFromPayload(payload))
 
       return h.view(PUBLIC_REGISTER_VIEW_ROUTE, {

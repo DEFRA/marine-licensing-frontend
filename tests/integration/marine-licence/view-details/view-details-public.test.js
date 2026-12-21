@@ -1,10 +1,11 @@
-import { getByRole } from '@testing-library/dom'
+import { getByRole, getByText, queryByRole } from '@testing-library/dom'
 import { marineLicenceRoutes } from '~/src/server/common/constants/routes.js'
 import {
   mockMarineLicence,
   setupTestServer
 } from '~/tests/integration/shared/test-setup-helpers.js'
 import { loadPage } from '~/tests/integration/shared/app-server.js'
+import { authenticatedGetRequest } from '~/src/server/common/helpers/authenticated-requests.js'
 import {
   mockSubmittedMarineLicenceApplication,
   mockSubmittedMarineLicenceWithLinkedDocument
@@ -33,6 +34,7 @@ describe('Marine Licence View Details', () => {
     server,
     marineLicence = mockSubmittedMarineLicenceApplication
   ) => {
+    vi.mocked(authenticatedGetRequest).mockReset()
     mockMarineLicence(marineLicence)
     return loadPage({
       requestUrl: publicUrl,
@@ -42,6 +44,36 @@ describe('Marine Licence View Details', () => {
 
   beforeEach(async () => {
     document = await loadViewDetailsPage(getServer())
+  })
+
+  test('shows the comment panel with the consultation closing date', async () => {
+    const openDocument = await loadViewDetailsPage(getServer(), {
+      ...mockSubmittedMarineLicenceApplication,
+      closingDate: '2099-01-31T00:00:00.000Z'
+    })
+
+    expect(
+      getByText(
+        openDocument,
+        'You can comment on this application until the consultation closes on 31 January 2099'
+      )
+    ).toBeInTheDocument()
+    expect(
+      getByRole(openDocument, 'link', { name: 'Comment on this application' })
+    ).toHaveAttribute('href', `/marine-licence/comment/${urlReference}`)
+  })
+
+  test('hides the comment panel when the consultation has closed', async () => {
+    const closedDocument = await loadViewDetailsPage(getServer(), {
+      ...mockSubmittedMarineLicenceApplication,
+      closingDate: '2020-01-01T00:00:00.000Z'
+    })
+
+    expect(
+      queryByRole(closedDocument, 'link', {
+        name: 'Comment on this application'
+      })
+    ).not.toBeInTheDocument()
   })
 
   test('renders the page in public view', async () => {

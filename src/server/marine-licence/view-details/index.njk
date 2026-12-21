@@ -13,6 +13,7 @@
 {% from "marine-licence/invoicing-card/macro.njk" import appMarineLicenceInvoicingCard %}
 {% from "marine-licence/fee-estimate-card/macro.njk" import appMarineLicenceFeeEstimateCard %}
 {% from "marine-licence/public-register-card/macro.njk" import appMarineLicencePublicRegisterCard %}
+{% from "moj/components/ticket-panel/macro.njk" import mojTicketPanel %}
 
 {% block beforeContent %}
   {{ super() }}
@@ -50,6 +51,23 @@
         <span class="govuk-caption-l">{{ pageCaption }}</span>
       {% endif %}
       <h1 class="govuk-heading-l" id="view-details-heading">{{ pageTitle }}</h1>
+
+      {% if commentPanel %}
+        {% set commentPanelHtml %}
+          <p class="govuk-body">You can comment on this application until the consultation closes on {{ commentPanel.closingDate }}</p>
+          <a class="govuk-button govuk-!-margin-bottom-1" data-module="govuk-button" href="{{ commentPanel.commentLink }}">Comment on this application</a>
+        {% endset %}
+
+        {{ mojTicketPanel({
+          items: [{
+            html: commentPanelHtml,
+            attributes: {
+              "aria-label": "Comment on this application"
+            },
+            classes: "moj-ticket-panel__content--blue"
+          }]
+        }) }}
+      {% endif %}
 
       {% if applicationTasks and applicationTasks.length %}
         <h2 class="govuk-heading-m" id="application-tasks-heading">Updates and tasks</h2>

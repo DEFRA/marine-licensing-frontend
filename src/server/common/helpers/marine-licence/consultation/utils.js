@@ -5,5 +5,6 @@ export const hasResponded = (consultation) =>
 
 export const canRespond = (consultation, userSession) =>
   !hasResponded(consultation) &&
+  !consultation.isClosed &&
   Boolean(userSession?.contactId) &&
   consultation.assignedTo === userSession.contactId

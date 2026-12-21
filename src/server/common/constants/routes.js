@@ -249,6 +249,7 @@ export const routes = {
   CHANGE_ORGANISATION: '/change-organisation',
   DASHBOARD: '/submissions',
   CONSULTATIONS: '/consultations',
+  CONSULTATIONS_CLOSED: '/consultations/closed',
   SERVICE_HOME: '/home',
   COOKIES: '/help/cookies',
   PRIVACY: '/help/privacy',

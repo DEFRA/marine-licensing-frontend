@@ -1,4 +1,10 @@
-import { getByRole, getByText, queryByRole } from '@testing-library/dom'
+import {
+  getByRole,
+  getByTestId,
+  getByText,
+  queryByRole,
+  queryByText
+} from '@testing-library/dom'
 import {
   marineLicenceConsultationDetailsRoutes,
   marineLicenceRoutes,
@@ -42,7 +48,8 @@ describe('Consultation details', () => {
     consultationType,
     consultationStatus,
     response,
-    notes
+    notes,
+    ...overrides
   }) =>
     mockMarineLicence({
       ...mockMarineLicenceWithConsultationApplication,
@@ -53,9 +60,43 @@ describe('Consultation details', () => {
         response,
         notes,
         whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
-        projectBackground: 'Works at ***REDACTED***'
+        projectBackground: 'Works at ***REDACTED***',
+        ...overrides
       }
     })
+
+  const responded = {
+    consultationStatus: CONSULTATION_STATUS_CODE.RESPONDED,
+    response: 'Test response',
+    respondedBy: { contactId: 'contact-1', name: 'Jordan Lee' },
+    respondedAt: '2026-11-04T12:00:00.000Z',
+    isClosed: true
+  }
+
+  const expectReadOnly = (document, respondLabel) => {
+    expect(queryByRole(document, 'button', { name: respondLabel })).toBeNull()
+    expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      routes.CONSULTATIONS_CLOSED
+    )
+    expect(
+      document.querySelector('input[name="consultationView"]')
+    ).toHaveAttribute('value', 'closed')
+  }
+
+  const expectResponseSent = (document) => {
+    expect(
+      getByRole(document, 'heading', { name: 'Response sent' })
+    ).toBeInTheDocument()
+    expect(getByTestId(document, 'response-sent-by')).toHaveTextContent(
+      'Sent by Jordan Lee on 4 November 2026'
+    )
+    expect(getByTestId(document, 'response-sent-text')).toHaveTextContent(
+      'Test response'
+    )
+  }
+
+  const INFORMATION_ONLY = /This is for your information only/
 
   const assignedContactId =
     mockMarineLicenceWithConsultationApplication.consultation.assignedTo
@@ -155,11 +196,10 @@ describe('Consultation details', () => {
       ).toBeNull()
     })
 
-    test('shows correct content when already responded', async () => {
+    test('shows a responded notification read-only, with the response sent', async () => {
       mockConsultation({
         consultationType: 'APPLICATION_NOTIFICATION',
-        consultationStatus: CONSULTATION_STATUS_CODE.RESPONDED,
-        response: 'Test response'
+        ...responded
       })
 
       const document = await loadPage({
@@ -167,15 +207,39 @@ describe('Consultation details', () => {
         server: getServer()
       })
 
+      expectReadOnly(document, 'Respond to this application')
+      expectResponseSent(document)
+      expect(getByText(document, 'Responded')).toBeInTheDocument()
+      expect(queryByText(document, INFORMATION_ONLY)).toBeNull()
       expect(
-        queryByRole(document, 'button', { name: 'Respond to this application' })
+        queryByRole(document, 'heading', { name: 'If you need to respond' })
       ).toBeNull()
+    })
 
+    test('shows a closed notification that was not responded to read-only', async () => {
+      mockConsultation({
+        consultationType: 'APPLICATION_NOTIFICATION',
+        consultationStatus: CONSULTATION_STATUS_CODE.NO_RESPONSE_NEEDED,
+        isClosed: true
+      })
+
+      const document = await loadPage({
+        requestUrl: notificationOfApplicationUrl,
+        server: getServer()
+      })
+
+      expectReadOnly(document, 'Respond to this application')
+      expect(getByText(document, 'For information')).toBeInTheDocument()
+      expect(getByText(document, INFORMATION_ONLY)).toBeInTheDocument()
       expect(
-        getByRole(document, 'heading', { name: 'Your response' })
+        queryByRole(document, 'heading', { name: 'If you need to respond' })
+      ).toBeNull()
+      expect(
+        queryByRole(document, 'heading', { name: 'Response sent' })
+      ).toBeNull()
+      expect(
+        getByRole(document, 'button', { name: 'Assign' })
       ).toBeInTheDocument()
-
-      expect(getByText(document, 'Test response')).toBeInTheDocument()
     })
 
     test('returns not found when no consultation is returned', async () => {
@@ -275,11 +339,10 @@ describe('Consultation details', () => {
       ).toHaveTextContent('***REDACTED***')
     })
 
-    test('shows correct content when already responded', async () => {
+    test('shows a responded request for advice read-only, with the response sent', async () => {
       mockConsultation({
         consultationType: 'REQUEST_FOR_ADVICE',
-        consultationStatus: CONSULTATION_STATUS_CODE.RESPONDED,
-        response: 'Test response'
+        ...responded
       })
 
       const document = await loadPage({
@@ -293,15 +356,11 @@ describe('Consultation details', () => {
         })
       ).toBeInTheDocument()
 
+      expectReadOnly(document, 'Respond to this request')
+      expectResponseSent(document)
       expect(
-        queryByRole(document, 'button', { name: 'Respond to this request' })
-      ).toBeNull()
-
-      expect(
-        getByRole(document, 'heading', { name: 'Your response' })
+        getByRole(document, 'button', { name: 'Assign' })
       ).toBeInTheDocument()
-
-      expect(getByText(document, 'Test response')).toBeInTheDocument()
     })
 
     test('returns not found when no consultation is returned', async () => {

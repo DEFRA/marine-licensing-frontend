@@ -282,3 +282,138 @@ describe('#consultationUnassignSubmitController', () => {
     expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS)
   })
 })
+
+describe('assigning closed consultations', () => {
+  const closedIds = [mockConsultation.id, mockConsultations[0].id]
+
+  beforeEach(() => {
+    vi.mocked(authenticatedGetRequest).mockResolvedValue({
+      payload: { value: mockAssignableUsers }
+    })
+    vi.mocked(authenticatedPostRequest).mockResolvedValue({
+      payload: {
+        value: { consultations: [mockConsultation, ...mockConsultations] }
+      }
+    })
+    vi.mocked(getUserSession).mockResolvedValue({ organisationId: 'org-1' })
+  })
+
+  const closedRequest = (payload) =>
+    createMockRequest({ payload: { ...payload, consultationView: 'closed' } })
+
+  test('shows the open page with the respond note and the open view', async () => {
+    const h = createMockH()
+
+    await consultationAssignSubmitController.handler(
+      createMockRequest({
+        payload: { consultationIds: [mockConsultation.id] }
+      }),
+      h
+    )
+
+    expect(h.view.mock.calls[0][1]).toMatchObject({
+      showRespondNote: true,
+      consultationView: 'open',
+      backLink: routes.CONSULTATIONS
+    })
+  })
+
+  test.each([
+    ['one consultation', [mockConsultation.id]],
+    ['several consultations', closedIds]
+  ])(
+    'looks up %s in the closed list and leaves out the respond note',
+    async (_description, consultationIds) => {
+      const request = closedRequest({ consultationIds })
+      const h = createMockH()
+
+      await consultationAssignSubmitController.handler(request, h)
+
+      expect(authenticatedPostRequest).toHaveBeenCalledWith(
+        request,
+        apiRoutes.GET_CONSULTATIONS,
+        { view: 'closed' }
+      )
+      expect(h.view.mock.calls[0][1]).toMatchObject({
+        showRespondNote: false,
+        consultationView: 'closed',
+        backLink: routes.CONSULTATIONS_CLOSED,
+        consultationIds
+      })
+    }
+  )
+
+  test('returns to the closed dashboard after assigning', async () => {
+    const h = createMockH()
+
+    await consultationAssignSubmitController.handler(
+      closedRequest({ consultationIds: closedIds, user: 'user-1' }),
+      h
+    )
+
+    expect(authenticatedPatchRequest).toHaveBeenCalledWith(
+      expect.anything(),
+      apiRoutes.ASSIGN_CONSULTATION,
+      { ids: closedIds, user: 'user-1' }
+    )
+    expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS_CLOSED)
+  })
+
+  test('returns to the closed dashboard after unassigning', async () => {
+    const h = createMockH()
+
+    await consultationUnassignSubmitController.handler(
+      closedRequest({ consultationIds: closedIds }),
+      h
+    )
+
+    expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS_CLOSED)
+  })
+
+  test('returns to the closed dashboard when none of the ids is closed', async () => {
+    const h = createMockH()
+
+    await consultationAssignSubmitController.handler(
+      closedRequest({ consultationIds: ['unknown-id'] }),
+      h
+    )
+
+    expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS_CLOSED)
+  })
+
+  test('shows the error on the closed dashboard when none are selected', async () => {
+    const request = closedRequest({})
+    const h = createMockH()
+    const { error } =
+      consultationAssignSubmitController.options.validate.payload.validate(
+        request.payload
+      )
+
+    await consultationAssignSubmitController.options.validate.failAction(
+      request,
+      h,
+      error
+    )
+
+    expect(request.yar.flash).toHaveBeenCalledWith(
+      CONSULTATIONS_ERROR_KEY,
+      expect.any(Array),
+      true
+    )
+    expect(h.redirect).toHaveBeenCalledWith(routes.CONSULTATIONS_CLOSED)
+  })
+
+  test('treats an unknown view as open', async () => {
+    const request = createMockRequest({
+      payload: { consultationIds: [mockConsultation.id], consultationView: 'x' }
+    })
+
+    await consultationAssignSubmitController.handler(request, createMockH())
+
+    expect(authenticatedPostRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.GET_CONSULTATIONS,
+      { view: 'open' }
+    )
+  })
+})

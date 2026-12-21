@@ -1,16 +1,21 @@
 import Boom from '@hapi/boom'
 import {
   marineLicenceConsultationDetailsRoutes,
-  marineLicenceRoutes,
-  routes
+  marineLicenceRoutes
 } from '#src/server/common/constants/routes.js'
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
 import { fetchConsultation } from '#src/server/common/helpers/marine-licence/consultation/fetch-consultation.js'
 import { canRespond } from '#src/server/common/helpers/marine-licence/consultation/utils.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
-import { getAssignSuccess } from '#src/server/marine-licence/consultations/utils.js'
-import { CONSULTATION_TYPE_CODE } from '#src/server/common/constants/marine-licence.js'
+import {
+  getAssignSuccess,
+  getConsultationsPath
+} from '#src/server/marine-licence/consultations/utils.js'
+import {
+  CONSULTATION_TYPE_CODE,
+  CONSULTATION_VIEW
+} from '#src/server/common/constants/marine-licence.js'
 import { buildConsultationDetailsViewModel } from '#src/server/marine-licence/consultation-details/utils.js'
 
 export const notificationOfApplicationViewRoute =
@@ -70,13 +75,16 @@ const createConsultationPageController = (consultationType, viewRoute) => ({
       getUsers: () => users
     })
     const viewModel = buildConsultationDetailsViewModel(consultation, users)
+    const consultationView = viewModel.isClosed
+      ? CONSULTATION_VIEW.CLOSED
+      : CONSULTATION_VIEW.OPEN
 
     return h.view(viewRoute, {
       ...viewModel,
       pageTitle: viewModel.heading,
       marineLicenceId,
       canRespond: canRespond(consultation, userSession),
-      consulteeResponse: consultation.response,
+      consultationView,
       viewApplicationLink: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS}/${marineLicenceId}`,
       responseLink:
         marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_RESPONSE.replace(
@@ -85,7 +93,7 @@ const createConsultationPageController = (consultationType, viewRoute) => ({
         ),
       assignPath:
         marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
-      backLink: routes.CONSULTATIONS,
+      backLink: getConsultationsPath(consultationView),
       assignSuccess
     })
   }

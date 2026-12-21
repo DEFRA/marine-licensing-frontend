@@ -28,10 +28,12 @@ describe('#consultation-details', () => {
   const marineLicenceId = consultation.id
   const request = createMockRequest({ params: { marineLicenceId } })
 
-  const mockGetConsultation = (consultationType) =>
+  const mockGetConsultation = (consultationType, overrides = {}) =>
     authenticatedGetRequestMock.mockResolvedValueOnce({
       payload: {
-        value: { consultation: { ...consultation, consultationType } }
+        value: {
+          consultation: { ...consultation, consultationType, ...overrides }
+        }
       }
     })
 
@@ -90,7 +92,7 @@ describe('#consultation-details', () => {
         pageTitle: 'Page heading',
         marineLicenceId,
         canRespond: true,
-        consulteeResponse: undefined,
+        consultationView: 'open',
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
         assignPath: '/marine-licence/assign-consultation',
@@ -116,7 +118,7 @@ describe('#consultation-details', () => {
         pageTitle: 'Page heading',
         marineLicenceId,
         canRespond: true,
-        consulteeResponse: undefined,
+        consultationView: 'open',
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
         assignPath: '/marine-licence/assign-consultation',
@@ -142,6 +144,29 @@ describe('#consultation-details', () => {
         requestForAdviceViewRoute,
         expect.objectContaining({ canRespond: false })
       )
+    }
+  )
+
+  test.each([
+    ['REQUEST_FOR_ADVICE', requestForAdviceController],
+    ['APPLICATION_NOTIFICATION', notificationOfApplicationController]
+  ])(
+    'Should render a closed %s read-only, going back to the closed dashboard',
+    async (consultationType, controller) => {
+      vi.mocked(buildConsultationDetailsViewModel).mockReturnValue({
+        ...viewModel,
+        isClosed: true
+      })
+      mockGetConsultation(consultationType, { isClosed: true })
+      const h = { view: vi.fn() }
+
+      await controller.handler(request, h)
+
+      expect(h.view.mock.calls[0][1]).toMatchObject({
+        canRespond: false,
+        consultationView: 'closed',
+        backLink: '/consultations/closed'
+      })
     }
   )
 

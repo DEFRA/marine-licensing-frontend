@@ -1,10 +1,12 @@
 import {
+  buildStatusNavigation,
   buildTableHeadings,
-  fetchConsultations,
   formatConsultationsForDisplay,
+  getAssignErrors,
   getAssignSuccess,
   toConsultationViewModel
 } from '#src/server/marine-licence/consultations/utils.js'
+import { loadConsultations } from '#src/server/marine-licence/consultations/load-consultations.js'
 import {
   getAreaOptions,
   getAssigneeOptions,
@@ -17,25 +19,21 @@ import {
   pickFilters
 } from '#src/server/marine-licence/consultations/filters.js'
 import {
-  compareText,
   parseSortQuery,
   sortConsultations
 } from '#src/server/marine-licence/consultations/sort.js'
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
-import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import {
   marineLicenceConsultationDetailsRoutes,
   routes
 } from '#src/server/common/constants/routes.js'
-import {
-  CONSULTATIONS_ERROR_KEY,
-  CONSULTATIONS_FILTER_SESSION_KEY
-} from '#src/server/common/constants/cache.js'
-import { errorDescriptionByFieldName } from '#src/server/common/helpers/errors.js'
-import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
+import { CONSULTATIONS_FILTER_SESSION_KEY } from '#src/server/common/constants/cache.js'
 import { statusCodes } from '#src/server/common/constants/status-codes.js'
 import { isClientSideFetchRequest } from '#src/server/common/helpers/is-client-side-fetch-request.js'
-import { CONSULTATION_FILTER_SHOW } from '#src/server/common/constants/marine-licence.js'
+import {
+  CONSULTATION_FILTER_SHOW,
+  CONSULTATION_VIEW
+} from '#src/server/common/constants/marine-licence.js'
 import { consultationsFilterSchema } from '#src/server/marine-licence/consultations/schema.js'
 
 export const CONSULTATIONS_VIEW_ROUTE = 'marine-licence/consultations/index'
@@ -44,31 +42,6 @@ export const CONSULTATIONS_RESULTS_VIEW_ROUTE =
 
 const CONSULTATIONS_PAGE_TITLE = 'Consultations'
 const RESULTS_ANCHOR = '#app-consultation-results'
-const FETCH_ERROR = 'Error fetching consultations'
-
-const getAssignErrors = (request) => {
-  const errorSummary = request.yar.flash(CONSULTATIONS_ERROR_KEY)
-
-  if (!errorSummary.length) {
-    return {}
-  }
-
-  return { errorSummary, errors: errorDescriptionByFieldName(errorSummary) }
-}
-
-const fetchConsultationsOrEmpty = async (request, filters) => {
-  try {
-    return await fetchConsultations(request, filters)
-  } catch (error) {
-    request.logger.error({ err: error }, FETCH_ERROR)
-    return {
-      consultations: [],
-      openCount: 0,
-      assignees: [],
-      appliedFilters: filters
-    }
-  }
-}
 
 const toSortParams = ({ sort, order }) => {
   const params = new URLSearchParams()
@@ -95,33 +68,16 @@ const getClearHref = (sortQuery) => {
   return `${routes.CONSULTATIONS}?${params}`
 }
 
-const toAssignees = (assigneeIds, users) =>
-  assigneeIds
-    .map((contactId) => ({ contactId, name: users[contactId] ?? '' }))
-    .sort((a, b) => compareText(a.name, b.name))
-
-const loadConsultations = async (request, filters) => {
-  const userSession = await getUserSession(request, request.state?.userSession)
-  const result = await fetchConsultationsOrEmpty(request, filters)
-  const users = await getConsultationUsers(
-    request,
-    userSession?.organisationId,
-    [
-      ...result.consultations.map(({ assignedTo }) => assignedTo),
-      ...result.assignees
-    ]
-  )
-
-  return {
-    ...result,
-    assignees: toAssignees(result.assignees, users),
+const buildViewModel = (
+  {
+    consultations,
+    openCount,
+    closedCount,
+    assignees,
+    appliedFilters,
     users,
     userSession
-  }
-}
-
-const buildViewModel = (
-  { consultations, openCount, assignees, appliedFilters, users, userSession },
+  },
   sortQuery
 ) => {
   const now = new Date()
@@ -133,10 +89,15 @@ const buildViewModel = (
   )
 
   return {
-    openConsultationsPath: routes.CONSULTATIONS,
+    statusNavigation: buildStatusNavigation({
+      openCount,
+      closedCount,
+      view: CONSULTATION_VIEW.OPEN
+    }),
+    consultationView: CONSULTATION_VIEW.OPEN,
+    tableCaption: 'Open consultations',
     assignPath:
       marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_ASSIGN,
-    openCount,
     organisationName,
     sortState,
     headings: buildTableHeadings(sortState),

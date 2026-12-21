@@ -8,7 +8,8 @@ import {
 import {
   CONSULTATION_STATUS,
   CONSULTATION_STATUS_CODE,
-  CONSULTATION_TYPE
+  CONSULTATION_TYPE,
+  CONSULTATION_VIEW
 } from '#src/server/common/constants/marine-licence.js'
 import {
   getClosingCountdown,
@@ -23,8 +24,10 @@ import {
 } from '#src/server/marine-licence/consultations/sort.js'
 import {
   ASSIGN_ACTION,
-  CONSULTATION_ASSIGN_SUCCESS_KEY
+  CONSULTATION_ASSIGN_SUCCESS_KEY,
+  CONSULTATIONS_ERROR_KEY
 } from '#src/server/common/constants/cache.js'
+import { errorDescriptionByFieldName } from '#src/server/common/helpers/errors.js'
 
 const DISPLAY_DATE_FORMAT = 'D MMM YYYY'
 export const LONG_DATE_FORMAT = 'D MMMM YYYY'
@@ -81,17 +84,50 @@ export const getAssignSuccess = async (
   }
 }
 
-export const fetchConsultations = async (request, filters) => {
+export const getAssignErrors = (request) => {
+  const errorSummary = request.yar.flash(CONSULTATIONS_ERROR_KEY)
+
+  if (!errorSummary.length) {
+    return {}
+  }
+
+  return { errorSummary, errors: errorDescriptionByFieldName(errorSummary) }
+}
+
+export const getConsultationsPath = (view) =>
+  view === CONSULTATION_VIEW.CLOSED
+    ? routes.CONSULTATIONS_CLOSED
+    : routes.CONSULTATIONS
+
+export const buildStatusNavigation = ({ openCount, closedCount, view }) => [
+  {
+    text: `Open (${openCount})`,
+    href: routes.CONSULTATIONS,
+    active: view !== CONSULTATION_VIEW.CLOSED
+  },
+  {
+    text: `Closed (${closedCount})`,
+    href: routes.CONSULTATIONS_CLOSED,
+    active: view === CONSULTATION_VIEW.CLOSED
+  }
+]
+
+export const fetchConsultations = async (
+  request,
+  filters,
+  view = CONSULTATION_VIEW.OPEN
+) => {
   const { payload } = await authenticatedPostRequest(
     request,
     apiRoutes.GET_CONSULTATIONS,
-    filters
+    { ...filters, view }
   )
   const value = payload?.value ?? {}
 
   return {
     consultations: value.consultations ?? [],
     openCount: value.openCount ?? 0,
+    closedCount: value.closedCount ?? 0,
     assignees: value.assignees ?? [],
     appliedFilters: value.appliedFilters ?? filters
   }
@@ -148,14 +184,15 @@ export const getMarinePlanAreaCell = ({ marinePlanAreas }) =>
 
 export const getClosingDateCell = (
   { closingDate, consultationType, daysUntilClosing },
-  dateFormat = DISPLAY_DATE_FORMAT
+  { dateFormat = DISPLAY_DATE_FORMAT, showCountdown = true } = {}
 ) => {
   if (!closingDate) {
     return EMPTY_CELL
   }
 
   const formattedDate = closingDate.format(dateFormat)
-  const countdown = getClosingCountdown(consultationType, daysUntilClosing)
+  const countdown =
+    showCountdown && getClosingCountdown(consultationType, daysUntilClosing)
 
   if (!countdown) {
     return { text: formattedDate }
@@ -183,7 +220,10 @@ const getSelectCell = ({ id, projectName }, index) => {
   }
 }
 
-export const formatConsultationsForDisplay = (consultations) =>
+export const formatConsultationsForDisplay = (
+  consultations,
+  { showCountdown = true } = {}
+) =>
   consultations.map((consultation, index) => [
     getSelectCell(consultation, index),
     getApplicationNameCell(consultation),
@@ -191,7 +231,7 @@ export const formatConsultationsForDisplay = (consultations) =>
     getMarinePlanAreaCell(consultation),
     { text: CONSULTATION_TYPE[consultation.consultationType] || '-' },
     getConsultationStatusCell(consultation.consultationStatus),
-    getClosingDateCell(consultation),
+    getClosingDateCell(consultation, { showCountdown }),
     {
       text: consultation.receivedDate
         ? consultation.receivedDate.format(DISPLAY_DATE_FORMAT)
@@ -227,14 +267,12 @@ const SORT_ARROW_PATHS = {
 const getSortArrow = (ariaSort) =>
   `<svg width="22" height="22" focusable="false" aria-hidden="true" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">${SORT_ARROW_PATHS[ariaSort]}</svg>`
 
-const buildSortableHeading = ({ text, sortKey }, { sort, order }) => {
+const buildSortableHeading = ({ text, sortKey }, { sort, order }, basePath) => {
   const isActive = sortKey === sort
   const nextOrder =
     isActive && order === SORT_ORDER.ASC ? SORT_ORDER.DESC : SORT_ORDER.ASC
   const ariaSort = isActive ? ARIA_SORT[order] : 'none'
-  const href = escapeHtml(
-    `${routes.CONSULTATIONS}?sort=${sortKey}&order=${nextOrder}`
-  )
+  const href = escapeHtml(`${basePath}?sort=${sortKey}&order=${nextOrder}`)
 
   return {
     html: `<a href="${href}" class="govuk-link govuk-link--no-visited-state app-sort-link">${text}${getSortArrow(ariaSort)}</a>`,
@@ -247,11 +285,14 @@ const SELECT_ALL_HEADING = {
   attributes: { id: 'select-all' }
 }
 
-export const buildTableHeadings = (sortState) => [
+export const buildTableHeadings = (
+  sortState,
+  basePath = routes.CONSULTATIONS
+) => [
   SELECT_ALL_HEADING,
   ...TABLE_COLUMNS.map((column) =>
     column.sortKey
-      ? buildSortableHeading(column, sortState)
+      ? buildSortableHeading(column, sortState, basePath)
       : { text: column.text }
   )
 ]

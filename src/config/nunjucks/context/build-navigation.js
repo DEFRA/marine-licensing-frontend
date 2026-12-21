@@ -7,7 +7,8 @@ import { isConsulteeUser } from '#src/server/common/helpers/user-session-utils.j
 const getNavItem = (request, text, href) => ({
   text,
   href,
-  active: request?.path === href
+  active:
+    request?.path === href || Boolean(request?.path?.startsWith(`${href}/`))
 })
 
 export const buildNavigation = (request) => {

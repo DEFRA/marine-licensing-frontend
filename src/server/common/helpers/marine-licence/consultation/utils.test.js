@@ -40,6 +40,15 @@ describe('#canRespond', () => {
     )
   })
 
+  test('Should return false when the consultation is closed', () => {
+    expect(
+      canRespond(
+        { ...consultation, isClosed: true },
+        { contactId: 'contact-1' }
+      )
+    ).toBe(false)
+  })
+
   test('Should return false when already responded', () => {
     expect(
       canRespond(

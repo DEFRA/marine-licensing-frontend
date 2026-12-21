@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import Wreck from '@hapi/wreck'
 import {
-  getFromPublicRegister,
+  getOpenRegisterEntry,
   publicRegisterCommentController,
   publicRegisterCommentSubmitController,
   PUBLIC_REGISTER_COMMENT_VIEW_ROUTE
@@ -15,7 +15,7 @@ describe('#publicRegisterComment', () => {
   const entry = {
     recordReference: 'MLA/2026/00001',
     projectName,
-    closingDate: '2099-01-31T00:00:00.000Z'
+    isOpenForComments: true
   }
 
   const createH = () => {
@@ -35,18 +35,18 @@ describe('#publicRegisterComment', () => {
     vi.restoreAllMocks()
   })
 
-  describe('#getFromPublicRegister', () => {
+  describe('#getOpenRegisterEntry', () => {
     test('Should return the entry while the consultation is open', async () => {
-      expect(await getFromPublicRegister(applicationReference)).toEqual(entry)
+      expect(await getOpenRegisterEntry(applicationReference)).toEqual(entry)
     })
 
     test('Should throw forbidden when the consultation has closed', async () => {
       vi.mocked(Wreck.get).mockResolvedValueOnce({
-        payload: { ...entry, closingDate: '2020-01-01T00:00:00.000Z' }
+        payload: { ...entry, isOpenForComments: false }
       })
 
       await expect(
-        getFromPublicRegister(applicationReference)
+        getOpenRegisterEntry(applicationReference)
       ).rejects.toMatchObject({ output: { statusCode: 403 } })
     })
   })

@@ -27,7 +27,7 @@ describe('Public register comment', () => {
       payload: {
         recordReference: applicationReference,
         projectName,
-        closingDate: '2099-01-31T00:00:00.000Z'
+        isOpenForComments: true
       }
     })
 
@@ -70,7 +70,7 @@ describe('Public register comment', () => {
       payload: {
         recordReference: applicationReference,
         projectName,
-        closingDate: '2020-01-01T00:00:00.000Z'
+        isOpenForComments: false
       }
     })
 

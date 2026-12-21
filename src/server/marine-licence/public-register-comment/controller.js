@@ -6,10 +6,7 @@ import {
   publicRegisterCommentErrorMessages,
   publicRegisterCommentSettings
 } from '#src/server/common/validation/public-register-comment/constants.js'
-import {
-  getFromPublicRegister,
-  isConsultationOpen
-} from '#src/server/public-register/utils.js'
+import { getFromPublicRegister } from '#src/server/public-register/utils.js'
 import { viewMarineLicencePublicParamsSchema } from '#src/server/marine-licence/view-marine-licence-public/schema.js'
 
 export const PUBLIC_REGISTER_COMMENT_VIEW_ROUTE =
@@ -18,10 +15,10 @@ export const PUBLIC_REGISTER_COMMENT_VIEW_ROUTE =
 const getBackLink = (request) =>
   `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${request.params.applicationReference}`
 
-export const getFromPublicRegister = async (applicationReference) => {
+export const getOpenRegisterEntry = async (applicationReference) => {
   const entry = await getFromPublicRegister(applicationReference)
 
-  if (!isConsultationOpen(entry.closingDate)) {
+  if (!entry.isOpenForComments) {
     throw Boom.forbidden('Consultation has closed')
   }
 
@@ -37,7 +34,7 @@ export const publicRegisterCommentController = {
     }
   },
   async handler(request, h) {
-    const entry = await getFromPublicRegister(
+    const entry = await getOpenRegisterEntry(
       request.params.applicationReference
     )
 
@@ -61,7 +58,7 @@ export const publicRegisterCommentSubmitController = {
           return Boom.forbidden()
         }
 
-        const entry = await getFromPublicRegister(
+        const entry = await getOpenRegisterEntry(
           request.params.applicationReference
         )
 
@@ -77,7 +74,7 @@ export const publicRegisterCommentSubmitController = {
     }
   },
   async handler(request, h) {
-    const entry = await getFromPublicRegister(
+    const entry = await getOpenRegisterEntry(
       request.params.applicationReference
     )
 

@@ -13,11 +13,15 @@ describe('#getPublicViewDetailsUrl', () => {
     )
   })
 
-  test('returns the marine licence public view details route', () => {
+  test('returns the marine licence public view details route by reference', () => {
     expect(
-      getPublicViewDetailsUrl(PROJECT_TYPE.MARINE_LICENCE, 'licence-123')
+      getPublicViewDetailsUrl(
+        PROJECT_TYPE.MARINE_LICENCE,
+        'licence-123',
+        'MLA/2026/10001'
+      )
     ).toBe(
-      `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/licence-123`
+      `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/MLA-2026-10001`
     )
   })
 

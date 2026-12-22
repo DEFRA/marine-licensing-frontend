@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import Boom from '@hapi/boom'
 import { MarineLicenceService } from './marine-licence.service.js'
 import { errorMessages } from '#src/server/common/constants/error-messages.js'
 import { createLogger } from '#src/server/common/helpers/logging/logger.js'
@@ -266,117 +267,41 @@ describe('MarineLicenceService', () => {
     })
   })
 
-  describe('getPublicMarineLicenceById', () => {
-    const validId = '507f1f77bcf86cd799439011'
+  describe('getPublicMarineLicenceByReference', () => {
+    const urlReference = 'MLA-2026-10264'
 
     beforeEach(() => {
       service = new MarineLicenceService(mockRequest, mockLogger)
     })
 
-    describe('successful scenarios', () => {
-      test('should return marine licence data for valid ID using public endpoint', async () => {
-        const expectedMarineLicence = {
-          id: validId,
-          projectName: 'Test Project',
-          applicationReference: 'ML/2024/12345'
-        }
+    test('should fetch from the public by-reference endpoint', async () => {
+      const expectedMarineLicence = {
+        id: '507f1f77bcf86cd799439011',
+        applicationReference: 'MLA/2026/10264'
+      }
 
-        vi.mocked(authenticatedGetRequest).mockResolvedValue({
-          payload: {
-            message: 'success',
-            value: expectedMarineLicence
-          }
-        })
-
-        const result = await service.getPublicMarineLicenceById(validId)
-
-        expect(authenticatedGetRequest).toHaveBeenCalledWith(
-          mockRequest,
-          `/public/marine-licence/${validId}`
-        )
-        expect(result).toEqual(expectedMarineLicence)
-        expect(mockLogger.error).not.toHaveBeenCalled()
+      vi.mocked(authenticatedGetRequest).mockResolvedValue({
+        payload: { message: 'success', value: expectedMarineLicence }
       })
+
+      const result =
+        await service.getPublicMarineLicenceByReference(urlReference)
+
+      expect(authenticatedGetRequest).toHaveBeenCalledWith(
+        mockRequest,
+        `/public/marine-licence/${urlReference}`
+      )
+      expect(result).toEqual(expectedMarineLicence)
     })
 
-    describe('invalid ID validation', () => {
-      test.each([
-        ['null', null],
-        ['undefined', undefined],
-        ['empty string', '']
-      ])('should throw when ID is %s', async (_label, invalidId) => {
-        await expect(
-          service.getPublicMarineLicenceById(invalidId)
-        ).rejects.toThrow(errorMessages.MARINE_LICENCE_NOT_FOUND)
+    test('should propagate a 403 from the API', async () => {
+      vi.mocked(authenticatedGetRequest).mockRejectedValue(
+        Boom.forbidden('Not authorised to request this resource')
+      )
 
-        expect(mockLogger.error).toHaveBeenCalledWith(
-          {
-            event: {
-              action: 'get-marine-licence-data',
-              outcome: 'failure',
-              reason: errorMessages.MARINE_LICENCE_NOT_FOUND
-            }
-          },
-          `${errorMessages.MARINE_LICENCE_NOT_FOUND} does not have id or applicationReference`
-        )
-        expect(authenticatedGetRequest).not.toHaveBeenCalled()
-      })
-    })
-
-    describe('API response errors', () => {
-      test('should throw error when API response message is not success', async () => {
-        vi.mocked(authenticatedGetRequest).mockResolvedValue({
-          payload: {
-            message: 'error',
-            value: null
-          }
-        })
-
-        await expect(
-          service.getPublicMarineLicenceById(validId)
-        ).rejects.toThrow(errorMessages.MARINE_LICENCE_DATA_NOT_FOUND)
-
-        expect(mockLogger.error).toHaveBeenCalledWith(
-          {
-            event: {
-              action: 'get-marine-licence-data',
-              outcome: 'failure',
-              reference: validId,
-              reason: errorMessages.MARINE_LICENCE_DATA_NOT_FOUND
-            }
-          },
-          `${errorMessages.MARINE_LICENCE_DATA_NOT_FOUND} for ${validId}`
-        )
-      })
-
-      test('should throw error when API response value is null', async () => {
-        vi.mocked(authenticatedGetRequest).mockResolvedValue({
-          payload: {
-            message: 'success',
-            value: null
-          }
-        })
-
-        await expect(
-          service.getPublicMarineLicenceById(validId)
-        ).rejects.toThrow(errorMessages.MARINE_LICENCE_DATA_NOT_FOUND)
-      })
-    })
-
-    describe('network errors', () => {
-      test('should propagate network errors from authenticatedGetRequest', async () => {
-        const networkError = new Error('Network timeout')
-        vi.mocked(authenticatedGetRequest).mockRejectedValue(networkError)
-
-        await expect(
-          service.getPublicMarineLicenceById(validId)
-        ).rejects.toThrow('Network timeout')
-
-        expect(authenticatedGetRequest).toHaveBeenCalledWith(
-          mockRequest,
-          `/public/marine-licence/${validId}`
-        )
-      })
+      await expect(
+        service.getPublicMarineLicenceByReference(urlReference)
+      ).rejects.toMatchObject({ output: { statusCode: 403 } })
     })
   })
 

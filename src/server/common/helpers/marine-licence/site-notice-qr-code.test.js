@@ -6,53 +6,57 @@ import {
   SITE_NOTICE_QR_CODE_DEFAULT_SIZE
 } from '#src/server/common/helpers/marine-licence/site-notice-qr-code.js'
 
-const marineLicenceId = '6a7c4c11726ee5b252f27321'
+const applicationReference = 'MLA/2026/10001'
+const urlReference = 'MLA-2026-10001'
 const cdpTestBaseUrl =
   'https://marine-licensing-frontend.test.cdp-int.defra.cloud'
-const cdpTestPublicUrl = `${cdpTestBaseUrl}/marine-licence/view-public-details/${marineLicenceId}`
+const cdpTestPublicUrl = `${cdpTestBaseUrl}/marine-licence/view-public-details/${urlReference}`
 
 describe('#getPublicViewDetailsAbsoluteUrl', () => {
   test('builds the public view details URL from the base URL', () => {
     expect(
-      getPublicViewDetailsAbsoluteUrl(marineLicenceId, cdpTestBaseUrl)
+      getPublicViewDetailsAbsoluteUrl(applicationReference, cdpTestBaseUrl)
     ).toBe(cdpTestPublicUrl)
   })
 
   test('ignores trailing slashes on the base URL', () => {
     expect(
-      getPublicViewDetailsAbsoluteUrl(marineLicenceId, `${cdpTestBaseUrl}//`)
+      getPublicViewDetailsAbsoluteUrl(
+        applicationReference,
+        `${cdpTestBaseUrl}//`
+      )
     ).toBe(cdpTestPublicUrl)
   })
 
   test('keeps a path prefix on the base URL', () => {
     expect(
       getPublicViewDetailsAbsoluteUrl(
-        marineLicenceId,
+        applicationReference,
         'https://example.gov.uk/apply/'
       )
     ).toBe(
-      `https://example.gov.uk/apply/marine-licence/view-public-details/${marineLicenceId}`
+      `https://example.gov.uk/apply/marine-licence/view-public-details/${urlReference}`
     )
   })
 
-  test('URL-encodes the id', () => {
+  test('URL-encodes the reference', () => {
     expect(
       getPublicViewDetailsAbsoluteUrl('../../admin?x#y', cdpTestBaseUrl)
     ).toBe(
-      `${cdpTestBaseUrl}/marine-licence/view-public-details/..%2F..%2Fadmin%3Fx%23y`
+      `${cdpTestBaseUrl}/marine-licence/view-public-details/..-..-admin%3Fx%23y`
     )
   })
 
   test('uses appBaseUrl from config by default', () => {
-    expect(getPublicViewDetailsAbsoluteUrl(marineLicenceId)).toBe(
-      `${config.get('appBaseUrl')}/marine-licence/view-public-details/${marineLicenceId}`
+    expect(getPublicViewDetailsAbsoluteUrl(applicationReference)).toBe(
+      `${config.get('appBaseUrl')}/marine-licence/view-public-details/${urlReference}`
     )
   })
 
   test('throws when the base URL has no scheme', () => {
     expect(() =>
       getPublicViewDetailsAbsoluteUrl(
-        marineLicenceId,
+        applicationReference,
         'marine-licensing-frontend.test.cdp-int.defra.cloud'
       )
     ).toThrow(TypeError)

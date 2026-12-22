@@ -88,7 +88,11 @@ export const formatEntriesForDisplay = (entries) =>
     const applicationReference =
       asDisplayString(entry.applicationReference) || '-'
     const dateSubmitted = asDisplayString(entry.dateSubmitted)
-    const viewUrl = getPublicViewDetailsUrl(applicationType, applicationId)
+    const viewUrl = getPublicViewDetailsUrl(
+      applicationType,
+      applicationId,
+      asDisplayString(entry.applicationReference)
+    )
 
     return [
       { text: applicationReference },

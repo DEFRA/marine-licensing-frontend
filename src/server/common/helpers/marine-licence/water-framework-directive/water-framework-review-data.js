@@ -30,6 +30,10 @@ const getDisplayValue = (key, value) => {
     return 'No'
   }
 
+  if (typeof value === 'string') {
+    return value
+  }
+
   if (key === 'uploadedFile') {
     const { filename } = value
     return filename

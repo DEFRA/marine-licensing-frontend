@@ -2,7 +2,7 @@
 
 <form method="POST" action="{{ assignPath }}" novalidate>
   <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
-  <input type="hidden" name="consultationIds" value="{{ marineLicenceId }}" />
+  <input type="hidden" name="consultationIds" value="{{ consultationId }}" />
 
   <div class="govuk-button-group">
     {% if canRespond %}

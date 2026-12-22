@@ -170,6 +170,9 @@ describe('Consultation details', () => {
       expect(
         queryByRole(document, 'button', { name: 'Respond to this application' })
       ).toBeNull()
+      expect(
+        queryByRole(document, 'heading', { name: 'If you need to respond' })
+      ).toBeNull()
 
       expect(
         getByRole(document, 'heading', { name: 'Your response' })

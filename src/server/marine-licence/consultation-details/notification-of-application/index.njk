@@ -25,9 +25,11 @@
 
     {% include "marine-licence/consultation-details/partials/about-sections.njk" %}
 
-    <h2 class="govuk-heading-m">If you need to respond</h2>
+    {% if canRespond %}
+      <h2 class="govuk-heading-m">If you need to respond</h2>
 
-    <p class="govuk-body">The closing date for responses is {{ closingDateText }}. We will consider any responses we receive by then when we make our decision.</p>
+      <p class="govuk-body">The closing date for responses is {{ closingDateText }}. We will consider any responses we receive by then when we make our decision.</p>
+    {% endif %}
 
     {% if consulteeResponse %}
       <h2 class="govuk-heading-m">Your response</h2>

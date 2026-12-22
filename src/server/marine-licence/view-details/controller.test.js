@@ -33,6 +33,8 @@ const createSubmittedMarineLicence = (overrides = {}) => ({
   ...overrides
 })
 
+const urlReference = 'MLA-2026-10001'
+
 describe('marine-licence view details controller', () => {
   const getServer = setupTestServer()
   let mockMarineLicenceService
@@ -42,7 +44,7 @@ describe('marine-licence view details controller', () => {
       getMarineLicenceById: vi
         .fn()
         .mockResolvedValue(mockSubmittedMarineLicenceApplication),
-      getPublicMarineLicenceById: vi
+      getPublicMarineLicenceByReference: vi
         .fn()
         .mockResolvedValue(mockSubmittedMarineLicenceApplication)
     }
@@ -241,26 +243,26 @@ describe('marine-licence view details controller', () => {
     })
   })
 
-  describe(`GET /marine-licence/view-public-details/{marineLicenceId}`, () => {
+  describe(`GET /marine-licence/view-public-details/{applicationReference}`, () => {
     describe('successful scenarios', () => {
       test('should return 200 for a valid submitted marine licence', async () => {
         const { statusCode } = await makeGetRequest({
-          url: `/marine-licence/view-public-details/${mockMarineLicenceApplication.id}`,
+          url: `/marine-licence/view-public-details/${urlReference}`,
           server: getServer()
         })
 
         expect(statusCode).toBe(200)
       })
 
-      test('should call getPublicMarineLicenceById not getMarineLicenceById', async () => {
+      test('should call getPublicMarineLicenceByReference not getMarineLicenceById', async () => {
         await makeGetRequest({
-          url: `/marine-licence/view-public-details/${mockMarineLicenceApplication.id}`,
+          url: `/marine-licence/view-public-details/${urlReference}`,
           server: getServer()
         })
 
         expect(
-          mockMarineLicenceService.getPublicMarineLicenceById
-        ).toHaveBeenCalledWith(mockMarineLicenceApplication.id)
+          mockMarineLicenceService.getPublicMarineLicenceByReference
+        ).toHaveBeenCalledWith(urlReference)
         expect(
           mockMarineLicenceService.getMarineLicenceById
         ).not.toHaveBeenCalled()
@@ -271,14 +273,16 @@ describe('marine-licence view details controller', () => {
       test('should call view with backLink null and the application reference caption for public view', async () => {
         const marineLicence = createSubmittedMarineLicence()
         const mockServiceInstance = {
-          getPublicMarineLicenceById: vi.fn().mockResolvedValue(marineLicence)
+          getPublicMarineLicenceByReference: vi
+            .fn()
+            .mockResolvedValue(marineLicence)
         }
 
         vi.mocked(getMarineLicenceService).mockReturnValue(mockServiceInstance)
 
         const mockRequest = {
-          path: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${mockMarineLicenceApplication.id}`,
-          params: { marineLicenceId: mockMarineLicenceApplication.id },
+          path: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${urlReference}`,
+          params: { applicationReference: urlReference },
           logger: { error: vi.fn() }
         }
         const mockH = { view: vi.fn() }
@@ -286,8 +290,8 @@ describe('marine-licence view details controller', () => {
         await viewDetailsController.handler(mockRequest, mockH)
 
         expect(
-          mockServiceInstance.getPublicMarineLicenceById
-        ).toHaveBeenCalledWith(mockMarineLicenceApplication.id)
+          mockServiceInstance.getPublicMarineLicenceByReference
+        ).toHaveBeenCalledWith(urlReference)
         expect(mockH.view).toHaveBeenCalledWith(
           VIEW_DETAILS_VIEW_ROUTE,
           expect.objectContaining({
@@ -311,14 +315,16 @@ describe('marine-licence view details controller', () => {
 
         const marineLicence = createSubmittedMarineLicence()
         const mockServiceInstance = {
-          getPublicMarineLicenceById: vi.fn().mockResolvedValue(marineLicence)
+          getPublicMarineLicenceByReference: vi
+            .fn()
+            .mockResolvedValue(marineLicence)
         }
 
         vi.mocked(getMarineLicenceService).mockReturnValue(mockServiceInstance)
 
         const mockRequest = {
-          path: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${mockMarineLicenceApplication.id}`,
-          params: { marineLicenceId: mockMarineLicenceApplication.id },
+          path: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${urlReference}`,
+          params: { applicationReference: urlReference },
           logger: { error: vi.fn() }
         }
         const mockH = { view: vi.fn() }
@@ -375,16 +381,28 @@ describe('marine-licence view details controller', () => {
 
     describe('error scenarios', () => {
       test('should propagate 403 when public endpoint returns forbidden', async () => {
-        mockMarineLicenceService.getPublicMarineLicenceById.mockRejectedValue(
+        mockMarineLicenceService.getPublicMarineLicenceByReference.mockRejectedValue(
           Boom.forbidden('Forbidden')
         )
 
         const { statusCode } = await makeGetRequest({
-          url: `/marine-licence/view-public-details/${mockMarineLicenceApplication.id}`,
+          url: `/marine-licence/view-public-details/${urlReference}`,
           server: getServer()
         })
 
         expect(statusCode).toBe(403)
+      })
+
+      test('should return 403 without calling the service for a malformed reference', async () => {
+        const { statusCode } = await makeGetRequest({
+          url: '/marine-licence/view-public-details/not-a-reference',
+          server: getServer()
+        })
+
+        expect(statusCode).toBe(403)
+        expect(
+          mockMarineLicenceService.getPublicMarineLicenceByReference
+        ).not.toHaveBeenCalled()
       })
     })
   })

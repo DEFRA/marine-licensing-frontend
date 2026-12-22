@@ -20,7 +20,7 @@ describe('content groups', () => {
       'view details'
     ],
     [
-      `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/{marineLicenceId}`,
+      `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/{applicationReference}`,
       'view details'
     ],
     [

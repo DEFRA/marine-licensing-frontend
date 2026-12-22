@@ -129,7 +129,7 @@ describe('#siteNoticePrintController (integration)', () => {
   test('shows a QR code and plain-text URL for this application in this environment', async () => {
     const { document } = await getPage()
 
-    const publicUrl = `${config.get('appBaseUrl')}${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${marineLicenceId}`
+    const publicUrl = `${config.get('appBaseUrl')}${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${reference.replaceAll('/', '-')}`
     const qrCode = document.querySelector('[data-testid="site-notice-qr-code"]')
 
     expect(qrCode.getAttribute('role')).toBe('img')

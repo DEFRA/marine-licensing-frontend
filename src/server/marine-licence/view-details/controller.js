@@ -43,7 +43,7 @@ const getApplicantBackLink = (status, marineLicenceId) => {
 
 const getServiceMethod = ({ isPublicView, isConsulteeView }) => {
   if (isPublicView) {
-    return 'getPublicMarineLicenceById'
+    return 'getPublicMarineLicenceByReference'
   }
 
   if (isConsulteeView) {
@@ -55,17 +55,17 @@ const getServiceMethod = ({ isPublicView, isConsulteeView }) => {
 
 const fetchViewableMarineLicence = async (
   request,
-  marineLicenceId,
+  lookupKey,
   serviceMethod
 ) => {
   const service = getMarineLicenceService(request)
-  const marineLicence = await service[serviceMethod](marineLicenceId)
+  const marineLicence = await service[serviceMethod](lookupKey)
 
   if (!isProjectViewable(marineLicence)) {
     request.logger.error(
       {
         tenant: {
-          message: `id: ${marineLicenceId}, status: ${marineLicence.status}, hasApplicationReference: ${!!marineLicence.applicationReference}`
+          message: `id: ${lookupKey}, status: ${marineLicence.status}, hasApplicationReference: ${!!marineLicence.applicationReference}`
         }
       },
       errorMessages.MARINE_LICENCE_NOT_SUBMITTED
@@ -133,7 +133,7 @@ const buildViewModel = async ({
 
 export const viewDetailsController = {
   async handler(request, h) {
-    const { marineLicenceId } = request.params
+    const { marineLicenceId, applicationReference } = request.params
 
     const isPublicView = request.path.startsWith(
       marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC
@@ -146,7 +146,7 @@ export const viewDetailsController = {
     try {
       const marineLicence = await fetchViewableMarineLicence(
         request,
-        marineLicenceId,
+        isPublicView ? applicationReference : marineLicenceId,
         getServiceMethod({ isPublicView, isConsulteeView })
       )
 

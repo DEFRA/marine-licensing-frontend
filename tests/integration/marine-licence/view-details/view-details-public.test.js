@@ -18,6 +18,13 @@ import { getCardRow } from './utils.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 
+const urlReference =
+  mockSubmittedMarineLicenceApplication.applicationReference.replaceAll(
+    '/',
+    '-'
+  )
+const publicUrl = `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${urlReference}`
+
 describe('Marine Licence View Details', () => {
   const getServer = setupTestServer()
   let document
@@ -28,7 +35,7 @@ describe('Marine Licence View Details', () => {
   ) => {
     mockMarineLicence(marineLicence)
     return loadPage({
-      requestUrl: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_PUBLIC}/${mockSubmittedMarineLicenceApplication.id}`,
+      requestUrl: publicUrl,
       server
     })
   }

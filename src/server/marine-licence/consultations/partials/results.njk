@@ -6,6 +6,7 @@
 
 <form method="POST" action="{{ assignPath }}" id="app-assign-consultations-form" novalidate>
   <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+  <input type="hidden" name="consultationView" value="{{ consultationView }}" />
 
   {% if consultations.length > 0 %}
     <div class="govuk-form-group{% if errors.consultationIds %} govuk-form-group--error{% endif %}">
@@ -13,9 +14,9 @@
         {{ govukErrorMessage({ text: errors.consultationIds.text }) }}
       {% endif %}
 
-      {% call mojScrollablePane({ label: "Open consultations" }) %}
+      {% call mojScrollablePane({ label: tableCaption }) %}
         {{ govukTable({
-          caption: "Open consultations",
+          caption: tableCaption,
           captionClasses: "govuk-visually-hidden",
           classes: "app-consultations-table",
           attributes: { "data-module": "moj-multi-select" },

@@ -92,12 +92,21 @@ describe('#buildNavigation', () => {
       ])
     })
 
-    test('Should highlight Consultations on the consultations page', () => {
-      expect(buildNavigation(consulteeRequest('/consultations'))[0]).toEqual({
-        text: 'Consultations',
-        href: '/consultations',
-        active: true
-      })
+    test.each(['/consultations', '/consultations/closed'])(
+      'Should highlight Consultations on %s',
+      (path) => {
+        expect(buildNavigation(consulteeRequest(path))[0]).toEqual({
+          text: 'Consultations',
+          href: '/consultations',
+          active: true
+        })
+      }
+    )
+
+    test('Should not highlight Consultations on a path that only shares its prefix', () => {
+      expect(
+        buildNavigation(consulteeRequest('/consultations-archive'))[0].active
+      ).toBe(false)
     })
   })
 

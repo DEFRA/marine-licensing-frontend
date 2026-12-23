@@ -62,6 +62,9 @@ describe('Assign consultation', () => {
       'Assign consultation'
     )
     expect(
+      getByText(document, 'Only the person assigned can respond.')
+    ).toBeInTheDocument()
+    expect(
       getByText(document, 'You have selected 1 consultation:')
     ).toBeInTheDocument()
     expect(
@@ -246,6 +249,81 @@ describe('Assign consultation', () => {
       })
 
       expect(response.headers.location).toBe(routes.CONSULTATIONS)
+    })
+  })
+
+  describe('closed consultations', () => {
+    const detailsUrl =
+      marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_REQUEST_FOR_ADVICE.replace(
+        '{marineLicenceId}',
+        mockConsultation.id
+      )
+
+    const postClosed = (url, formData, headers = {}) =>
+      makePostRequest({
+        url,
+        server: getServer(),
+        formData: { ...formData, consultationView: 'closed' },
+        headers
+      })
+
+    test('leaves out the respond note and goes back to the closed dashboard', async () => {
+      const response = await postClosed(
+        consultationAssignUrl,
+        { consultationIds: [mockConsultation.id, unassignedConsultation.id] },
+        { referer: `http://localhost${detailsUrl}` }
+      )
+      const { document } = new JSDOM(response.result).window
+
+      expect(
+        queryByText(document, 'Only the person assigned can respond.')
+      ).not.toBeInTheDocument()
+      expect(
+        getByText(document, 'You have selected 2 consultations:')
+      ).toBeInTheDocument()
+      expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
+        'href',
+        routes.CONSULTATIONS_CLOSED
+      )
+      expect(getByRole(document, 'link', { name: 'Cancel' })).toHaveAttribute(
+        'href',
+        routes.CONSULTATIONS_CLOSED
+      )
+      const views = [
+        ...document.querySelectorAll('input[name="consultationView"]')
+      ].map((input) => input.value)
+      expect(views).toEqual(['closed', 'closed'])
+    })
+
+    test('assigns and returns to the closed dashboard, even from the details page', async () => {
+      const response = await postClosed(
+        consultationAssignUrl,
+        { consultationIds: mockConsultation.id, user: userId },
+        { referer: `http://localhost${detailsUrl}` }
+      )
+
+      expect(authenticatedPatchRequest).toHaveBeenCalledWith(
+        expect.anything(),
+        apiRoutes.ASSIGN_CONSULTATION,
+        { ids: [mockConsultation.id], user: userId }
+      )
+      expect(response.headers.location).toBe(routes.CONSULTATIONS_CLOSED)
+    })
+
+    test('unassigns and returns to the closed dashboard', async () => {
+      const response = await postClosed(
+        marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
+        { consultationIds: mockConsultation.id }
+      )
+
+      expect(response.headers.location).toBe(routes.CONSULTATIONS_CLOSED)
+    })
+
+    test('returns to the closed dashboard when nothing is selected', async () => {
+      const response = await postClosed(consultationAssignUrl, {})
+
+      expect(response.statusCode).toBe(statusCodes.redirect)
+      expect(response.headers.location).toBe(routes.CONSULTATIONS_CLOSED)
     })
   })
 

@@ -28,6 +28,7 @@ import { applicationTransferredRoutes } from '#src/server/marine-licence/applica
 import { applicationRejectedRoutes } from '#src/server/marine-licence/application-rejected/index.js'
 import { updateAndResubmitRoutes } from '#src/server/marine-licence/update-and-resubmit/index.js'
 import { consultationsRoutes } from '#src/server/marine-licence/consultations/index.js'
+import { closedConsultationsRoutes } from '#src/server/marine-licence/consultations/closed/index.js'
 import { consultationDetailsRoutes } from '#src/server/marine-licence/consultation-details/index.js'
 import { consultationResponseRoutes } from '#src/server/marine-licence/consultation-response/index.js'
 import { consultationAssignRoutes } from '#src/server/marine-licence/consultation-assign/index.js'
@@ -68,6 +69,7 @@ export const marineLicence = {
         ...applicationRejectedRoutes,
         ...updateAndResubmitRoutes,
         ...consultationsRoutes,
+        ...closedConsultationsRoutes,
         ...consultationDetailsRoutes,
         ...consultationResponseRoutes,
         ...consultationAssignRoutes,

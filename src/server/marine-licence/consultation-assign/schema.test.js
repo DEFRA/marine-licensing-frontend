@@ -11,6 +11,31 @@ describe('#consultationAssignSchema', () => {
     expect(error).toBeUndefined()
   })
 
+  test.each(['open', 'closed'])('accepts the %s view', (consultationView) => {
+    const { error, value } = consultationAssignSchema.validate({
+      consultationIds: ['id-1'],
+      consultationView
+    })
+    expect(error).toBeUndefined()
+    expect(value.consultationView).toBe(consultationView)
+  })
+
+  test('defaults to the open view', () => {
+    const { value } = consultationAssignSchema.validate({
+      consultationIds: ['id-1']
+    })
+    expect(value.consultationView).toBe('open')
+  })
+
+  test('falls back to the open view for an unknown view', () => {
+    const { error, value } = consultationAssignSchema.validate({
+      consultationIds: ['id-1'],
+      consultationView: 'missed'
+    })
+    expect(error).toBeUndefined()
+    expect(value.consultationView).toBe('open')
+  })
+
   test('converts a single consultation id to an array of one', () => {
     const { error, value } = consultationAssignSchema.validate({
       consultationIds: 'id-1'

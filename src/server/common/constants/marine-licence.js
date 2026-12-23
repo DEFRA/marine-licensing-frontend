@@ -18,6 +18,11 @@ export const CONSULTATION_STATUS_CODE = {
   RESPONDED: 'RESPONDED'
 }
 
+export const CONSULTATION_VIEW = {
+  OPEN: 'open',
+  CLOSED: 'closed'
+}
+
 export const CONSULTATION_STATUS = {
   RESPONSE_NEEDED: 'Response needed',
   NO_RESPONSE_NEEDED: 'For information',

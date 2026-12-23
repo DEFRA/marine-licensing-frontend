@@ -1,0 +1,7 @@
+{% if responseSent %}
+  <h2 class="govuk-heading-m">Response sent</h2>
+
+  <p class="govuk-body govuk-hint" data-testid="response-sent-by">{{ responseSent.sentBy }}</p>
+
+  <p class="govuk-body" data-testid="response-sent-text">{{ responseSent.text | escape | nl2br }}</p>
+{% endif %}

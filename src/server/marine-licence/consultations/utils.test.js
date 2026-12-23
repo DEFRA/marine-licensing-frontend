@@ -1,7 +1,10 @@
 import { vi } from 'vitest'
 import {
+  buildStatusNavigation,
   buildTableHeadings,
   fetchConsultations,
+  getAssignErrors,
+  getConsultationsPath,
   formatConsultationsForDisplay,
   getClosingDateCell,
   getAssignSuccess,
@@ -16,7 +19,8 @@ import { authenticatedPostRequest } from '#src/server/common/helpers/authenticat
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
 import {
   ASSIGN_ACTION,
-  CONSULTATION_ASSIGN_SUCCESS_KEY
+  CONSULTATION_ASSIGN_SUCCESS_KEY,
+  CONSULTATIONS_ERROR_KEY
 } from '#src/server/common/constants/cache.js'
 import {
   createMockConsultation,
@@ -41,6 +45,7 @@ describe('#fetchConsultations', () => {
     const value = {
       consultations: mockConsultations,
       openCount: 4,
+      closedCount: 3,
       assignees: [{ contactId: 'a', name: 'Alex' }],
       appliedFilters: filters
     }
@@ -53,9 +58,21 @@ describe('#fetchConsultations', () => {
     expect(authenticatedPostRequest).toHaveBeenCalledWith(
       request,
       apiRoutes.GET_CONSULTATIONS,
-      filters
+      { ...filters, view: 'open' }
     )
     expect(result).toEqual(value)
+  })
+
+  test('Should post the requested view', async () => {
+    vi.mocked(authenticatedPostRequest).mockResolvedValueOnce({ payload: {} })
+
+    await fetchConsultations(request, {}, 'closed')
+
+    expect(authenticatedPostRequest).toHaveBeenCalledWith(
+      request,
+      apiRoutes.GET_CONSULTATIONS,
+      { view: 'closed' }
+    )
   })
 
   test('Should fall back to empty values and the requested filters when there is no value', async () => {
@@ -64,6 +81,7 @@ describe('#fetchConsultations', () => {
     expect(await fetchConsultations(request, filters)).toEqual({
       consultations: [],
       openCount: 0,
+      closedCount: 0,
       assignees: [],
       appliedFilters: filters
     })
@@ -243,6 +261,106 @@ describe('#getClosingDateCell', () => {
   test('Should show a placeholder when there is no closing date', () => {
     expect(cellFor({ closingDate: null })).toEqual({ text: '-' })
   })
+
+  test('Should show a plain date without the countdown when it is turned off', () => {
+    const row = toConsultationViewModel(
+      createMockConsultation('10001', {
+        closingDate: '2026-11-21T00:00:00.000Z'
+      }),
+      NOW
+    )
+
+    expect(getClosingDateCell(row, { showCountdown: false })).toEqual({
+      text: '21 Nov 2026'
+    })
+  })
+
+  test('Should format the date as asked', () => {
+    const row = toConsultationViewModel(
+      createMockConsultation('10001', {
+        closingDate: '2026-11-29T00:00:00.000Z'
+      }),
+      NOW
+    )
+
+    expect(getClosingDateCell(row, { dateFormat: 'D MMMM YYYY' })).toEqual({
+      text: '29 November 2026'
+    })
+  })
+})
+
+describe('#formatConsultationsForDisplay without the countdown', () => {
+  test('Should show a plain closing date for a request for advice closing tomorrow', () => {
+    const [row] = formatConsultationsForDisplay(
+      [
+        toConsultationViewModel(
+          createMockConsultation('10001', {
+            closingDate: '2026-11-21T00:00:00.000Z'
+          }),
+          NOW
+        )
+      ],
+      { showCountdown: false }
+    )
+
+    expect(row[6]).toEqual({ text: '21 Nov 2026' })
+  })
+})
+
+describe('#buildStatusNavigation', () => {
+  test.each([
+    ['open', true, false],
+    ['closed', false, true]
+  ])(
+    'Should link to both dashboards with the %s one active',
+    (view, openActive, closedActive) => {
+      expect(
+        buildStatusNavigation({ openCount: 7, closedCount: 4, view })
+      ).toEqual([
+        { text: 'Open (7)', href: '/consultations', active: openActive },
+        {
+          text: 'Closed (4)',
+          href: '/consultations/closed',
+          active: closedActive
+        }
+      ])
+    }
+  )
+})
+
+describe('#getConsultationsPath', () => {
+  test.each([
+    ['open', '/consultations'],
+    ['closed', '/consultations/closed'],
+    [undefined, '/consultations']
+  ])('Should return the %s dashboard path', (view, path) => {
+    expect(getConsultationsPath(view)).toBe(path)
+  })
+})
+
+describe('#getAssignErrors', () => {
+  test('Should return nothing when no error was flashed', () => {
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue([])
+
+    expect(getAssignErrors(request)).toEqual({})
+  })
+
+  test('Should return the flashed error summary and the errors by field', () => {
+    const error = {
+      field: 'consultationIds',
+      href: '#consultationIds',
+      text: 'Select one'
+    }
+    const request = createMockRequest()
+    request.yar.flash.mockReturnValue([error])
+
+    expect(getAssignErrors(request)).toEqual({
+      errorSummary: [error],
+      errors: { consultationIds: error }
+    })
+    expect(request.yar.flash).toHaveBeenCalledWith(CONSULTATIONS_ERROR_KEY)
+  })
 })
 
 describe('#buildTableHeadings', () => {
@@ -299,6 +417,17 @@ describe('#buildTableHeadings', () => {
       '/consultations?sort=reference&order=asc'
     )
     expect(headings[2].attributes).toEqual({ 'aria-sort': 'descending' })
+  })
+
+  test('Should link sort headings to the given dashboard', () => {
+    const headings = buildTableHeadings(
+      { sort: 'closingDate', order: 'asc' },
+      '/consultations/closed'
+    )
+
+    expect(sortLink(headings[1])).toBe(
+      '/consultations/closed?sort=applicationName&order=asc'
+    )
   })
 
   test('Should start with a select all column for the MOJ multi select', () => {

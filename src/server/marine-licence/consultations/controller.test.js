@@ -88,6 +88,7 @@ describe('#consultationsController', () => {
       {
         consultations: [createMockConsultation('10001')],
         openCount: 5,
+        closedCount: 2,
         assignees: [ALEX_ID],
         appliedFilters: sessionFilters
       }
@@ -99,16 +100,20 @@ describe('#consultationsController', () => {
     expect(authenticatedPostRequest).toHaveBeenCalledWith(
       request,
       apiRoutes.GET_CONSULTATIONS,
-      sessionFilters
+      { ...sessionFilters, view: 'open' }
     )
     expect(route).toBe(CONSULTATIONS_VIEW_ROUTE)
     expect(context).toMatchObject({
       pageTitle: 'Consultations',
       heading: 'Consultations',
-      openConsultationsPath: '/consultations',
+      statusNavigation: [
+        { text: 'Open (5)', href: '/consultations', active: true },
+        { text: 'Closed (2)', href: '/consultations/closed', active: false }
+      ],
+      consultationView: 'open',
+      tableCaption: 'Open consultations',
       assignPath: '/marine-licence/assign-consultation',
       assignSuccess: null,
-      openCount: 5,
       organisationName: 'Natural England',
       resultsCaption: "1 result found in 'All Natural England consultations'",
       filters: sessionFilters,
@@ -133,7 +138,7 @@ describe('#consultationsController', () => {
     expect(authenticatedPostRequest).toHaveBeenCalledWith(
       request,
       apiRoutes.GET_CONSULTATIONS,
-      {}
+      { view: 'open' }
     )
     expect(context).toMatchObject({
       isFilterApplied: false,
@@ -309,7 +314,10 @@ describe('#consultationsController', () => {
       CONSULTATIONS_VIEW_ROUTE,
       expect.objectContaining({
         consultations: [],
-        openCount: 0,
+        statusNavigation: [
+          expect.objectContaining({ text: 'Open (0)' }),
+          expect.objectContaining({ text: 'Closed (0)' })
+        ],
         filters: { show: 'unassigned' }
       })
     )
@@ -376,7 +384,7 @@ describe('#consultationsPostController', () => {
     expect(authenticatedPostRequest).toHaveBeenCalledWith(
       request,
       apiRoutes.GET_CONSULTATIONS,
-      { show: 'unassigned', type: ['REQUEST_FOR_ADVICE'] }
+      { show: 'unassigned', type: ['REQUEST_FOR_ADVICE'], view: 'open' }
     )
     expect(h.view).toHaveBeenCalledWith(
       CONSULTATIONS_RESULTS_VIEW_ROUTE,

@@ -49,8 +49,49 @@ describe('buildConsultationDetailsViewModel', () => {
       marinePlanAreaLabel: 'Marine plan areas',
       marinePlanAreas: { html: 'South Inshore<br>South West Inshore' },
       projectBackground: 'Replace buoys at ***REDACTED***',
-      notes: 'Advise on seagrass'
+      notes: 'Advise on seagrass',
+      isClosed: false,
+      hasResponded: false,
+      responseSent: null
     })
+  })
+
+  test('builds a closed page without the countdown', () => {
+    expect(build({ isClosed: true })).toMatchObject({
+      isClosed: true,
+      closingDate: { text: '21 November 2026' }
+    })
+  })
+
+  test('shows who sent the response, when, and what it said', () => {
+    expect(
+      build({
+        isClosed: true,
+        consultationStatus: 'RESPONDED',
+        response: 'No objection',
+        respondedBy: { contactId: 'user-1', name: 'Jordan Lee' },
+        respondedAt: '2026-11-04T23:30:00.000Z'
+      })
+    ).toMatchObject({
+      status: {
+        html: '<strong class="govuk-tag govuk-tag--green">Responded</strong>'
+      },
+      hasResponded: true,
+      responseSent: {
+        sentBy: 'Sent by Jordan Lee on 4 November 2026',
+        text: 'No objection'
+      }
+    })
+  })
+
+  test('shows a dash for a response with no sender', () => {
+    expect(
+      build({
+        consultationStatus: 'RESPONDED',
+        response: 'No objection',
+        respondedAt: '2026-11-04T23:30:00.000Z'
+      }).responseSent.sentBy
+    ).toBe('Sent by - on 4 November 2026')
   })
 
   test('builds the application notification page without a countdown', () => {

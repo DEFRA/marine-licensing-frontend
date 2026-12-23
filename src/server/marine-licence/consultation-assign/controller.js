@@ -10,7 +10,11 @@ import {
 } from '#src/server/common/helpers/referrer-validation.js'
 import { authenticatedPatchRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { validateConsulteeUserSession } from '#src/server/common/helpers/user-session-validators.js'
-import { fetchConsultations } from '#src/server/marine-licence/consultations/utils.js'
+import {
+  fetchConsultations,
+  getConsultationsPath
+} from '#src/server/marine-licence/consultations/utils.js'
+import { CONSULTATION_VIEW } from '#src/server/common/constants/marine-licence.js'
 import { consultationAssignSchema } from '#src/server/marine-licence/consultation-assign/schema.js'
 import {
   errorDescriptionByFieldName,
@@ -40,8 +44,18 @@ export const consultationAssignSettings = {
   heading: 'Assign consultation'
 }
 
+const isClosedView = (request) =>
+  request.payload?.consultationView === CONSULTATION_VIEW.CLOSED
+
+const getView = (request) =>
+  isClosedView(request) ? CONSULTATION_VIEW.CLOSED : CONSULTATION_VIEW.OPEN
+
 const getSelectedConsultations = async (request, consultationIds) => {
-  const { consultations } = await fetchConsultations(request, {})
+  const { consultations } = await fetchConsultations(
+    request,
+    {},
+    getView(request)
+  )
 
   return consultations.filter(({ id }) => consultationIds.includes(id))
 }
@@ -75,7 +89,14 @@ const getAssignedProjectName = async (request, ids) => {
 }
 
 const getReturnLink = (request) =>
-  getBackUrl(request, routes.CONSULTATIONS, [ASSIGN_PATH])
+  isClosedView(request)
+    ? routes.CONSULTATIONS_CLOSED
+    : getBackUrl(request, routes.CONSULTATIONS, [ASSIGN_PATH])
+
+const getSubmitReturnLink = (request, action) =>
+  action === ASSIGN_ACTION.UNASSIGN
+    ? getConsultationsPath(getView(request))
+    : getReturnLink(request)
 
 const submitAssignment = async (request, h, { user, action }) => {
   const ids = toConsultationIds(request.payload)
@@ -87,10 +108,7 @@ const submitAssignment = async (request, h, { user, action }) => {
   const projectName = await getAssignedProjectName(request, ids)
   storeAssignSuccess(request, { ids, user, action, projectName })
 
-  const returnLink =
-    action === ASSIGN_ACTION.UNASSIGN
-      ? routes.CONSULTATIONS
-      : getReturnLink(request)
+  const returnLink = getSubmitReturnLink(request, action)
   clearStoredReferrer(request)
 
   return h.redirect(returnLink)
@@ -103,14 +121,18 @@ const renderAssignPage = async (request, h, errorContext = {}) => {
   ])
 
   if (!consultations.length) {
-    return h.redirect(routes.CONSULTATIONS)
+    return h.redirect(getConsultationsPath(getView(request)))
   }
 
-  storeReferrer(request, request.headers?.referer, [ASSIGN_PATH])
+  if (!isClosedView(request)) {
+    storeReferrer(request, request.headers?.referer, [ASSIGN_PATH])
+  }
 
   return h.view(CONSULTATION_ASSIGN_VIEW_ROUTE, {
     ...consultationAssignSettings,
     backLink: getReturnLink(request),
+    consultationView: getView(request),
+    showRespondNote: !isClosedView(request),
     unassignAction:
       marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_UNASSIGN,
     consultationIds: consultations.map(({ id }) => id),
@@ -153,7 +175,7 @@ export const consultationAssignSubmitController = {
 
         if (errors.consultationIds) {
           request.yar.flash(CONSULTATIONS_ERROR_KEY, errorSummary, true)
-          return h.redirect(routes.CONSULTATIONS).takeover()
+          return h.redirect(getConsultationsPath(getView(request))).takeover()
         }
 
         const response = await renderAssignPage(request, h, {

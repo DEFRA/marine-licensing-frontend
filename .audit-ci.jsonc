@@ -1,4 +1,18 @@
 {
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
-  "high": true
+  "high": true,
+  "allowlist": [
+    // domutils <=4.0.2 via cheerio (devDependency, used only to parse our own
+    // rendered templates in component tests). The fix is only in domutils 4,
+    // which cheerio-select 2.1.0 cannot run on (it calls DomUtils.isTag).
+    // Remove once cheerio ships on domutils 4 or the tests move to jsdom.
+    "GHSA-42h4-gpjh-8xhf|cheerio>domutils",
+    "GHSA-42h4-gpjh-8xhf|cheerio-select>domutils>",
+    "GHSA-42h4-gpjh-8xhf|css-select>domutils>",
+    "GHSA-42h4-gpjh-8xhf|htmlparser2>domutils>",
+    "GHSA-67qx-9g9r-35qr|cheerio>domutils",
+    "GHSA-67qx-9g9r-35qr|cheerio-select>domutils>",
+    "GHSA-67qx-9g9r-35qr|css-select>domutils>",
+    "GHSA-67qx-9g9r-35qr|htmlparser2>domutils>"
+  ]
 }

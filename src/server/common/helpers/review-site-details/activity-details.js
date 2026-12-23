@@ -79,6 +79,10 @@ export const getOtherActivityLabel = (activityType, otherText) => {
 }
 
 export const formatCompletionDate = (completionDate) => {
+  if (typeof completionDate === 'string') {
+    return completionDate
+  }
+
   if (!completionDate?.date) {
     return null
   }
@@ -88,6 +92,10 @@ export const formatCompletionDate = (completionDate) => {
 }
 
 export const formatActivityMonths = (activityMonths) => {
+  if (typeof activityMonths === 'string') {
+    return activityMonths
+  }
+
   if (!activityMonths?.months) {
     return null
   }
@@ -95,13 +103,19 @@ export const formatActivityMonths = (activityMonths) => {
 }
 
 export const mapActivitySelections = (activities, activityType) =>
-  (activities?.selections ?? []).map((selection) =>
-    selection === 'other'
-      ? getOtherActivityLabel(activityType, activities.otherActivity)
-      : ACTIVITY_LABELS[selection]
-  )
+  typeof activities === 'string'
+    ? [activities]
+    : (activities?.selections ?? []).map((selection) =>
+        selection === 'other'
+          ? getOtherActivityLabel(activityType, activities.otherActivity)
+          : ACTIVITY_LABELS[selection]
+      )
 
 export const formatActivityDuration = (activityDuration = {}) => {
+  if (typeof activityDuration === 'string') {
+    return activityDuration
+  }
+
   const { years, months } = activityDuration
 
   if (years == null || months == null) {
@@ -129,7 +143,9 @@ export const parseActivityDetails = (siteDetails) => {
   return activityDetails.map((activity) => ({
     ...activity,
     activityDuration: formatActivityDuration(activity.activityDuration),
-    activitySubType: formatActivitySubTypeLabel(activity.activitySubType),
+    activitySubType:
+      formatActivitySubTypeLabel(activity.activitySubType) ??
+      activity.activitySubType,
     activityHeading: formatActivitySubTypeHeading(activity.activitySubType),
     activityHeadingExternalUser: formatActivitySubTypeExternalUserHeading(
       activity.activitySubType

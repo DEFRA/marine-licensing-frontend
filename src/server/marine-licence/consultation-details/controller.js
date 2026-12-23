@@ -82,7 +82,7 @@ const createConsultationPageController = (consultationType, viewRoute) => ({
     return h.view(viewRoute, {
       ...viewModel,
       pageTitle: viewModel.heading,
-      marineLicenceId,
+      consultationId: marineLicenceId,
       canRespond: canRespond(consultation, userSession),
       consultationView,
       viewApplicationLink: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS}/${marineLicenceId}`,

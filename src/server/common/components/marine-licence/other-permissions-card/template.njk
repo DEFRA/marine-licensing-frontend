@@ -4,7 +4,10 @@
 {% set rows = [] %}
 
 {% if params.specialLegalPowers %}
-  {% if params.specialLegalPowers.agree === 'yes' %}
+  {% if params.specialLegalPowers is string %}
+    {% set value = { text: params.specialLegalPowers } %}
+    {% set specialLegalPowersText = params.specialLegalPowers %}
+  {% elif params.specialLegalPowers.agree === 'yes' %}
     {% set value = { text: params.specialLegalPowers.details } %}
     {% set specialLegalPowersText = params.specialLegalPowers.details %}
   {% else %}
@@ -42,7 +45,9 @@
 {% endif %}
 
 {% if params.harbourAuthority %}
-  {% if params.harbourAuthority.area === 'yes' %}
+  {% if params.harbourAuthority is string %}
+    {% set harbourAuthorityText = params.harbourAuthority %}
+  {% elif params.harbourAuthority.area === 'yes' %}
     {% set harbourAuthorityText = params.harbourAuthority.details %}
   {% else %}
     {% set harbourAuthorityText = "No" %}
@@ -80,7 +85,10 @@
 {% endif %}
 
 {% if params.otherAuthorities %}
-  {% if params.otherAuthorities.agree === 'yes' %}
+  {% if params.otherAuthorities is string %}
+    {% set value = { text: params.otherAuthorities } %}
+    {% set otherAuthoritiesText = params.otherAuthorities %}
+  {% elif params.otherAuthorities.agree === 'yes' %}
     {% set value = { text: params.otherAuthorities.details } %}
     {% set otherAuthoritiesText = params.otherAuthorities.details %}
   {% else %}
@@ -117,7 +125,9 @@
   }) %}
 {% endif %}
 
-{% if params.publicConsultation.consulted === 'yes' %}
+{% if params.publicConsultation is string %}
+  {% set publicConsultationText = params.publicConsultation %}
+{% elif params.publicConsultation.consulted === 'yes' %}
   {% set publicConsultationText = params.publicConsultation.details %}
 {% else %}
   {% set publicConsultationText = "No" %}

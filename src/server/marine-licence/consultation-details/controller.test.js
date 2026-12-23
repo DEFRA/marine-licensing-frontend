@@ -90,7 +90,7 @@ describe('#consultation-details', () => {
       expect(h.view).toHaveBeenCalledWith(notificationOfApplicationViewRoute, {
         ...viewModel,
         pageTitle: 'Page heading',
-        marineLicenceId,
+        consultationId: marineLicenceId,
         canRespond: true,
         consultationView: 'open',
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
@@ -116,7 +116,7 @@ describe('#consultation-details', () => {
       expect(h.view).toHaveBeenCalledWith(requestForAdviceViewRoute, {
         ...viewModel,
         pageTitle: 'Page heading',
-        marineLicenceId,
+        consultationId: marineLicenceId,
         canRespond: true,
         consultationView: 'open',
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,

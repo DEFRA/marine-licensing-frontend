@@ -84,6 +84,16 @@ describe('buildConsultationDetailsViewModel', () => {
     })
   })
 
+  test('shows a dash for a response with no sender', () => {
+    expect(
+      build({
+        consultationStatus: 'RESPONDED',
+        response: 'No objection',
+        respondedAt: '2026-11-04T23:30:00.000Z'
+      }).responseSent.sentBy
+    ).toBe('Sent by - on 4 November 2026')
+  })
+
   test('builds the application notification page without a countdown', () => {
     expect(build({}, applicationNotification)).toMatchObject({
       heading: 'Application notification',

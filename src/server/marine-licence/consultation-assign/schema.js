@@ -11,7 +11,8 @@ export const consultationAssignSchema = joi.object({
   consultationView: joi
     .string()
     .valid(...Object.values(CONSULTATION_VIEW))
-    .default(CONSULTATION_VIEW.OPEN),
+    .default(CONSULTATION_VIEW.OPEN)
+    .failover(CONSULTATION_VIEW.OPEN),
   user: joi.string().guid().messages({
     'string.empty': 'CONSULTATION_USER_REQUIRED',
     'string.guid': 'CONSULTATION_USER_REQUIRED'

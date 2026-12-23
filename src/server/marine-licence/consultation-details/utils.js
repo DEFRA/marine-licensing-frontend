@@ -22,7 +22,7 @@ const getResponseSent = (consultation) => {
   const sentOn = formatDateOrDash(getLondonDate(consultation.respondedAt))
 
   return {
-    sentBy: `Sent by ${consultation.respondedBy?.name} on ${sentOn}`,
+    sentBy: `Sent by ${consultation.respondedBy?.name ?? '-'} on ${sentOn}`,
     text: consultation.response
   }
 }

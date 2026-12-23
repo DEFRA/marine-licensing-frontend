@@ -2,14 +2,16 @@ import Wreck from '@hapi/wreck'
 import { getTraceId } from '@defra/hapi-tracing'
 import { config } from '#src/config/config.js'
 import { routes } from '#src/server/common/constants/routes.js'
-import {
-  formatEntriesForDisplay,
-  sortByReferenceNewestFirst
-} from '#src/server/public-register/utils.js'
+import { toRegisterEntries } from '#src/server/public-register/utils.js'
 
 export const PUBLIC_REGISTER_VIEW_ROUTE = 'public-register/index'
-const PAGE_TITLE = 'Public register'
-const APPLICATION_SUBMISSIONS_ENDPOINT = '/application-submissions'
+const PAGE_TITLE = 'Marine licence applications'
+const MARINE_LICENCES_ENDPOINT = '/marine-licences'
+const SORT_OPTIONS = {
+  closingDate: 'Closing date',
+  recentlyPublished: 'Recently published'
+}
+const DEFAULT_SORT = Object.keys(SORT_OPTIONS)[0]
 
 /**
  * @param {unknown} payload
@@ -28,9 +30,10 @@ const getEntriesFromPayload = (payload) => {
 }
 
 /**
+ * @param {string} sort
  * @returns {Promise<{ payload: unknown }>}
  */
-const fetchApplicationSubmissions = async () => {
+const fetchMarineLicences = async (sort) => {
   const headers = {
     'Content-Type': 'application/json'
   }
@@ -43,7 +46,7 @@ const fetchApplicationSubmissions = async () => {
   }
 
   const { apiUrl, timeout } = config.get('publicRegister')
-  const url = `${apiUrl}${APPLICATION_SUBMISSIONS_ENDPOINT}`
+  const url = `${apiUrl}${MARINE_LICENCES_ENDPOINT}?sort=${sort}`
 
   return Wreck.get(url, {
     headers,
@@ -57,15 +60,21 @@ export const publicRegisterBrowseController = {
     auth: false
   },
   handler: async (request, h) => {
+    const sort = Object.hasOwn(SORT_OPTIONS, request.query?.sort)
+      ? request.query.sort
+      : DEFAULT_SORT
+
     try {
-      const { payload } = await fetchApplicationSubmissions()
-      const entries = sortByReferenceNewestFirst(getEntriesFromPayload(payload))
+      const { payload } = await fetchMarineLicences(sort)
+      const entries = toRegisterEntries(getEntriesFromPayload(payload))
 
       return h.view(PUBLIC_REGISTER_VIEW_ROUTE, {
         pageTitle: `${PAGE_TITLE} - Get permission for marine work`,
         heading: PAGE_TITLE,
         resultCount: entries.length,
-        rows: formatEntriesForDisplay(entries),
+        entries,
+        sort,
+        sortOptions: SORT_OPTIONS,
         serviceUrl: routes.PUBLIC_REGISTER_BROWSE
       })
     } catch (error) {
@@ -75,7 +84,8 @@ export const publicRegisterBrowseController = {
         pageTitle: `${PAGE_TITLE} - Get permission for marine work`,
         heading: PAGE_TITLE,
         resultCount: 0,
-        rows: [],
+        entries: [],
+        sort,
         serviceUrl: routes.PUBLIC_REGISTER_BROWSE,
         errorLoading: true
       })

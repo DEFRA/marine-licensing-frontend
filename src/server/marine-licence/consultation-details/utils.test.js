@@ -86,7 +86,7 @@ describe('buildConsultationDetailsViewModel', () => {
       assignedTo: '-',
       whoMarineLicenceIsFor: '-',
       projectBackground: '-',
-      closingDateText: '-',
+      closingDateText: null,
       receivedDate: '-'
     })
   })

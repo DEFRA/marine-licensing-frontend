@@ -345,5 +345,19 @@ describe('redacted activity values', () => {
     })
 
     expect(activity.activitySubType).toBe(redacted)
+    expect(activity.activityHeading).toBe('Activities')
+    expect(activity.activityHeadingExternalUser).toBe('Activities')
   })
+
+  test.each([[undefined], ['']])(
+    'parseActivityDetails has no headings when the type of activity is %j',
+    (activitySubType) => {
+      const [activity] = parseActivityDetails({
+        activityDetails: [{ activityType: 'construction', activitySubType }]
+      })
+
+      expect(activity.activityHeading).toBeNull()
+      expect(activity.activityHeadingExternalUser).toBeNull()
+    }
+  )
 })

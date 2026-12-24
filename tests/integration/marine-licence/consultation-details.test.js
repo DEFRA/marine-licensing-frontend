@@ -1,4 +1,9 @@
-import { getByRole, getByText, queryByRole } from '@testing-library/dom'
+import {
+  getByRole,
+  getByText,
+  queryByRole,
+  queryByText
+} from '@testing-library/dom'
 import {
   marineLicenceConsultationDetailsRoutes,
   marineLicenceRoutes,
@@ -42,7 +47,8 @@ describe('Consultation details', () => {
     consultationType,
     consultationStatus,
     response,
-    notes
+    notes,
+    ...overrides
   }) =>
     mockMarineLicence({
       ...mockMarineLicenceWithConsultationApplication,
@@ -53,7 +59,8 @@ describe('Consultation details', () => {
         response,
         notes,
         whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
-        projectBackground: 'Works at ***REDACTED***'
+        projectBackground: 'Works at ***REDACTED***',
+        ...overrides
       }
     })
 
@@ -145,7 +152,10 @@ describe('Consultation details', () => {
         })
       ).toBeInTheDocument()
       expect(
-        getByText(document, /The closing date for responses is/)
+        getByText(
+          document,
+          /The closing date for responses is 16 November 2026\./
+        )
       ).toBeInTheDocument()
       expect(
         getByRole(document, 'button', { name: 'Respond to this application' })
@@ -153,6 +163,31 @@ describe('Consultation details', () => {
       expect(
         queryByRole(document, 'heading', { name: 'Advice requested' })
       ).toBeNull()
+    })
+
+    test('leaves out the closing date sentence when there is no closing date', async () => {
+      mockConsultation({
+        consultationType: 'APPLICATION_NOTIFICATION',
+        closingDate: null
+      })
+
+      const document = await loadPage({
+        requestUrl: notificationOfApplicationUrl,
+        server: getServer()
+      })
+
+      expect(
+        getByRole(document, 'heading', { name: 'If you need to respond' })
+      ).toBeInTheDocument()
+      expect(
+        queryByText(document, /The closing date for responses is/)
+      ).toBeNull()
+      expect(
+        getByText(
+          document,
+          'We will consider any responses we receive when we make our decision.'
+        )
+      ).toBeInTheDocument()
     })
 
     test('shows correct content when already responded', async () => {

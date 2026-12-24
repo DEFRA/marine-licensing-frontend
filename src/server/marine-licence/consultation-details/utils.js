@@ -26,7 +26,7 @@ export const buildConsultationDetailsViewModel = (
       .join(' – '),
     status: getConsultationStatusCell(consultation.consultationStatus),
     closingDate: getClosingDateCell(viewModel, LONG_DATE_FORMAT),
-    closingDateText: formatDateOrDash(viewModel.closingDate),
+    closingDateText: viewModel.closingDate?.format(LONG_DATE_FORMAT) ?? null,
     receivedDate: formatDateOrDash(viewModel.receivedDate),
     assignedTo: viewModel.assignee || '-',
     whoMarineLicenceIsFor: consultation.whoMarineLicenceIsFor || '-',

@@ -24,7 +24,7 @@
       csrfToken: params.csrfToken
     }) }}
   {%- else -%}
-    {{ appIncompleteField({ text: text }) }}
+    {{ appIncompleteField({ text: text | wrapRedactionLabels }) }}
   {%- endif -%}
 {% endmacro %}
 
@@ -47,7 +47,7 @@
   {% set activityList %}
     <ul class="govuk-list govuk-list--bullet">
       {% for activity in params.activityDetails.activities %}
-        <li>{{ activity }}</li>
+        <li>{{ activity | wrapRedactionLabels }}</li>
       {% endfor %}
     </ul>
   {% endset %}

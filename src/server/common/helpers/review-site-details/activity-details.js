@@ -64,6 +64,8 @@ const OTHER_ACTIVITY_PREFIXES = {
   removal: 'Other substances or objects'
 }
 
+const UNKNOWN_SUB_TYPE_HEADING = 'Activities'
+
 export const formatActivitySubTypeHeading = (activitySubType) =>
   ACTIVITY_SUB_TYPE_MAP[activitySubType]?.heading ?? null
 
@@ -137,6 +139,12 @@ export const formatActivityDuration = (activityDuration = {}) => {
   return `${years} ${yearLabel}, ${months} ${monthLabel}`
 }
 
+// Consultees receive redacted text in place of the sub type code, so the real heading is neither available nor safe to show
+const getUnknownSubTypeHeading = (activitySubType) =>
+  activitySubType && !ACTIVITY_SUB_TYPE_MAP[activitySubType]
+    ? UNKNOWN_SUB_TYPE_HEADING
+    : null
+
 export const parseActivityDetails = (siteDetails) => {
   const activityDetails = siteDetails.activityDetails ?? []
 
@@ -146,10 +154,12 @@ export const parseActivityDetails = (siteDetails) => {
     activitySubType:
       formatActivitySubTypeLabel(activity.activitySubType) ??
       activity.activitySubType,
-    activityHeading: formatActivitySubTypeHeading(activity.activitySubType),
-    activityHeadingExternalUser: formatActivitySubTypeExternalUserHeading(
-      activity.activitySubType
-    ),
+    activityHeading:
+      formatActivitySubTypeHeading(activity.activitySubType) ??
+      getUnknownSubTypeHeading(activity.activitySubType),
+    activityHeadingExternalUser:
+      formatActivitySubTypeExternalUserHeading(activity.activitySubType) ??
+      getUnknownSubTypeHeading(activity.activitySubType),
     activityLink: `/marine-licence/activity-details/${getActivityVariantFromSubType(activity.activitySubType)}`,
     requiresConstructionDrawing:
       SUBTYPES_REQUIRING_CONSTRUCTION_DRAWING.includes(

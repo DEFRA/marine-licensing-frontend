@@ -1,3 +1,4 @@
+import { REDACTION_LABEL } from '#src/server/common/helpers/marine-licence/redaction-label.js'
 import {
   formatActivityDuration,
   formatActivityMonths,
@@ -319,4 +320,44 @@ describe('formatCompletionDate', () => {
   test('returns null for missing data', () => {
     expect(formatCompletionDate({})).toEqual(null)
   })
+})
+
+describe('redacted activity values', () => {
+  const redacted = `Details withheld ${REDACTION_LABEL}`
+
+  test.each([
+    ['formatActivityDuration', formatActivityDuration],
+    ['formatActivityMonths', formatActivityMonths],
+    ['formatCompletionDate', formatCompletionDate]
+  ])('%s returns redacted text unchanged', (_name, format) => {
+    expect(format(redacted)).toBe(redacted)
+  })
+
+  test('mapActivitySelections returns redacted text as the only entry', () => {
+    expect(mapActivitySelections(redacted, 'construction')).toEqual([redacted])
+  })
+
+  test('parseActivityDetails shows a redacted type of activity as its text', () => {
+    const [activity] = parseActivityDetails({
+      activityDetails: [
+        { activityType: 'construction', activitySubType: redacted }
+      ]
+    })
+
+    expect(activity.activitySubType).toBe(redacted)
+    expect(activity.activityHeading).toBe('Activities')
+    expect(activity.activityHeadingExternalUser).toBe('Activities')
+  })
+
+  test.each([[undefined], ['']])(
+    'parseActivityDetails has no headings when the type of activity is %j',
+    (activitySubType) => {
+      const [activity] = parseActivityDetails({
+        activityDetails: [{ activityType: 'construction', activitySubType }]
+      })
+
+      expect(activity.activityHeading).toBeNull()
+      expect(activity.activityHeadingExternalUser).toBeNull()
+    }
+  )
 })

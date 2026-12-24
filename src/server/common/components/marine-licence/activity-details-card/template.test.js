@@ -1,3 +1,4 @@
+import { parseActivityDetails } from '#src/server/common/helpers/review-site-details/activity-details.js'
 import { renderComponent } from '#src/server/test-helpers/component-helpers.js'
 
 describe('Marine Licence Activity Details Card', () => {
@@ -130,5 +131,75 @@ describe('Marine Licence Activity Details Card', () => {
       expect($c.html()).toContain("What you're constructing")
       expect($c.html()).not.toContain('What the applicant is constructing')
     })
+  })
+
+  describe('redacted values', () => {
+    const findRowValue = ($c, key) =>
+      $c('.govuk-summary-list__row')
+        .filter(
+          (_index, row) =>
+            $c(row).find('.govuk-summary-list__key').text().trim() === key
+        )
+        .find('.govuk-summary-list__value')
+
+    const renderRedacted = (activityDetails) =>
+      renderComponent('marine-licence/activity-details-card', {
+        ...baseParams,
+        deleteLink: undefined,
+        isApplicant: false,
+        isReadOnly: true,
+        activityDetails: parseActivityDetails({
+          activityDetails: [
+            { activityType: 'construction', ...activityDetails }
+          ]
+        })[0]
+      })
+
+    test('Should list the activities under a generic heading when the type of activity is redacted', () => {
+      const $c = renderRedacted({
+        activitySubType: 'Type withheld ***REDACTED***',
+        activities: { selections: ['other'], otherActivity: 'Pontoon' }
+      })
+
+      expect(
+        findRowValue($c, 'Type of activity').find('.app-redaction-label')
+      ).toHaveLength(1)
+      expect(findRowValue($c, 'Activities').find('li').text()).toBe(
+        'Other structures: Pontoon'
+      )
+    })
+
+    test('Should show redaction labels in the description and activities', () => {
+      const $c = renderRedacted({
+        activitySubType: 'construction-type-1',
+        activityDescription: 'Description ***REDACTED***',
+        activities: 'Activities ***REDACTED***'
+      })
+
+      expect(
+        findRowValue($c, 'Activity description')
+          .find('.app-redaction-label')
+          .text()
+      ).toBe('***REDACTED***')
+      expect(
+        findRowValue($c, 'What is being constructed')
+          .find('li .app-redaction-label')
+          .text()
+      ).toBe('***REDACTED***')
+    })
+
+    test.each([[undefined], [null], ['']])(
+      'Should show "Incomplete" when the description is %j',
+      (activityDescription) => {
+        const $c = renderRedacted({ activityDescription })
+
+        expect(
+          findRowValue($c, 'Activity description')
+            .find('.govuk-tag')
+            .text()
+            .trim()
+        ).toBe('Incomplete')
+      }
+    )
   })
 })

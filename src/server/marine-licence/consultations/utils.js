@@ -27,6 +27,7 @@ import {
 } from '#src/server/common/constants/cache.js'
 
 const DISPLAY_DATE_FORMAT = 'D MMM YYYY'
+export const LONG_DATE_FORMAT = 'D MMMM YYYY'
 const EMPTY_CELL = { text: '-' }
 
 const getAssigneeName = async (user, contactId, getUsers) => {
@@ -140,21 +141,20 @@ const getApplicationNameCell = ({ id, projectName }) => ({
   )}" class="govuk-link govuk-link--no-visited-state">${escapeHtml(projectName)}</a>`
 })
 
-const getMarinePlanAreaCell = ({ marinePlanAreas }) =>
+export const getMarinePlanAreaCell = ({ marinePlanAreas }) =>
   marinePlanAreas.length
     ? { html: marinePlanAreas.map(escapeHtml).join('<br>') }
     : EMPTY_CELL
 
-export const getClosingDateCell = ({
-  closingDate,
-  consultationType,
-  daysUntilClosing
-}) => {
+export const getClosingDateCell = (
+  { closingDate, consultationType, daysUntilClosing },
+  dateFormat = DISPLAY_DATE_FORMAT
+) => {
   if (!closingDate) {
     return EMPTY_CELL
   }
 
-  const formattedDate = closingDate.format(DISPLAY_DATE_FORMAT)
+  const formattedDate = closingDate.format(dateFormat)
   const countdown = getClosingCountdown(consultationType, daysUntilClosing)
 
   if (!countdown) {

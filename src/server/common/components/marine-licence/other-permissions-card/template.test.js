@@ -210,6 +210,41 @@ describe('Marine Licence Other Permissions Card Component', () => {
     })
   })
 
+  describe('redacted values', () => {
+    test.each([
+      ['specialLegalPowers'],
+      ['harbourAuthority'],
+      ['otherAuthorities'],
+      ['publicConsultation']
+    ])('Should display redacted %s text rather than "No"', (field) => {
+      const $comp = renderComponent('marine-licence/other-permissions-card', {
+        [field]: 'Powers withheld ***REDACTED***',
+        isReadOnly: true
+      })
+
+      const values = $comp('.govuk-summary-list__value')
+        .map((_index, element) => $comp(element).text().trim())
+        .get()
+
+      expect(values).toContain('Powers withheld ***REDACTED***')
+      expect(
+        $comp('.govuk-summary-list__value .app-redaction-label').text()
+      ).toBe('***REDACTED***')
+    })
+
+    test('Should escape html in redacted text', () => {
+      const $comp = renderComponent('marine-licence/other-permissions-card', {
+        specialLegalPowers: '<b>Powers</b> ***REDACTED***',
+        isReadOnly: true
+      })
+
+      const $value = $comp('.govuk-summary-list__value').first()
+
+      expect($value.find('b')).toHaveLength(0)
+      expect($value.text().trim()).toBe('<b>Powers</b> ***REDACTED***')
+    })
+  })
+
   describe('redaction', () => {
     const redactableParams = {
       isReadOnly: true,

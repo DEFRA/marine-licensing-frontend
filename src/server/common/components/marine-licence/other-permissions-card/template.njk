@@ -4,11 +4,14 @@
 {% set rows = [] %}
 
 {% if params.specialLegalPowers %}
-  {% if params.specialLegalPowers.agree === 'yes' %}
-    {% set value = { text: params.specialLegalPowers.details } %}
+  {% if params.specialLegalPowers is string %}
+    {% set value = { html: params.specialLegalPowers | wrapRedactionLabels } %}
+    {% set specialLegalPowersText = params.specialLegalPowers %}
+  {% elif params.specialLegalPowers.agree === 'yes' %}
+    {% set value = { html: params.specialLegalPowers.details | wrapRedactionLabels } %}
     {% set specialLegalPowersText = params.specialLegalPowers.details %}
   {% else %}
-    {% set value = { text: "No" } %}
+    {% set value = { html: "No" | wrapRedactionLabels } %}
     {% set specialLegalPowersText = "No" %}
   {% endif %}
 
@@ -42,7 +45,9 @@
 {% endif %}
 
 {% if params.harbourAuthority %}
-  {% if params.harbourAuthority.area === 'yes' %}
+  {% if params.harbourAuthority is string %}
+    {% set harbourAuthorityText = params.harbourAuthority %}
+  {% elif params.harbourAuthority.area === 'yes' %}
     {% set harbourAuthorityText = params.harbourAuthority.details %}
   {% else %}
     {% set harbourAuthorityText = "No" %}
@@ -64,7 +69,7 @@
       }),
       classes: "govuk-summary-list__value--full-width"
     } if params.enableRedaction else {
-      text: harbourAuthorityText
+      html: harbourAuthorityText | wrapRedactionLabels
     },
     actions: {
         items: [
@@ -80,11 +85,14 @@
 {% endif %}
 
 {% if params.otherAuthorities %}
-  {% if params.otherAuthorities.agree === 'yes' %}
-    {% set value = { text: params.otherAuthorities.details } %}
+  {% if params.otherAuthorities is string %}
+    {% set value = { html: params.otherAuthorities | wrapRedactionLabels } %}
+    {% set otherAuthoritiesText = params.otherAuthorities %}
+  {% elif params.otherAuthorities.agree === 'yes' %}
+    {% set value = { html: params.otherAuthorities.details | wrapRedactionLabels } %}
     {% set otherAuthoritiesText = params.otherAuthorities.details %}
   {% else %}
-    {% set value = { text: "No" } %}
+    {% set value = { html: "No" | wrapRedactionLabels } %}
     {% set otherAuthoritiesText = "No" %}
   {% endif %}
 
@@ -117,7 +125,9 @@
   }) %}
 {% endif %}
 
-{% if params.publicConsultation.consulted === 'yes' %}
+{% if params.publicConsultation is string %}
+  {% set publicConsultationText = params.publicConsultation %}
+{% elif params.publicConsultation.consulted === 'yes' %}
   {% set publicConsultationText = params.publicConsultation.details %}
 {% else %}
   {% set publicConsultationText = "No" %}
@@ -139,7 +149,7 @@
        }),
        classes: "govuk-summary-list__value--full-width"
      } if params.enableRedaction else {
-       text: publicConsultationText
+       html: publicConsultationText | wrapRedactionLabels
      },
      classes: "govuk-summary-list__row--no-border",
        actions: {

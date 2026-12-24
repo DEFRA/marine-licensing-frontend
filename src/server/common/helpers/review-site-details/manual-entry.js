@@ -43,8 +43,13 @@ const transformCoordinateToDisplayFormat = (coord, index, coordinateSystem) => {
   }
 }
 
-const metresLabel = (metres) =>
-  metres === '1' ? `${metres} metre` : `${metres} metres`
+const metresLabel = (metres) => {
+  if (Number.isNaN(Number(metres))) {
+    return metres
+  }
+
+  return metres === '1' ? `${metres} metre` : `${metres} metres`
+}
 
 const getActivityDatesSummaryText = (activityDates, showActivityDates) => {
   if (!showActivityDates) {

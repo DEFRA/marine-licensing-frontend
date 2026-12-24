@@ -10,6 +10,8 @@ import { canRespond } from '#src/server/common/helpers/marine-licence/consultati
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 import { getAssignSuccess } from '#src/server/marine-licence/consultations/utils.js'
+import { CONSULTATION_TYPE_CODE } from '#src/server/common/constants/marine-licence.js'
+import { buildConsultationDetailsViewModel } from '#src/server/marine-licence/consultation-details/utils.js'
 
 export const notificationOfApplicationViewRoute =
   'marine-licence/consultation-details/notification-of-application/index'
@@ -18,9 +20,9 @@ export const requestForAdviceViewRoute =
   'marine-licence/consultation-details/request-for-advice/index'
 
 const consultationTypeRoutes = {
-  APPLICATION_NOTIFICATION:
+  [CONSULTATION_TYPE_CODE.APPLICATION_NOTIFICATION]:
     marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_NOTIFICATION_OF_APPLICATION,
-  REQUEST_FOR_ADVICE:
+  [CONSULTATION_TYPE_CODE.REQUEST_FOR_ADVICE]:
     marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_REQUEST_FOR_ADVICE
 }
 
@@ -41,11 +43,7 @@ export const consultationDetailsController = {
   }
 }
 
-const createConsultationPageController = (
-  consultationType,
-  viewRoute,
-  heading
-) => ({
+const createConsultationPageController = (consultationType, viewRoute) => ({
   options: {
     pre: [validateConsulteeUserSession]
   },
@@ -57,30 +55,28 @@ const createConsultationPageController = (
       throw Boom.notFound('Consultation not found')
     }
 
-    const { response } = consultation
-
     const userSession = await getUserSession(
       request,
       request.state?.userSession
     )
-    const canRespondToConsultation = canRespond(consultation, userSession)
+    const users = await getConsultationUsers(
+      request,
+      userSession?.organisationId,
+      [consultation.assignedTo]
+    )
     const assignSuccess = await getAssignSuccess(request, {
       consultations: [consultation],
       contactId: userSession?.contactId,
-      getUsers: () =>
-        getConsultationUsers(request, userSession?.organisationId, [
-          consultation.assignedTo
-        ])
+      getUsers: () => users
     })
+    const viewModel = buildConsultationDetailsViewModel(consultation, users)
 
     return h.view(viewRoute, {
-      pageTitle: heading,
-      heading,
-      marineLicenceId,
-      notes: consultation.notes,
-      projectName: consultation.projectName,
-      canRespond: canRespondToConsultation,
-      consulteeResponse: response,
+      ...viewModel,
+      pageTitle: viewModel.heading,
+      consultationId: marineLicenceId,
+      canRespond: canRespond(consultation, userSession),
+      consulteeResponse: consultation.response,
       viewApplicationLink: `${marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS}/${marineLicenceId}`,
       responseLink:
         marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_RESPONSE.replace(
@@ -97,13 +93,11 @@ const createConsultationPageController = (
 
 export const notificationOfApplicationController =
   createConsultationPageController(
-    'APPLICATION_NOTIFICATION',
-    notificationOfApplicationViewRoute,
-    'Notification of a marine licence application'
+    CONSULTATION_TYPE_CODE.APPLICATION_NOTIFICATION,
+    notificationOfApplicationViewRoute
   )
 
 export const requestForAdviceController = createConsultationPageController(
-  'REQUEST_FOR_ADVICE',
-  requestForAdviceViewRoute,
-  'Request for advice for a marine licence application'
+  CONSULTATION_TYPE_CODE.REQUEST_FOR_ADVICE,
+  requestForAdviceViewRoute
 )

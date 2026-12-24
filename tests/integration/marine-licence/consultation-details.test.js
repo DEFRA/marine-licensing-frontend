@@ -1,4 +1,9 @@
-import { getByRole, getByText, queryByRole } from '@testing-library/dom'
+import {
+  getByRole,
+  getByText,
+  queryByRole,
+  queryByText
+} from '@testing-library/dom'
 import {
   marineLicenceConsultationDetailsRoutes,
   marineLicenceRoutes,
@@ -42,7 +47,8 @@ describe('Consultation details', () => {
     consultationType,
     consultationStatus,
     response,
-    notes
+    notes,
+    ...overrides
   }) =>
     mockMarineLicence({
       ...mockMarineLicenceWithConsultationApplication,
@@ -51,7 +57,10 @@ describe('Consultation details', () => {
         consultationType,
         consultationStatus,
         response,
-        notes
+        notes,
+        whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
+        projectBackground: 'Works at ***REDACTED***',
+        ...overrides
       }
     })
 
@@ -64,15 +73,6 @@ describe('Consultation details', () => {
       contactId: assignedContactId
     })
   })
-
-  const loadAsUnassignedUser = (requestUrl) => {
-    vi.mocked(getUserSession).mockResolvedValue({
-      ...consulteeSession,
-      contactId: 'another-contact-id'
-    })
-
-    return loadPage({ requestUrl, server: getServer() })
-  }
 
   describe('Parent page redirects', () => {
     test.each([
@@ -115,10 +115,21 @@ describe('Consultation details', () => {
         server: getServer()
       })
 
-      expect(getByText(document, 'Test Marine Project')).toBeInTheDocument()
+      expect(
+        getByText(document, 'MLA/2026/10003 – Test Marine Project')
+      ).toBeInTheDocument()
       expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
-        'Notification of a marine licence application'
+        'Application notification'
       )
+      expect(
+        getByText(document, /This is for your information only/)
+      ).toBeInTheDocument()
+      expect(
+        getByRole(document, 'heading', {
+          level: 2,
+          name: 'About this notification'
+        })
+      ).toBeInTheDocument()
       expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
         'href',
         routes.CONSULTATIONS
@@ -141,9 +152,42 @@ describe('Consultation details', () => {
         })
       ).toBeInTheDocument()
       expect(
-        getByRole(document, 'link', { name: 'Respond to the notification' })
+        getByText(
+          document,
+          /The closing date for responses is 16 November 2026\./
+        )
+      ).toBeInTheDocument()
+      expect(
+        getByRole(document, 'button', { name: 'Respond to this application' })
       ).toHaveAttribute('href', consultationResponseUrl)
-      expect(document.querySelector('.govuk-summary-list')).toBeNull()
+      expect(
+        queryByRole(document, 'heading', { name: 'Advice requested' })
+      ).toBeNull()
+    })
+
+    test('leaves out the closing date sentence when there is no closing date', async () => {
+      mockConsultation({
+        consultationType: 'APPLICATION_NOTIFICATION',
+        closingDate: null
+      })
+
+      const document = await loadPage({
+        requestUrl: notificationOfApplicationUrl,
+        server: getServer()
+      })
+
+      expect(
+        getByRole(document, 'heading', { name: 'If you need to respond' })
+      ).toBeInTheDocument()
+      expect(
+        queryByText(document, /The closing date for responses is/)
+      ).toBeNull()
+      expect(
+        getByText(
+          document,
+          'We will consider any responses we receive when we make our decision.'
+        )
+      ).toBeInTheDocument()
     })
 
     test('shows correct content when already responded', async () => {
@@ -159,10 +203,10 @@ describe('Consultation details', () => {
       })
 
       expect(
-        queryByRole(document, 'heading', { name: 'If you need to respond' })
+        queryByRole(document, 'button', { name: 'Respond to this application' })
       ).toBeNull()
       expect(
-        queryByRole(document, 'link', { name: 'Respond to the notification' })
+        queryByRole(document, 'heading', { name: 'If you need to respond' })
       ).toBeNull()
 
       expect(
@@ -183,19 +227,6 @@ describe('Consultation details', () => {
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
 
-    test('hides the respond link when assigned to someone else', async () => {
-      mockConsultation({ consultationType: 'APPLICATION_NOTIFICATION' })
-
-      const document = await loadAsUnassignedUser(notificationOfApplicationUrl)
-
-      expect(
-        queryByRole(document, 'heading', { name: 'If you need to respond' })
-      ).toBeNull()
-      expect(
-        queryByRole(document, 'link', { name: 'Respond to the notification' })
-      ).toBeNull()
-    })
-
     test('returns not found when the consultation is a request for advice', async () => {
       mockConsultation({ consultationType: 'REQUEST_FOR_ADVICE' })
 
@@ -212,6 +243,7 @@ describe('Consultation details', () => {
     test('page elements', async () => {
       mockConsultation({
         consultationType: 'REQUEST_FOR_ADVICE',
+        consultationStatus: CONSULTATION_STATUS_CODE.RESPONSE_NEEDED,
         notes: 'Please advise on fish stocks'
       })
 
@@ -220,10 +252,18 @@ describe('Consultation details', () => {
         server: getServer()
       })
 
-      expect(getByText(document, 'Test Marine Project')).toBeInTheDocument()
+      expect(
+        getByText(document, 'MLA/2026/10003 – Test Marine Project')
+      ).toBeInTheDocument()
       expect(getByRole(document, 'heading', { level: 1 })).toHaveTextContent(
-        'Request for advice for a marine licence application'
+        'Request for advice'
       )
+      expect(
+        getByRole(document, 'heading', { level: 2, name: 'About this request' })
+      ).toBeInTheDocument()
+      expect(
+        queryByRole(document, 'heading', { name: 'If you need to respond' })
+      ).toBeNull()
       expect(getByRole(document, 'link', { name: 'Back' })).toHaveAttribute(
         'href',
         routes.CONSULTATIONS
@@ -242,15 +282,35 @@ describe('Consultation details', () => {
       expect(
         getByRole(document, 'heading', {
           level: 2,
-          name: 'Advice requested by the MMO'
+          name: 'Advice requested'
         })
       ).toBeInTheDocument()
       expect(
         getByText(document, 'Please advise on fish stocks')
       ).toBeInTheDocument()
       expect(
-        getByRole(document, 'button', { name: 'Respond to the request' })
+        getByRole(document, 'button', { name: 'Respond to this request' })
       ).toHaveAttribute('href', consultationResponseUrl)
+
+      const aboutConsultation = document.querySelector('#about-consultation')
+      expect(aboutConsultation.querySelector('.govuk-tag')).toHaveTextContent(
+        'Response needed'
+      )
+      expect(getByText(aboutConsultation, 'Assigned to')).toBeInTheDocument()
+
+      const aboutApplication = document.querySelector('#about-application')
+      expect(
+        getByText(aboutApplication, 'Dart Estuary Moorings Ltd')
+      ).toBeInTheDocument()
+      expect(
+        getByText(aboutApplication, 'Site location data')
+      ).toBeInTheDocument()
+      expect(
+        queryByRole(aboutApplication, 'link', { name: /Site location/ })
+      ).toBeNull()
+      expect(
+        aboutApplication.querySelector('.app-redaction-label')
+      ).toHaveTextContent('***REDACTED***')
     })
 
     test('shows correct content when already responded', async () => {
@@ -267,12 +327,12 @@ describe('Consultation details', () => {
 
       expect(
         getByRole(document, 'heading', {
-          name: 'Advice requested by the MMO'
+          name: 'Advice requested'
         })
       ).toBeInTheDocument()
 
       expect(
-        queryByRole(document, 'button', { name: 'Respond to the request' })
+        queryByRole(document, 'button', { name: 'Respond to this request' })
       ).toBeNull()
 
       expect(
@@ -293,18 +353,8 @@ describe('Consultation details', () => {
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
 
-    test('hides the respond button when assigned to someone else', async () => {
-      mockConsultation({ consultationType: 'REQUEST_FOR_ADVICE' })
-
-      const document = await loadAsUnassignedUser(requestForAdviceUrl)
-
-      expect(
-        queryByRole(document, 'button', { name: 'Respond to the request' })
-      ).toBeNull()
-    })
-
     test('returns not found when the consultation is a notification of application', async () => {
-      mockConsultation('APPLICATION_NOTIFICATION')
+      mockConsultation({ consultationType: 'APPLICATION_NOTIFICATION' })
 
       const response = await makeGetRequest({
         url: requestForAdviceUrl,

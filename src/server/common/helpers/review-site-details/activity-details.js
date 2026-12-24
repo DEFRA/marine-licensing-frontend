@@ -64,6 +64,8 @@ const OTHER_ACTIVITY_PREFIXES = {
   removal: 'Other substances or objects'
 }
 
+const UNKNOWN_SUB_TYPE_HEADING = 'Activities'
+
 export const formatActivitySubTypeHeading = (activitySubType) =>
   ACTIVITY_SUB_TYPE_MAP[activitySubType]?.heading ?? null
 
@@ -79,6 +81,10 @@ export const getOtherActivityLabel = (activityType, otherText) => {
 }
 
 export const formatCompletionDate = (completionDate) => {
+  if (typeof completionDate === 'string') {
+    return completionDate
+  }
+
   if (!completionDate?.date) {
     return null
   }
@@ -88,6 +94,10 @@ export const formatCompletionDate = (completionDate) => {
 }
 
 export const formatActivityMonths = (activityMonths) => {
+  if (typeof activityMonths === 'string') {
+    return activityMonths
+  }
+
   if (!activityMonths?.months) {
     return null
   }
@@ -95,13 +105,19 @@ export const formatActivityMonths = (activityMonths) => {
 }
 
 export const mapActivitySelections = (activities, activityType) =>
-  (activities?.selections ?? []).map((selection) =>
-    selection === 'other'
-      ? getOtherActivityLabel(activityType, activities.otherActivity)
-      : ACTIVITY_LABELS[selection]
-  )
+  typeof activities === 'string'
+    ? [activities]
+    : (activities?.selections ?? []).map((selection) =>
+        selection === 'other'
+          ? getOtherActivityLabel(activityType, activities.otherActivity)
+          : ACTIVITY_LABELS[selection]
+      )
 
 export const formatActivityDuration = (activityDuration = {}) => {
+  if (typeof activityDuration === 'string') {
+    return activityDuration
+  }
+
   const { years, months } = activityDuration
 
   if (years == null || months == null) {
@@ -123,17 +139,27 @@ export const formatActivityDuration = (activityDuration = {}) => {
   return `${years} ${yearLabel}, ${months} ${monthLabel}`
 }
 
+// Consultees receive redacted text in place of the sub type code, so the real heading is neither available nor safe to show
+const getUnknownSubTypeHeading = (activitySubType) =>
+  activitySubType && !ACTIVITY_SUB_TYPE_MAP[activitySubType]
+    ? UNKNOWN_SUB_TYPE_HEADING
+    : null
+
 export const parseActivityDetails = (siteDetails) => {
   const activityDetails = siteDetails.activityDetails ?? []
 
   return activityDetails.map((activity) => ({
     ...activity,
     activityDuration: formatActivityDuration(activity.activityDuration),
-    activitySubType: formatActivitySubTypeLabel(activity.activitySubType),
-    activityHeading: formatActivitySubTypeHeading(activity.activitySubType),
-    activityHeadingExternalUser: formatActivitySubTypeExternalUserHeading(
-      activity.activitySubType
-    ),
+    activitySubType:
+      formatActivitySubTypeLabel(activity.activitySubType) ??
+      activity.activitySubType,
+    activityHeading:
+      formatActivitySubTypeHeading(activity.activitySubType) ??
+      getUnknownSubTypeHeading(activity.activitySubType),
+    activityHeadingExternalUser:
+      formatActivitySubTypeExternalUserHeading(activity.activitySubType) ??
+      getUnknownSubTypeHeading(activity.activitySubType),
     activityLink: `/marine-licence/activity-details/${getActivityVariantFromSubType(activity.activitySubType)}`,
     requiresConstructionDrawing:
       SUBTYPES_REQUIRING_CONSTRUCTION_DRAWING.includes(

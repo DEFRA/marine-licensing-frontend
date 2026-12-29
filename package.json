@@ -63,7 +63,6 @@
     "chokidar": "3.6.0",
     "convict": "^6.2.5",
     "cssnano": "^10.2.0",
-    "cssnano-preset-default": "^9.8.0",
     "date-fns": "^4.4.0",
     "dayjs": "^1.11.23",
     "dotenv": "^18.0.10",

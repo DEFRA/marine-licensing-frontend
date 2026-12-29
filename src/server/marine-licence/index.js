@@ -7,6 +7,7 @@ import { withdrawMarineLicenceRoutes } from '#src/server/marine-licence/withdraw
 import { specialLegalPowersRoutes } from '#src/server/marine-licence/special-legal-powers/index.js'
 import { publicRegisterRoutes } from '#src/server/marine-licence/public-register/index.js'
 import { publicConsultationRoutes } from '#src/server/marine-licence/public-consultation/index.js'
+import { publicRegisterCommentRoutes } from '#src/server/marine-licence/public-register-comment/index.js'
 import { otherAuthoritiesRoutes } from '#src/server/marine-licence/other-authorities/index.js'
 import { harbourAuthorityRoutes } from '#src/server/marine-licence/harbour-authority/index.js'
 import { invoicingRoutes } from '#src/server/marine-licence/invoicing/index.js'
@@ -47,6 +48,7 @@ export const marineLicence = {
         ...specialLegalPowersRoutes,
         ...publicRegisterRoutes,
         ...publicConsultationRoutes,
+        ...publicRegisterCommentRoutes,
         ...otherAuthoritiesRoutes,
         ...harbourAuthorityRoutes,
         ...invoicingRoutes,

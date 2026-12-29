@@ -2,7 +2,11 @@ import { vi } from 'vitest'
 import Boom from '@hapi/boom'
 import { setupTestServer } from '#tests/integration/shared/test-setup-helpers.js'
 import { getMarineLicenceService } from '#src/services/marine-licence-service/index.js'
-import { viewDetailsController, VIEW_DETAILS_VIEW_ROUTE } from './controller.js'
+import {
+  getCommentPanel,
+  viewDetailsController,
+  VIEW_DETAILS_VIEW_ROUTE
+} from './controller.js'
 import { makeGetRequest } from '#src/server/test-helpers/server-requests.js'
 import { errorMessages } from '#src/server/common/constants/error-messages.js'
 import {
@@ -50,6 +54,27 @@ describe('marine-licence view details controller', () => {
     }
 
     vi.mocked(getMarineLicenceService).mockReturnValue(mockMarineLicenceService)
+  })
+
+  describe('#getCommentPanel', () => {
+    test('returns the formatted closing date and comment link', () => {
+      expect(
+        getCommentPanel(
+          { closingDate: '2099-01-31T00:00:00.000Z' },
+          urlReference
+        )
+      ).toEqual({
+        closingDate: '31 January 2099',
+        commentLink: `/marine-licence/comment/${urlReference}`
+      })
+    })
+
+    test.each([
+      ['the consultation has closed', '2020-01-01T00:00:00.000Z'],
+      ['there is no closing date', null]
+    ])('returns null when %s', (_, closingDate) => {
+      expect(getCommentPanel({ closingDate }, urlReference)).toBeNull()
+    })
   })
 
   describe(`GET /marine-licence/view-details/{marineLicenceId}`, () => {
@@ -141,6 +166,7 @@ describe('marine-licence view details controller', () => {
             pageTitle: marineLicence.projectName,
             pageCaption: marineLicence.applicationReference,
             backLink: routes.DASHBOARD,
+            commentPanel: null,
             coordinatesType: 'coordinates',
             summaryData: [{ siteNumber: 1, siteName: 'Test Site' }],
             harbourAuthority: marineLicence.harbourAuthority
@@ -271,7 +297,9 @@ describe('marine-licence view details controller', () => {
 
     describe('controller unit tests', () => {
       test('should call view with backLink null and the application reference caption for public view', async () => {
-        const marineLicence = createSubmittedMarineLicence()
+        const marineLicence = createSubmittedMarineLicence({
+          closingDate: '2099-01-31T00:00:00.000Z'
+        })
         const mockServiceInstance = {
           getPublicMarineLicenceByReference: vi
             .fn()
@@ -297,7 +325,11 @@ describe('marine-licence view details controller', () => {
           expect.objectContaining({
             pageTitle: marineLicence.projectName,
             pageCaption: marineLicence.applicationReference,
-            backLink: null
+            backLink: null,
+            commentPanel: {
+              closingDate: '31 January 2099',
+              commentLink: `/marine-licence/comment/${urlReference}`
+            }
           })
         )
       })

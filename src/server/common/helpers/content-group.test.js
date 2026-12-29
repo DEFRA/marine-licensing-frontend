@@ -53,6 +53,10 @@ describe('content groups', () => {
       'consultation'
     ],
     [routes.CONSULTATIONS, 'consultation'],
+    [
+      marineLicenceRoutes.MARINE_LICENCE_PUBLIC_REGISTER_COMMENT,
+      'public register'
+    ],
     [marineLicenceRoutes.MARINE_LICENCE_TASK_LIST, 'marine licence'],
     [marineLicenceRoutes.MARINE_LICENCE_MARINE_PLAN_POLICY, 'marine licence'],
     [routes.IAT_START, 'iat'],

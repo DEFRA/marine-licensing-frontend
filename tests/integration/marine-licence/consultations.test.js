@@ -163,15 +163,20 @@ describe('Consultations', () => {
   })
 
   describe('Open consultations table', () => {
-    test('shows the backend open count in the sub-navigation', async () => {
+    test('shows the backend open and closed counts in the sub-navigation', async () => {
       const document = await loadConsultationsPage(
-        backendResponse({ openCount: 9 })
+        backendResponse({ openCount: 9, closedCount: 4 })
       )
 
       const subNav = document.querySelector('.moj-sub-navigation')
       expect(
         within(subNav).getByRole('link', { name: 'Open (9)' })
       ).toHaveAttribute('aria-current', 'page')
+      const closedLink = within(subNav).getByRole('link', {
+        name: 'Closed (4)'
+      })
+      expect(closedLink).toHaveAttribute('href', routes.CONSULTATIONS_CLOSED)
+      expect(closedLink).not.toHaveAttribute('aria-current')
     })
 
     test('renders the column headers and cell markup', async () => {
@@ -433,7 +438,7 @@ describe('Consultations', () => {
         })
       )
 
-      expect(lastBackendFilters()).toEqual(appliedFilters)
+      expect(lastBackendFilters()).toEqual({ ...appliedFilters, view: 'open' })
 
       expect(
         getByRole(document, 'radio', { name: 'Assigned to someone else' })

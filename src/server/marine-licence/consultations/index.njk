@@ -26,11 +26,7 @@
 
       {{ mojSubNavigation({
         label: "Consultations by status",
-        items: [{
-          text: "Open (" + openCount + ")",
-          href: openConsultationsPath,
-          active: true
-        }]
+        items: statusNavigation
       }) }}
 
       <div class="moj-filter-layout">

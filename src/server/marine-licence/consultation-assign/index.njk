@@ -28,7 +28,9 @@
 
     <h1 class="govuk-heading-l">{{ heading }}</h1>
 
-    <p class="govuk-body">Only the person assigned can respond.</p>
+    {% if showRespondNote %}
+      <p class="govuk-body">Only the person assigned can respond.</p>
+    {% endif %}
 
     <p class="govuk-body">You have selected {{ consultations | length }} consultation{% if consultations | length > 1 %}s{% endif %}:</p>
 
@@ -40,6 +42,7 @@
 
     <form method="POST">
       <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+      <input type="hidden" name="consultationView" value="{{ consultationView }}" />
       {% for consultationId in consultationIds %}
         <input type="hidden" name="consultationIds" value="{{ consultationId }}" />
       {% endfor %}
@@ -87,6 +90,7 @@
 
       <form method="POST" action="{{ unassignAction }}">
         <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+        <input type="hidden" name="consultationView" value="{{ consultationView }}" />
         {% for consultationId in consultationIds %}
           <input type="hidden" name="consultationIds" value="{{ consultationId }}" />
         {% endfor %}

@@ -213,6 +213,19 @@ describe('#sortConsultations', () => {
         'MLA/2026/4'
       ])
     })
+
+    test('Responded after For information', () => {
+      const closedRows = [
+        row({ ref: 'MLA/2026/6', status: 'RESPONDED', closing: '2026-11-01' }),
+        row({
+          ref: 'MLA/2026/5',
+          status: 'NO_RESPONSE_NEEDED',
+          closing: '2026-11-10'
+        })
+      ]
+
+      expect(sortBy(closedRows, 'status')).toEqual(['MLA/2026/5', 'MLA/2026/6'])
+    })
   })
 
   describe('Closing date', () => {

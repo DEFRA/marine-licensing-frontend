@@ -83,6 +83,12 @@ const marineLicencePages = [
     session: { ...consulteeSession, shouldShowOrgOrUserName: false }
   },
   {
+    url: routes.CONSULTATIONS_CLOSED,
+    title: 'Closed consultations',
+    marineLicence: { consultations: mockConsultations },
+    session: { ...consulteeSession, shouldShowOrgOrUserName: false }
+  },
+  {
     url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_CONSULTATION_RESPONSE.replace(
       '{marineLicenceId}',
       mockMarineLicenceWithConsultationApplication.consultation.id
@@ -122,6 +128,26 @@ const marineLicencePages = [
       consultation: {
         ...consultationDetailsMarineLicence.consultation,
         consultationType: 'APPLICATION_NOTIFICATION'
+      }
+    },
+    session: consultationDetailsSession
+  },
+  {
+    url: marineLicenceConsultationDetailsRoutes.MARINE_LICENCE_NOTIFICATION_OF_APPLICATION.replace(
+      '{marineLicenceId}',
+      consultationDetailsMarineLicence.consultation.id
+    ),
+    title: 'Application notification',
+    marineLicence: {
+      ...consultationDetailsMarineLicence,
+      consultation: {
+        ...consultationDetailsMarineLicence.consultation,
+        consultationType: 'APPLICATION_NOTIFICATION',
+        consultationStatus: 'RESPONDED',
+        response: 'No objection',
+        respondedBy: { contactId: 'contact-1', name: 'Jordan Lee' },
+        respondedAt: '2026-11-04T12:00:00.000Z',
+        isClosed: true
       }
     },
     session: consultationDetailsSession

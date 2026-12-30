@@ -27,11 +27,7 @@
       <p class="govuk-body">{{ notes | escape | nl2br }}</p>
     {% endif %}
 
-    {% if consulteeResponse %}
-      <h2 class="govuk-heading-m">Your response</h2>
-
-      <p class="govuk-body">{{ consulteeResponse | escape | nl2br }}</p>
-    {% endif %}
+    {% include "marine-licence/consultation-details/partials/response-sent.njk" %}
 
     {% include "marine-licence/consultation-details/partials/actions.njk" %}
   </div>

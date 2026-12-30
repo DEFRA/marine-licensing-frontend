@@ -5,13 +5,13 @@
 
 {% if params.specialLegalPowers %}
   {% if params.specialLegalPowers is string %}
-    {% set value = { text: params.specialLegalPowers } %}
+    {% set value = { html: params.specialLegalPowers | wrapRedactionLabels } %}
     {% set specialLegalPowersText = params.specialLegalPowers %}
   {% elif params.specialLegalPowers.agree === 'yes' %}
-    {% set value = { text: params.specialLegalPowers.details } %}
+    {% set value = { html: params.specialLegalPowers.details | wrapRedactionLabels } %}
     {% set specialLegalPowersText = params.specialLegalPowers.details %}
   {% else %}
-    {% set value = { text: "No" } %}
+    {% set value = { html: "No" | wrapRedactionLabels } %}
     {% set specialLegalPowersText = "No" %}
   {% endif %}
 
@@ -69,7 +69,7 @@
       }),
       classes: "govuk-summary-list__value--full-width"
     } if params.enableRedaction else {
-      text: harbourAuthorityText
+      html: harbourAuthorityText | wrapRedactionLabels
     },
     actions: {
         items: [
@@ -86,13 +86,13 @@
 
 {% if params.otherAuthorities %}
   {% if params.otherAuthorities is string %}
-    {% set value = { text: params.otherAuthorities } %}
+    {% set value = { html: params.otherAuthorities | wrapRedactionLabels } %}
     {% set otherAuthoritiesText = params.otherAuthorities %}
   {% elif params.otherAuthorities.agree === 'yes' %}
-    {% set value = { text: params.otherAuthorities.details } %}
+    {% set value = { html: params.otherAuthorities.details | wrapRedactionLabels } %}
     {% set otherAuthoritiesText = params.otherAuthorities.details %}
   {% else %}
-    {% set value = { text: "No" } %}
+    {% set value = { html: "No" | wrapRedactionLabels } %}
     {% set otherAuthoritiesText = "No" %}
   {% endif %}
 
@@ -149,7 +149,7 @@
        }),
        classes: "govuk-summary-list__value--full-width"
      } if params.enableRedaction else {
-       text: publicConsultationText
+       html: publicConsultationText | wrapRedactionLabels
      },
      classes: "govuk-summary-list__row--no-border",
        actions: {

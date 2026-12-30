@@ -45,7 +45,7 @@ export const buildConsultationDetailsViewModel = (
       dateFormat: LONG_DATE_FORMAT,
       showCountdown: !isClosed
     }),
-    closingDateText: formatDateOrDash(viewModel.closingDate),
+    closingDateText: viewModel.closingDate?.format(LONG_DATE_FORMAT) ?? null,
     receivedDate: formatDateOrDash(viewModel.receivedDate),
     assignedTo: viewModel.assignee || '-',
     whoMarineLicenceIsFor: consultation.whoMarineLicenceIsFor || '-',

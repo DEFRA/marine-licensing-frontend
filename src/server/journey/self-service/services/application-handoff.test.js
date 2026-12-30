@@ -6,7 +6,9 @@ import {
   buildHandoffQueryString,
   buildHandoffRedirectUrl,
   buildMcmsHandoffQueryString,
-  buildMcmsRedirectUrl
+  buildMcmsRedirectUrl,
+  resolveHandoffDestination,
+  buildSelfServiceMarineLicenceQueryString
 } from './application-handoff.js'
 
 const exemption = HANDOFF_ALLOWLISTS.exemption
@@ -335,5 +337,95 @@ describe('buildMcmsRedirectUrl', () => {
     expect(
       buildMcmsRedirectUrl('https://mcms.test/?theme=new', '', 'journeyId=X')
     ).toBe('https://mcms.test/?theme=new&journeyId=X')
+  })
+})
+
+const fastTrack = {
+  id: 'WO_FAST_TRACK_MLA',
+  module: 'MMO_APP2_CONTROL',
+  overrideCtaButtonUrl: null,
+  params: [{ name: 'FAST_TRACK', value: 'true' }]
+}
+const override = 'https://example.com/guidance/'
+
+describe('resolveHandoffDestination', () => {
+  it.each([
+    ['fast-track, flag on', fastTrack, true, 'selfServiceMarineLicence'],
+    ['fast-track, flag off', fastTrack, false, 'mcms'],
+    [
+      'fast-track with an override, flag on',
+      { ...fastTrack, overrideCtaButtonUrl: override },
+      true,
+      'selfServiceMarineLicence'
+    ],
+    [
+      'fast-track with an override, flag off',
+      { ...fastTrack, overrideCtaButtonUrl: override },
+      false,
+      'mcms'
+    ],
+    [
+      'exemption',
+      {
+        module: 'MMO_ADVICE_CONTROL',
+        overrideCtaButtonUrl: override,
+        params: null
+      },
+      true,
+      'exemption'
+    ],
+    [
+      'standard licence',
+      { module: 'MMO_APP2_CONTROL', overrideCtaButtonUrl: null, params: null },
+      true,
+      'mcms'
+    ],
+    [
+      'information only',
+      { module: null, overrideCtaButtonUrl: null, params: null },
+      true,
+      null
+    ]
+  ])('resolves the destination for %s', (_name, option, enabled, expected) => {
+    expect(
+      resolveHandoffDestination(option, {
+        selfServiceMarineLicenceEnabled: enabled
+      })
+    ).toBe(expected)
+  })
+})
+
+describe('buildSelfServiceMarineLicenceQueryString', () => {
+  it('builds the self-service query string', () => {
+    const params = new URLSearchParams(
+      buildSelfServiceMarineLicenceQueryString({
+        focusedOption: fastTrack,
+        pdfDownloadUrl:
+          'http://localhost:3000/journey/self-service/outcome-document/abc',
+        questionLog: [
+          {
+            mcmsAppFormMapping: 'ACTIVITY_TYPE',
+            answers: [{ id: 'DREDGE' }]
+          },
+          { mcmsAppFormMapping: null, answers: [{ id: 'skipped' }] },
+          {
+            mcmsAppFormMapping: 'CLEARANCE_DREDGING_ACTIVITIES',
+            answers: [
+              { id: 'CLEARANCE_DREDGING_HERITAGE' },
+              { id: 'CLEARANCE_DREDGING_OPERATIONAL' }
+            ]
+          }
+        ]
+      })
+    )
+    expect(Object.fromEntries(params)).toEqual({
+      FAST_TRACK: 'true',
+      outcomeType: 'WO_FAST_TRACK_MLA',
+      pdfDownloadUrl:
+        'http://localhost:3000/journey/self-service/outcome-document/abc',
+      ACTIVITY_TYPE: 'DREDGE',
+      CLEARANCE_DREDGING_ACTIVITIES:
+        'CLEARANCE_DREDGING_HERITAGE,CLEARANCE_DREDGING_OPERATIONAL'
+    })
   })
 })

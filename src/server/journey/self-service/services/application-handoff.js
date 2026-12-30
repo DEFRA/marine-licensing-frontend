@@ -10,6 +10,33 @@ export const HANDOFF_ALLOWLISTS = {
   ]
 }
 
+export const HANDOFF_DESTINATIONS = {
+  SELF_SERVICE_MARINE_LICENCE: 'selfServiceMarineLicence',
+  EXEMPTION: 'exemption',
+  MCMS: 'mcms'
+}
+
+function isFastTrack(focusedOption) {
+  return (focusedOption?.params ?? []).some(
+    (param) => param?.name === 'FAST_TRACK' && param.value === 'true'
+  )
+}
+
+export function resolveHandoffDestination(
+  focusedOption,
+  { selfServiceMarineLicenceEnabled }
+) {
+  if (isFastTrack(focusedOption)) {
+    return selfServiceMarineLicenceEnabled
+      ? HANDOFF_DESTINATIONS.SELF_SERVICE_MARINE_LICENCE
+      : HANDOFF_DESTINATIONS.MCMS
+  }
+  if (focusedOption.overrideCtaButtonUrl) {
+    return HANDOFF_DESTINATIONS.EXEMPTION
+  }
+  return focusedOption.module ? HANDOFF_DESTINATIONS.MCMS : null
+}
+
 export function projectMappedAnswers(questionLog, allowList) {
   const result = {}
   for (const entry of questionLog ?? []) {
@@ -80,6 +107,24 @@ function joinAnswerIds(entry) {
     .join(',')
 }
 
+function appendMappedAnswers(params, questionLog) {
+  for (const entry of questionLog ?? []) {
+    const mapping = entry?.mcmsAppFormMapping
+    const answerIds = joinAnswerIds(entry)
+    if (mapping && answerIds) {
+      params.append(mapping, answerIds)
+    }
+  }
+}
+
+function appendOutcomeParams(params, focusedOption) {
+  for (const param of focusedOption?.params ?? []) {
+    if (param?.name && param.value != null) {
+      params.append(param.name, param.value)
+    }
+  }
+}
+
 export function buildMcmsHandoffQueryString({
   questionLog,
   focusedOption,
@@ -91,17 +136,21 @@ export function buildMcmsHandoffQueryString({
   if (viewAnswersUrl) {
     params.append('viewAnswersUrl', viewAnswersUrl)
   }
-  for (const entry of questionLog ?? []) {
-    const mapping = entry?.mcmsAppFormMapping
-    const answerIds = joinAnswerIds(entry)
-    if (mapping && answerIds) {
-      params.append(mapping, answerIds)
-    }
-  }
-  for (const param of focusedOption?.params ?? []) {
-    if (param?.name && param.value != null) {
-      params.append(param.name, param.value)
-    }
-  }
+  appendMappedAnswers(params, questionLog)
+  appendOutcomeParams(params, focusedOption)
+  return params.toString()
+}
+
+export function buildSelfServiceMarineLicenceQueryString({
+  questionLog,
+  focusedOption,
+  pdfDownloadUrl
+}) {
+  const params = new URLSearchParams({
+    outcomeType: focusedOption.id,
+    pdfDownloadUrl
+  })
+  appendMappedAnswers(params, questionLog)
+  appendOutcomeParams(params, focusedOption)
   return params.toString()
 }

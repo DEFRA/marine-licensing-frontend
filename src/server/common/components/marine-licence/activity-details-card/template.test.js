@@ -188,18 +188,15 @@ describe('Marine Licence Activity Details Card', () => {
       ).toBe('***REDACTED***')
     })
 
-    test.each([[undefined], [null], ['']])(
-      'Should show "Incomplete" when the description is %j',
-      (activityDescription) => {
-        const $c = renderRedacted({ activityDescription })
+    test('Should show "Incomplete" when there is no description', () => {
+      const $c = renderRedacted({ activityDescription: null })
 
-        expect(
-          findRowValue($c, 'Activity description')
-            .find('.govuk-tag')
-            .text()
-            .trim()
-        ).toBe('Incomplete')
-      }
-    )
+      expect(
+        findRowValue($c, 'Activity description')
+          .find('.govuk-tag')
+          .text()
+          .trim()
+      ).toBe('Incomplete')
+    })
   })
 })

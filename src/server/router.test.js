@@ -6,6 +6,7 @@ describe('router', () => {
   afterEach(() => {
     config.set('selfService.enabled', false)
     config.set('publicRegister.enabled', false)
+    config.set('selfServiceMarineLicence.enabled', false)
   })
 
   test('registers self-service plugins when ENABLE_SELF_SERVICE is true', async () => {
@@ -76,5 +77,39 @@ describe('router', () => {
     await router.plugin.register(server)
 
     expect(registered).not.toContain('public-register-browse')
+  })
+
+  test('registers the self-service marine licence page when its flag is true', async () => {
+    config.set('selfServiceMarineLicence.enabled', true)
+
+    const registered = []
+    const server = {
+      register: vi.fn(async (plugins) => {
+        for (const p of [plugins].flat()) {
+          registered.push(p.plugin?.name ?? p.name ?? 'unknown')
+        }
+      })
+    }
+
+    await router.plugin.register(server)
+
+    expect(registered).toContain('selfServiceMarineLicenceGuidance')
+  })
+
+  test('does not register the self-service marine licence page when its flag is false', async () => {
+    config.set('selfServiceMarineLicence.enabled', false)
+
+    const registered = []
+    const server = {
+      register: vi.fn(async (plugins) => {
+        for (const p of [plugins].flat()) {
+          registered.push(p.plugin?.name ?? p.name ?? 'unknown')
+        }
+      })
+    }
+
+    await router.plugin.register(server)
+
+    expect(registered).not.toContain('selfServiceMarineLicenceGuidance')
   })
 })

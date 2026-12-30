@@ -6,7 +6,8 @@ import { setupTestServer } from '~/tests/integration/shared/test-setup-helpers.j
 const featureFlags = [
   'selfService.enabled',
   'publicRegister.enabled',
-  'marineLicence.enabled'
+  'marineLicence.enabled',
+  'selfServiceMarineLicence.enabled'
 ]
 
 const routesWithoutPages = new Set([

@@ -53,6 +53,8 @@ services:
       MARINE_LICENSING_PUBLIC_REGISTER_API_URL: http://marine-licensing-public-register:3003
       ENABLE_MARINE_LICENCE: true
       ENABLE_PUBLIC_REGISTER: true
+      ENABLE_SELF_SERVICE: true
+      ENABLE_SELF_SERVICE_MARINE_LICENCE: true
     volumes:
       - ./compose/users:/users
     command: 'sh -c "for f in /users/*.json; do curl -sS -X POST -H \"Content-Type: application/json\" -d @\"$$f\" \"http://defra-id-stub:3200/cdp-defra-id-stub/API/register\"; done & node ."'

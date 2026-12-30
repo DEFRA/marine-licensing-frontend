@@ -16,6 +16,7 @@ import { browserLogs } from '#src/server/browser-logs/index.js'
 import { internalUserAdmin } from '#src/server/internal-user-admin/index.js'
 import { postLogin } from '#src/server/defraid-post-login/index.js'
 import { defraIdGuidance } from '#src/server/defraid-guidance/index.js'
+import { selfServiceMarineLicenceGuidance } from '#src/server/defraid-guidance/self-service-marine-licence/index.js'
 import { journeySelfServiceStart } from '#src/server/journey/self-service/start/index.js'
 import { journeySelfServiceQuestion } from '#src/server/journey/self-service/question/index.js'
 import { journeySelfServiceOutcome } from '#src/server/journey/self-service/outcome/index.js'
@@ -53,6 +54,10 @@ export const router = {
 
       if (config.get('publicRegister.enabled')) {
         plugins.push(publicRegisterBrowse)
+      }
+
+      if (config.get('selfServiceMarineLicence.enabled')) {
+        plugins.push(selfServiceMarineLicenceGuidance)
       }
 
       if (config.get('selfService.enabled')) {

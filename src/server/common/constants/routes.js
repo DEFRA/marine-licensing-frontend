@@ -226,7 +226,8 @@ export const defraIdGuidanceRoutes = {
   CHECK_SETUP_CLIENT: '/guidance/check-setup-client',
   REGISTER_NEW_ORG: '/guidance/register-new-organisation',
   ADD_TO_ORG_ACCOUNT: '/guidance/add-to-org-account',
-  ADD_TO_CLIENT_ACCOUNT: '/guidance/add-to-client-account'
+  ADD_TO_CLIENT_ACCOUNT: '/guidance/add-to-client-account',
+  SELF_SERVICE_MARINE_LICENCE: '/guidance/self-service-marine-licence'
 }
 
 export const postLoginRoutes = {

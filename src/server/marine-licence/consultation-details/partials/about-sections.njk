@@ -22,7 +22,7 @@
   attributes: { id: "about-application" },
   rows: [
     { key: { text: "Who the marine licence is for" }, value: { text: whoMarineLicenceIsFor } },
-    { key: { text: "Application name" }, value: { text: projectName } },
+    { key: { text: "Application name" }, value: { html: projectName | wrapRedactionLabels } },
     { key: { text: marinePlanAreaLabel }, value: marinePlanAreas },
     { key: { text: "Site location data" }, value: { html: "Site location KML file (KML)<br>Site location Shapefile (ZIP)" } },
     { key: { text: "Summary of the proposed works" }, value: { html: projectBackground | wrapRedactionLabels } },

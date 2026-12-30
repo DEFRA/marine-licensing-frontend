@@ -444,6 +444,23 @@ describe('SiteVisualiser', () => {
       }
     )
 
+    test('centres on the site without a circle when the width is redacted', () => {
+      const { siteDetails, coordinates } = setupCoordinateDisplayTest(
+        'single',
+        getThamesEstuaryCoordinates(),
+        '***REDACTED***'
+      )
+
+      const result = siteVisualiser.displayManualCoordinates(siteDetails)
+
+      expect(result).toBe('centre')
+      expect(mockMapViewManager.centreMapView).toHaveBeenCalledWith(
+        mockMap,
+        coordinates
+      )
+      expect(siteVisualiser.displayCircularSite).not.toHaveBeenCalled()
+    })
+
     test('takes no action when single coordinate lacks width specification', () => {
       const singleCoordinate = { x: 56000, y: 6708000 }
       const { siteDetails } = setupCoordinateDisplayTest(

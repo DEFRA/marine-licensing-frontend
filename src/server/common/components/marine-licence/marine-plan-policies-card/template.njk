@@ -25,7 +25,7 @@
         csrfToken: params.csrfToken
       }) }}
     {% else %}
-      <p class="govuk-body govuk-!-margin-bottom-0">{{ policy.response }}</p>
+      <p class="govuk-body govuk-!-margin-bottom-0">{{ policy.response | wrapRedactionLabels }}</p>
     {% endif %}
 
     {% if policy.supportingDocuments | length %}

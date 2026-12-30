@@ -165,6 +165,23 @@ describe('Consultation details', () => {
       ).toBeNull()
     })
 
+    test('shows a redaction label in a redacted application name', async () => {
+      mockConsultation({
+        consultationType: 'APPLICATION_NOTIFICATION',
+        projectName: 'Works at ***REDACTED***',
+        projectBackground: 'Replace buoys'
+      })
+
+      const document = await loadPage({
+        requestUrl: notificationOfApplicationUrl,
+        server: getServer()
+      })
+
+      expect(
+        document.querySelector('#about-application .app-redaction-label')
+      ).toHaveTextContent('***REDACTED***')
+    })
+
     test('leaves out the closing date sentence when there is no closing date', async () => {
       mockConsultation({
         consultationType: 'APPLICATION_NOTIFICATION',

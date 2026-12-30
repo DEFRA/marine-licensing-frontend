@@ -99,6 +99,30 @@ describe('Marine Licence Water Framework Directive Component', () => {
     )
   })
 
+  test('Should show redaction labels for redacted answers', () => {
+    const $comp = renderComponent(
+      'marine-licence/water-framework-directive-card',
+      {
+        waterFrameworkDirectiveData: {
+          nauticalMile: {
+            key: { text: NAUTICAL_MILE_HEADING },
+            value: { text: '<b>Near</b> ***REDACTED***' }
+          },
+          excludedActivities: {
+            key: { text: EXCLUDED_ACTIVITIES_HEADING },
+            value: { text: '***REDACTED***' }
+          }
+        },
+        isReadOnly: true
+      }
+    )
+
+    const $values = $comp('.govuk-summary-list__value')
+
+    expect($values.find('.app-redaction-label')).toHaveLength(2)
+    expect($values.find('b')).toHaveLength(0)
+  })
+
   describe('redaction', () => {
     const waterFrameworkDirectiveData = {
       nauticalMile: {

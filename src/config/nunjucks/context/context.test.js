@@ -234,6 +234,16 @@ describe('#context', () => {
         page: 'a page belonging to neither journey',
         path: '/help/privacy',
         expected: exemptionMidJourneyUrl
+      },
+      {
+        page: 'the self-service marine licence start page',
+        path: '/guidance/self-service-marine-licence',
+        expected: marineLicenceMidJourneyUrl
+      },
+      {
+        page: 'the who is the exemption for guidance page',
+        path: '/guidance/who-is-the-exemption-for',
+        expected: exemptionMidJourneyUrl
       }
     ])(
       'When on $page, should use the matching mid journey survey URL',

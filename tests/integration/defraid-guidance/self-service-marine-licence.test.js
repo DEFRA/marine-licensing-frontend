@@ -69,6 +69,16 @@ describe('Self-service marine licence start page', () => {
     expect(text).toContain('self-service marine licence')
   })
 
+  test('links the feedback banner to the marine licence survey', async () => {
+    const document = toDocument(await get(handoffUrl()))
+
+    const banner = document.querySelector('.govuk-phase-banner')
+    expect(getByRole(banner, 'link', { name: /feedback/i })).toHaveAttribute(
+      'href',
+      config.get('survey.marineLicence.midJourneyUrl')
+    )
+  })
+
   test('Continue does not lead anywhere yet', async () => {
     const document = toDocument(await get(handoffUrl()))
 

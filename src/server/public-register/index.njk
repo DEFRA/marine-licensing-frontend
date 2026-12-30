@@ -1,4 +1,4 @@
-{%- from "govuk/components/table/macro.njk" import govukTable -%}
+{%- from "govuk/components/summary-list/macro.njk" import govukSummaryList -%}
 {% extends "layouts/page.njk" %}
 
 {% set bodyClasses = "govuk-wide-template" %}
@@ -11,16 +11,6 @@
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
       <h1 class="govuk-heading-xl">{{ heading }}</h1>
-
-      <p class="govuk-body">The Marine Management Organisation (MMO) publishes exempt activity notifications where the applicant has consented to public publishing. This information is held under Section 101 of the Marine and Coastal Access Act 2009.</p>
-
-      <p class="govuk-body">We publicise up-to-date information of:</p>
-      <ul class="govuk-list govuk-list--bullet">
-        <li>exempt activity notifications, including project name, activity, exempted activity article and marine plan area</li>
-        <li>whether a notification is active or has been withdrawn</li>
-      </ul>
-
-      <p class="govuk-body">We do not publish applicant contact details or financial information.</p>
     </div>
   </div>
 
@@ -33,25 +23,32 @@
         <h2 class="govuk-heading-m">No published applications</h2>
         <p class="govuk-body">There are no published applications to show.</p>
       {% else %}
-        <h2 class="govuk-heading-m">
-          {{ resultCount }} published {% if resultCount == 1 %}application{% else %}applications{% endif %}
-        </h2>
-        <p class="govuk-body">Results are sorted by reference number, newest first.</p>
+        <p class="govuk-body govuk-!-font-weight-bold" role="status">
+          {{ resultCount }} {% if resultCount == 1 %}application{% else %}applications{% endif %}
+        </p>
 
-        {{ govukTable({
-          caption: "Published applications",
-          captionClasses: "govuk-visually-hidden",
-          head: [
-            { text: "Reference number" },
-            { text: "Project name" },
-            { text: "Application type" },
-            { text: "Marine plan area" },
-            { text: "Date submitted" },
-            { text: "Status" },
-            { text: "Public view details" }
-          ],
-          rows: rows
-        }) }}
+        <p class="govuk-body">
+          Sort by:
+          {% for value, text in sortOptions %}
+            {% set isCurrent = sort == value %}
+            <a href="{{ serviceUrl }}{% if not loop.first %}?sort={{ value }}{% endif %}" class="govuk-link govuk-!-margin-left-1 {{ 'govuk-link--text-colour govuk-link--no-underline govuk-!-font-weight-bold' if isCurrent else 'govuk-link--no-visited-state' }}"{% if isCurrent %} aria-current="true"{% endif %}>{{ text }}</a>{% if not loop.last %} |{% endif %}
+          {% endfor %}
+        </p>
+
+        <ul class="govuk-list app-results">
+          {% for entry in entries %}
+            <li>
+              <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
+              <h2 class="govuk-heading-m govuk-!-margin-bottom-2">
+                <a class="govuk-link govuk-link--no-visited-state" href="{{ entry.href }}">{{ entry.text }}</a>
+              </h2>
+              {{ govukSummaryList({
+                classes: "govuk-summary-list--no-border govuk-!-margin-bottom-0",
+                rows: entry.rows
+              }) }}
+            </li>
+          {% endfor %}
+        </ul>
       {% endif %}
     </div>
   </div>

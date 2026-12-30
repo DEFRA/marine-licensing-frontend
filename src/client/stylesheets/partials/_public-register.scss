@@ -1,0 +1,7 @@
+@use 'govuk-frontend' as *;
+
+.app-results .govuk-summary-list__key,
+.app-results .govuk-summary-list__value {
+  padding-top: 0;
+  padding-bottom: govuk-spacing(1);
+}

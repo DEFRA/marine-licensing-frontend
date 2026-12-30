@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import CopyPlugin from 'copy-webpack-plugin'
+import { NodePackageImporter } from 'sass-embedded'
 import TerserPlugin from 'terser-webpack-plugin'
 import { WebpackAssetsManifest } from 'webpack-assets-manifest'
 
@@ -100,6 +101,7 @@ export default {
                   path.join(dirname, 'src/server/common/components'),
                   path.join(dirname, 'src/server/common/templates/partials')
                 ],
+                importers: [new NodePackageImporter()],
                 quietDeps: true,
                 sourceMapIncludeSources: true,
                 style: 'expanded'

@@ -7,12 +7,12 @@
     // which cheerio-select 2.1.0 cannot run on (it calls DomUtils.isTag).
     // Remove once cheerio ships on domutils 4 or the tests move to jsdom.
     "GHSA-42h4-gpjh-8xhf|cheerio>domutils",
-    "GHSA-42h4-gpjh-8xhf|cheerio-select>domutils>",
-    "GHSA-42h4-gpjh-8xhf|css-select>domutils>",
-    "GHSA-42h4-gpjh-8xhf|htmlparser2>domutils>",
+    "GHSA-42h4-gpjh-8xhf|cheerio>cheerio-select>domutils",
+    "GHSA-42h4-gpjh-8xhf|cheerio>cheerio-select>css-select>domutils",
+    "GHSA-42h4-gpjh-8xhf|cheerio>htmlparser2>domutils",
     "GHSA-67qx-9g9r-35qr|cheerio>domutils",
-    "GHSA-67qx-9g9r-35qr|cheerio-select>domutils>",
-    "GHSA-67qx-9g9r-35qr|css-select>domutils>",
-    "GHSA-67qx-9g9r-35qr|htmlparser2>domutils>"
+    "GHSA-67qx-9g9r-35qr|cheerio>cheerio-select>domutils",
+    "GHSA-67qx-9g9r-35qr|cheerio>cheerio-select>css-select>domutils",
+    "GHSA-67qx-9g9r-35qr|cheerio>htmlparser2>domutils"
   ]
 }

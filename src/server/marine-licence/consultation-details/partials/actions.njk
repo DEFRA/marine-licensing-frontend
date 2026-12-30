@@ -1,0 +1,21 @@
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+<form method="POST" action="{{ assignPath }}" novalidate>
+  <input type="hidden" name="csrfToken" value="{{ csrfToken }}" />
+  <input type="hidden" name="consultationIds" value="{{ consultationId }}" />
+
+  <div class="govuk-button-group">
+    {% if canRespond %}
+      {{ govukButton({
+        text: respondButtonText,
+        href: responseLink
+      }) }}
+    {% endif %}
+
+    {{ govukButton({
+      text: "Assign",
+      classes: "govuk-button--secondary",
+      preventDoubleClick: true
+    }) }}
+  </div>
+</form>

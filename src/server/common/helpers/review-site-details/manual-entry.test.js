@@ -344,6 +344,23 @@ describe('manual-entry helpers', () => {
       })
     })
 
+    test('shows a redacted width without a unit', () => {
+      const siteDetails = [
+        {
+          coordinateSystem: COORDINATE_SYSTEMS.OSGB36,
+          coordinatesEntry: 'single',
+          coordinatesType: 'coordinates',
+          coordinates: { easting: '425053', northing: '564180' },
+          circleWidth: '***REDACTED***',
+          siteName: 'Test Site'
+        }
+      ]
+
+      const [site] = buildManualCoordinateSummaryData(siteDetails, {})
+
+      expect(site.width).toBe('***REDACTED***')
+    })
+
     test('handles missing optional data', () => {
       const siteDetails = [
         {

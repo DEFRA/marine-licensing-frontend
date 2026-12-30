@@ -7,6 +7,10 @@ const formatDate = (date) => {
 }
 
 export const formatPreferredDates = (preferredDates) => {
+  if (typeof preferredDates === 'string') {
+    return preferredDates
+  }
+
   const { start, end } = preferredDates ?? {}
 
   const formattedStart = formatDate(start)

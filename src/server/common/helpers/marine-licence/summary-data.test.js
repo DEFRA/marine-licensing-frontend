@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { REDACTION_LABEL } from '#src/server/common/helpers/marine-licence/redaction-label.js'
 import { formatPreferredDates, buildSummaryData } from './summary-data.js'
 import { invoicingReviewData } from './invoicing/invoicing-review-data.js'
 import {
@@ -23,6 +24,12 @@ describe('formatPreferredDates', () => {
     expect(
       formatPreferredDates({ start: { month: '12', year: '2025' } })
     ).toBeNull()
+  })
+
+  test('returns redacted text unchanged', () => {
+    expect(formatPreferredDates(`From ${REDACTION_LABEL}`)).toBe(
+      `From ${REDACTION_LABEL}`
+    )
   })
 
   test('returns null when input is null', () => {

@@ -115,6 +115,11 @@ class SiteVisualiser {
       return 'polygon'
     }
 
+    if (circleWidth && !Number.isFinite(Number(circleWidth))) {
+      this.mapViewManager.centreMapView(this.map, mapCoordinates)
+      return 'centre'
+    }
+
     if (circleWidth) {
       this.displayCircularSite(mapCoordinates, circleWidth)
       return 'circle'

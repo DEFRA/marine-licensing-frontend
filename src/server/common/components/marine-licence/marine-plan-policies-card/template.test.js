@@ -173,6 +173,17 @@ describe('Marine Licence Marine Plan Policies Component', () => {
     expect($.html()).toContain('&lt;script&gt;')
   })
 
+  test('shows a redaction label in a redacted consideration', () => {
+    const $ = renderComponent('marine-licence/marine-plan-policies-card', {
+      sections: crossCutting([
+        { ...policies[0], response: 'Works at ***REDACTED***' }
+      ]),
+      isReadOnly: true
+    })
+
+    expect($('.app-redaction-label').text()).toBe('***REDACTED***')
+  })
+
   test('renders policy wording HTML as formatted markup', () => {
     const $ = renderComponent('marine-licence/marine-plan-policies-card', {
       sections: crossCutting([

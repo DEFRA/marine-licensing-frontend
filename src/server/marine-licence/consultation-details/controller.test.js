@@ -8,17 +8,20 @@ import {
 } from './controller.js'
 import { authenticatedGetRequest } from '#src/server/common/helpers/authenticated-requests.js'
 import { apiRoutes, routes } from '#src/server/common/constants/routes.js'
+import { statusCodes } from '#src/server/common/constants/status-codes.js'
 import { mockMarineLicenceWithConsultationApplication } from '#src/server/test-helpers/mocks/marine-licence-mocks.js'
 import { getUserSession } from '#src/server/common/plugins/auth/utils.js'
 import { createMockRequest } from '#src/server/test-helpers/mocks/helpers.js'
 import { CONSULTATION_ASSIGN_SUCCESS_KEY } from '#src/server/common/constants/cache.js'
 import { getConsultationUsers } from '#src/server/common/helpers/marine-licence/consultation/assignable-users.js'
+import { buildConsultationDetailsViewModel } from './utils.js'
 
 vi.mock('~/src/server/common/helpers/authenticated-requests.js')
 vi.mock('~/src/server/common/plugins/auth/utils.js')
 vi.mock(
   '~/src/server/common/helpers/marine-licence/consultation/assignable-users.js'
 )
+vi.mock('./utils.js')
 
 describe('#consultation-details', () => {
   const authenticatedGetRequestMock = vi.mocked(authenticatedGetRequest)
@@ -26,17 +29,22 @@ describe('#consultation-details', () => {
   const marineLicenceId = consultation.id
   const request = createMockRequest({ params: { marineLicenceId } })
 
-  const mockGetConsultation = (consultationType) =>
+  const mockGetConsultation = (consultationType, overrides = {}) =>
     authenticatedGetRequestMock.mockResolvedValueOnce({
       payload: {
-        value: { consultation: { ...consultation, consultationType } }
+        value: {
+          consultation: { ...consultation, consultationType, ...overrides }
+        }
       }
     })
+
+  const viewModel = { heading: 'Page heading', pageCaption: 'Page caption' }
 
   beforeEach(() => {
     vi.mocked(getUserSession).mockResolvedValue({
       contactId: consultation.assignedTo
     })
+    vi.mocked(buildConsultationDetailsViewModel).mockReturnValue(viewModel)
   })
 
   describe('#consultationDetailsController', () => {
@@ -69,59 +77,67 @@ describe('#consultation-details', () => {
     )
   })
 
-  describe('#notificationOfApplicationController', () => {
-    test('Should fetch the consultation and render the template', async () => {
-      mockGetConsultation('APPLICATION_NOTIFICATION')
+  test.each([
+    [
+      'APPLICATION_NOTIFICATION',
+      notificationOfApplicationController,
+      notificationOfApplicationViewRoute
+    ],
+    [
+      'REQUEST_FOR_ADVICE',
+      requestForAdviceController,
+      requestForAdviceViewRoute
+    ]
+  ])(
+    'Should fetch the consultation and render the %s template',
+    async (consultationType, controller, viewRoute) => {
+      mockGetConsultation(consultationType, { response: 'Test response' })
       const h = { view: vi.fn() }
 
-      await notificationOfApplicationController.handler(request, h)
+      await controller.handler(request, h)
 
       expect(authenticatedGetRequestMock).toHaveBeenCalledWith(
         request,
         apiRoutes.GET_CONSULTATION.replace('{marineLicenceId}', marineLicenceId)
       )
-      expect(h.view).toHaveBeenCalledWith(notificationOfApplicationViewRoute, {
-        pageTitle: 'Notification of a marine licence application',
-        heading: 'Notification of a marine licence application',
-        marineLicenceId,
-        notes: consultation.notes,
-        projectName: consultation.projectName,
+      expect(h.view).toHaveBeenCalledWith(viewRoute, {
+        ...viewModel,
+        pageTitle: 'Page heading',
+        consultationId: marineLicenceId,
         canRespond: true,
+        consulteeResponse: 'Test response',
         viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
         responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
         assignPath: '/marine-licence/assign-consultation',
         backLink: routes.CONSULTATIONS,
         assignSuccess: null
       })
-    })
+    }
+  )
+
+  test('Should return not found for an unknown consultation type', async () => {
+    mockGetConsultation('UNKNOWN_TYPE')
+
+    await expect(
+      consultationDetailsController.handler(request, {})
+    ).rejects.toMatchObject({ output: { statusCode: statusCodes.notFound } })
   })
 
-  describe('#requestForAdviceController', () => {
-    test('Should fetch the consultation and render the template', async () => {
-      mockGetConsultation('REQUEST_FOR_ADVICE')
-      const h = { view: vi.fn() }
+  test.each([
+    ['notification', 'REQUEST_FOR_ADVICE', notificationOfApplicationController],
+    ['notification', undefined, notificationOfApplicationController],
+    ['advice', 'APPLICATION_NOTIFICATION', requestForAdviceController],
+    ['advice', undefined, requestForAdviceController]
+  ])(
+    'Should return not found on the %s page when the type is %s',
+    async (_page, consultationType, controller) => {
+      mockGetConsultation(consultationType)
 
-      await requestForAdviceController.handler(request, h)
-
-      expect(authenticatedGetRequestMock).toHaveBeenCalledWith(
-        request,
-        apiRoutes.GET_CONSULTATION.replace('{marineLicenceId}', marineLicenceId)
-      )
-      expect(h.view).toHaveBeenCalledWith(requestForAdviceViewRoute, {
-        pageTitle: 'Request for advice for a marine licence application',
-        heading: 'Request for advice for a marine licence application',
-        marineLicenceId,
-        notes: consultation.notes,
-        projectName: consultation.projectName,
-        canRespond: true,
-        viewApplicationLink: `/marine-licence/view-details/${marineLicenceId}`,
-        responseLink: `/marine-licence/consultation-response/${marineLicenceId}`,
-        assignPath: '/marine-licence/assign-consultation',
-        backLink: routes.CONSULTATIONS,
-        assignSuccess: null
+      await expect(controller.handler(request, {})).rejects.toMatchObject({
+        output: { statusCode: statusCodes.notFound }
       })
-    })
-  })
+    }
+  )
 
   test.each([
     ['assigned to someone else', { contactId: 'another-contact-id' }],
@@ -173,9 +189,11 @@ describe('#consultation-details', () => {
       organisationId: 'org-1'
     })
 
-    vi.mocked(getConsultationUsers).mockResolvedValue({
-      'user-1': 'Casey Consultee'
-    })
+    const users = {
+      'user-1': 'Casey Consultee',
+      [consultation.assignedTo]: 'Jordan Lee'
+    }
+    vi.mocked(getConsultationUsers).mockResolvedValue(users)
 
     request.yar.flash.mockReturnValue({
       ids: [consultation.id],
@@ -201,6 +219,10 @@ describe('#consultation-details', () => {
           assignee: 'Casey Consultee'
         }
       })
+    )
+    expect(buildConsultationDetailsViewModel).toHaveBeenCalledWith(
+      { ...consultation, consultationType: 'REQUEST_FOR_ADVICE' },
+      users
     )
   })
 })

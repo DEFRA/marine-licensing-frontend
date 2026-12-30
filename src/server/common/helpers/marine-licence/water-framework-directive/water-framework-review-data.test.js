@@ -1,3 +1,4 @@
+import { REDACTION_LABEL } from '#src/server/common/helpers/marine-licence/redaction-label.js'
 import {
   waterFrameworkReviewData,
   NAUTICAL_MILE_HEADING,
@@ -80,6 +81,16 @@ describe('waterFrameworkReviewData', () => {
       key: { text: undefined },
       value: { text: undefined }
     })
+  })
+
+  test('shows redacted text unchanged', () => {
+    const result = waterFrameworkReviewData({
+      nauticalMile: REDACTION_LABEL,
+      excludedActivities: REDACTION_LABEL
+    })
+
+    expect(result.nauticalMile.value).toEqual({ text: REDACTION_LABEL })
+    expect(result.excludedActivities.value).toEqual({ text: REDACTION_LABEL })
   })
 
   test('returns empty object for null value', () => {

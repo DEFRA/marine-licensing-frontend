@@ -144,10 +144,16 @@ describe('Self-service marine licence start page', () => {
   })
 
   test('ignores unrelated parameters', async () => {
-    const response = await get(`${url}?utm_source=x`)
+    const first = await get(handoffUrl())
 
-    expect(response.statusCode).toBe(statusCodes.redirect)
-    expect(response.headers.location).toBe(routes.SERVICE_HOME)
+    const response = await get(`${url}?utm_source=x`, {
+      cookie: sessionCookie(first)
+    })
+
+    expect(response.statusCode).toBe(statusCodes.ok)
+    expect(
+      getByRole(toDocument(response), 'link', { name: pdfLinkName })
+    ).toHaveAttribute('href', mcmsAnswersDownloadUrl)
   })
 
   test('redirects home for an invalid hand-off, even with one saved', async () => {

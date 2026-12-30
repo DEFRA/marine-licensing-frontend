@@ -69,11 +69,21 @@ describe('self-service marine licence hand-off', () => {
     'rejects a hand-off with %s and keeps the earlier one',
     (_name, change) => {
       const store = new Map()
-      saveHandoffContext(createRequest(validQuery, store))
+      const earlierRequest = createRequest(
+        {
+          ...validQuery,
+          ACTIVITY_TYPE: 'DEPOSIT',
+          pdfDownloadUrl: `${mcmsAnswersDownloadUrl}-earlier`
+        },
+        store
+      )
+      expect(saveHandoffContext(earlierRequest)).toBe(true)
+      const earlier = getHandoffContext(earlierRequest)
       const request = createRequest({ ...validQuery, ...change }, store)
 
       expect(saveHandoffContext(request)).toBe(false)
-      expect(getHandoffContext(request).activityType).toBe('DREDGE')
+      expect(getHandoffContext(request)).toEqual(earlier)
+      expect(request.logger.warn).toHaveBeenCalledTimes(1)
       expect(request.logger.warn).toHaveBeenCalledWith(
         {
           event: {

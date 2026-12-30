@@ -23,7 +23,9 @@
       csrfToken: params.csrfToken
     }),
     classes: "govuk-summary-list__value--full-width"
-  } if params.enableRedaction else params.waterFrameworkDirectiveData.nauticalMile.value
+  } if params.enableRedaction else {
+    html: params.waterFrameworkDirectiveData.nauticalMile.value.text | wrapRedactionLabels
+  }
 }), rows) %}
 
 {% if params.waterFrameworkDirectiveData.excludedActivities %}
@@ -42,7 +44,9 @@
           csrfToken: params.csrfToken
         }),
         classes: "govuk-summary-list__value--full-width"
-      } if params.enableRedaction else params.waterFrameworkDirectiveData.excludedActivities.value
+      } if params.enableRedaction else {
+        html: params.waterFrameworkDirectiveData.excludedActivities.value.text | wrapRedactionLabels
+      }
     }), rows) %}
 {% endif %}
 

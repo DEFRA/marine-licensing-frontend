@@ -11,7 +11,7 @@
     {% set value = { html: params.specialLegalPowers.details | wrapRedactionLabels } %}
     {% set specialLegalPowersText = params.specialLegalPowers.details %}
   {% else %}
-    {% set value = { html: "No" | wrapRedactionLabels } %}
+    {% set value = { text: "No" } %}
     {% set specialLegalPowersText = "No" %}
   {% endif %}
 
@@ -92,7 +92,7 @@
     {% set value = { html: params.otherAuthorities.details | wrapRedactionLabels } %}
     {% set otherAuthoritiesText = params.otherAuthorities.details %}
   {% else %}
-    {% set value = { html: "No" | wrapRedactionLabels } %}
+    {% set value = { text: "No" } %}
     {% set otherAuthoritiesText = "No" %}
   {% endif %}
 

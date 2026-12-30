@@ -104,14 +104,17 @@ export const formatActivityMonths = (activityMonths) => {
   return activityMonths.months === 'no' ? 'No' : activityMonths.details
 }
 
-export const mapActivitySelections = (activities, activityType) =>
-  typeof activities === 'string'
-    ? [activities]
-    : (activities?.selections ?? []).map((selection) =>
-        selection === 'other'
-          ? getOtherActivityLabel(activityType, activities.otherActivity)
-          : ACTIVITY_LABELS[selection]
-      )
+export const mapActivitySelections = (activities, activityType) => {
+  if (typeof activities === 'string') {
+    return [activities]
+  }
+
+  return (activities?.selections ?? []).map((selection) =>
+    selection === 'other'
+      ? getOtherActivityLabel(activityType, activities.otherActivity)
+      : ACTIVITY_LABELS[selection]
+  )
+}
 
 export const formatActivityDuration = (activityDuration = {}) => {
   if (typeof activityDuration === 'string') {

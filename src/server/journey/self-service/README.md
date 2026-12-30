@@ -64,18 +64,18 @@ true. Frontend routes are `auth: false`; backend `/iat-contexts` and
 
 ## Routes
 
-| Method | Path                                                                         | Purpose                                                                                                                                                                                                                                                                          | Source              |
-| ------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| GET    | `/journey/self-service/start`                                                | Pre-walkthrough landing page                                                                                                                                                                                                                                                     | `start/`            |
-| POST   | `/journey/self-service/start`                                                | Mint a context slug; redirect to first question under slug-prefixed URL                                                                                                                                                                                                          | `start/`            |
-| GET    | `/journey/self-service/invalid`                                              | "Your session has timed out" page — answers saved 24h, with a "Return to start" link                                                                                                                                                                                             | `invalid/`          |
-| GET    | `/journey/self-service/c/{slug}/{questionPath*}`                             | Render a question; pre-select answers from the context's questionLog                                                                                                                                                                                                             | `question/`         |
-| POST   | `/journey/self-service/c/{slug}/{questionPath*}`                             | PATCH the context's questionLog with the new answer entry, redirect to next node                                                                                                                                                                                                 | `question/`         |
-| GET    | `/journey/self-service/c/{slug}/outcome/{outcomePath*}`                      | Render outcome (intermediate fork, terminal-single, or terminal-multi). No mint — view only.                                                                                                                                                                                     | `outcome/`          |
-| POST   | `/journey/self-service/c/{slug}/outcome/{outcomePath*}`                      | Intermediate selection — PATCH chosen outcomeType into questionLog, redirect to its `nextQuestionRoute`                                                                                                                                                                          | `outcome/`          |
-| GET    | `/journey/self-service/c/{slug}/view-answers/{outcomeTypeId}/{outcomePath*}` | **Mint** a new outcome-document snapshot from the current context + focused outcomeType; 302 to `/journey/self-service/outcome-document/…`                                                                                                                                       | `outcome/`          |
-| GET    | `/journey/self-service/c/{slug}/continue/{outcomeTypeId}/{outcomePath*}`     | **Mint** a snapshot, then hand off: outcomeTypes with `overrideCtaButtonUrl` 302 to the exemption journey (ML-1166); outcomeTypes with `module` 302 to MCMS (ML-1167). Answers (and the snapshot `answersUrl`) are passed as a query string. 404 if the outcomeType has neither. | `outcome/`          |
-| GET    | `/journey/self-service/outcome-document/{slug}`                              | Render an immutable snapshot. Public, permanent, slug-only — no context required.                                                                                                                                                                                                | `outcome-document/` |
+| Method | Path                                                                         | Purpose                                                                                                                                                                                                                                                                                     | Source              |
+| ------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| GET    | `/journey/self-service/start`                                                | Pre-walkthrough landing page                                                                                                                                                                                                                                                                | `start/`            |
+| POST   | `/journey/self-service/start`                                                | Mint a context slug; redirect to first question under slug-prefixed URL                                                                                                                                                                                                                     | `start/`            |
+| GET    | `/journey/self-service/invalid`                                              | "Your session has timed out" page — answers saved 24h, with a "Return to start" link                                                                                                                                                                                                        | `invalid/`          |
+| GET    | `/journey/self-service/c/{slug}/{questionPath*}`                             | Render a question; pre-select answers from the context's questionLog                                                                                                                                                                                                                        | `question/`         |
+| POST   | `/journey/self-service/c/{slug}/{questionPath*}`                             | PATCH the context's questionLog with the new answer entry, redirect to next node                                                                                                                                                                                                            | `question/`         |
+| GET    | `/journey/self-service/c/{slug}/outcome/{outcomePath*}`                      | Render outcome (intermediate fork, terminal-single, or terminal-multi). No mint — view only.                                                                                                                                                                                                | `outcome/`          |
+| POST   | `/journey/self-service/c/{slug}/outcome/{outcomePath*}`                      | Intermediate selection — PATCH chosen outcomeType into questionLog, redirect to its `nextQuestionRoute`                                                                                                                                                                                     | `outcome/`          |
+| GET    | `/journey/self-service/c/{slug}/view-answers/{outcomeTypeId}/{outcomePath*}` | **Mint** a new outcome-document snapshot from the current context + focused outcomeType; 302 to `/journey/self-service/outcome-document/…`                                                                                                                                                  | `outcome/`          |
+| GET    | `/journey/self-service/c/{slug}/continue/{outcomeTypeId}/{outcomePath*}`     | **Mint** a snapshot, then hand off to the self-service marine licence start page, the exemption journey or MCMS (see below). Answers and a link to the snapshot are passed as a query string. 404 if the outcomeType is not fast-track and has neither `overrideCtaButtonUrl` nor `module`. | `outcome/`          |
+| GET    | `/journey/self-service/outcome-document/{slug}`                              | Render an immutable snapshot. Public, permanent, slug-only — no context required.                                                                                                                                                                                                           | `outcome-document/` |
 
 The catch-all paths on question and outcome resolve through
 `services/journey-data.js` and `services/journey-router.js`; see
@@ -84,16 +84,31 @@ The catch-all paths on question and outcome resolve through
 `view-answers` and `continue` both **mint** an immutable snapshot from the
 current context — they differ only in where they send the user next.
 `view-answers` redirects to the public snapshot page; `continue` hands off
-to one of two destinations, decided by the focused outcomeType:
+to one of three destinations, decided by the focused outcomeType. The rules
+are checked in this order, and the first match wins:
 
-- an outcomeType with an `overrideCtaButtonUrl` hands off into the Defra
-  exemption application journey (ML-1166), redirecting to that URL;
-- an outcomeType with a `module` hands off to MCMS (ML-1167), redirecting
-  to the configured `mcms.url` + `mcms.path`.
+1. A **fast-track** outcomeType (`params` includes `FAST_TRACK` = `"true"`)
+   goes to the self-service marine licence start page,
+   `/guidance/self-service-marine-licence`, when
+   `selfServiceMarineLicence.enabled` is on. When the flag is off it goes to
+   MCMS.
+2. An outcomeType with an `overrideCtaButtonUrl` goes to the Defra exemption
+   application journey (ML-1166), redirecting to that URL.
+3. An outcomeType with a `module` goes to MCMS (ML-1167), redirecting to the
+   configured `mcms.url` + `mcms.path`.
 
-In both cases the answers (and the snapshot `answersUrl`) ride along as a
-query string. An outcomeType with **neither** `overrideCtaButtonUrl` nor
-`module` is not a valid `continue` target and returns 404.
+An outcomeType that matches none of these is not a valid `continue` target
+and returns 404.
+
+For the exemption journey and MCMS, the snapshot link is the backend's
+`answersUrl`. For the self-service start page, the frontend builds it from
+`appBaseUrl` and the snapshot slug, because the start page only accepts
+answers links on this app's own host or on MCMS. The start page is public,
+validates the query string (`FAST_TRACK`, `ACTIVITY_TYPE` and
+`pdfDownloadUrl`) and saves the hand-off in the session, separately from the
+exemption hand-off. A rejected hand-off, or a visit with none saved,
+redirects to the service home page. See
+[`defraid-guidance/self-service-marine-licence/`](../../defraid-guidance/self-service-marine-licence/).
 
 ## Request lifecycle
 
@@ -193,13 +208,13 @@ The backend exposes five endpoints across two routers, all
 `auth: { mode: 'optional' }`. Source: `marine-licensing-backend/src/iat-contexts/`
 and `marine-licensing-backend/src/iat-outcome-documents/`.
 
-| Backend route                            | Method | Purpose                                                                                                                                            |
-| ---------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/iat-contexts`                          | POST   | Insert empty context with server-generated slug and `expiresAt = now + 24h`                                                                        |
-| `/iat-contexts/{slug}`                   | GET    | Return the context body (`_id` stripped). Used by `loadIatContext` pre-handler.                                                                    |
-| `/iat-contexts/{slug}`                   | PATCH  | Append-or-truncate a `questionLog` entry. Back-track truncates downstream entries via `mergeAnswer()`.                                             |
-| `/iat-contexts/{slug}/outcome-documents` | POST   | **Mint** a new immutable snapshot from the context + payload. Returns `{slug, viewUrl, answersUrl, snapshot}` (the handoff consumes `answersUrl`). |
-| `/outcome-documents/{slug}`              | GET    | Return a snapshot body (`_id` stripped). Public, permanent.                                                                                        |
+| Backend route                            | Method | Purpose                                                                                                                                                                |
+| ---------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/iat-contexts`                          | POST   | Insert empty context with server-generated slug and `expiresAt = now + 24h`                                                                                            |
+| `/iat-contexts/{slug}`                   | GET    | Return the context body (`_id` stripped). Used by `loadIatContext` pre-handler.                                                                                        |
+| `/iat-contexts/{slug}`                   | PATCH  | Append-or-truncate a `questionLog` entry. Back-track truncates downstream entries via `mergeAnswer()`.                                                                 |
+| `/iat-contexts/{slug}/outcome-documents` | POST   | **Mint** a new immutable snapshot from the context + payload. Returns `{slug, viewUrl, answersUrl, snapshot}` (the exemption and MCMS hand-offs consume `answersUrl`). |
+| `/outcome-documents/{slug}`              | GET    | Return a snapshot body (`_id` stripped). Public, permanent.                                                                                                            |
 
 Both slugs are 22-character base64url encodings of UUIDv7s (RFC 9562):
 48-bit timestamp prefix, 74 bits of random, 4 version bits, 2 variant
@@ -269,11 +284,12 @@ the JSON-replacement test in
 
 ## Config flags
 
-| Key                              | Env var                   | Default | Effect                                                                                                                                                                                                                                                                                |
-| -------------------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `selfService.enabled`            | `ENABLE_SELF_SERVICE`     | `false` | Registers the IAT route plugins and the data-quality init plugin. When false, all IAT URLs return 404.                                                                                                                                                                                |
-| `selfService.dataQualityEnabled` | `ENABLE_IAT_DATA_QUALITY` | `false` | Runs `runLoadTimeScan` on Hapi `start` to log defects in `self-service.json`. Runtime defect logging in handlers is **not** gated by this flag.                                                                                                                                       |
-| `iat.inFlightTtlMs`              | `IAT_IN_FLIGHT_TTL_MS`    | 24h     | **Backend config** (`marine-licensing-backend/src/config.js`), listed here because the frontend lifecycle depends on it — it is _not_ a frontend flag. Sets the `expiresAt` value written on context creation; Mongo's TTL monitor deletes the doc that many ms after that timestamp. |
+| Key                                | Env var                              | Default | Effect                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `selfService.enabled`              | `ENABLE_SELF_SERVICE`                | `false` | Registers the IAT route plugins and the data-quality init plugin. When false, all IAT URLs return 404.                                                                                                                                                                                |
+| `selfServiceMarineLicence.enabled` | `ENABLE_SELF_SERVICE_MARINE_LICENCE` | `false` | Registers the self-service marine licence start page and sends fast-track outcomes to it. When false, the page returns 404 and fast-track outcomes hand off to MCMS.                                                                                                                  |
+| `selfService.dataQualityEnabled`   | `ENABLE_IAT_DATA_QUALITY`            | `false` | Runs `runLoadTimeScan` on Hapi `start` to log defects in `self-service.json`. Runtime defect logging in handlers is **not** gated by this flag.                                                                                                                                       |
+| `iat.inFlightTtlMs`                | `IAT_IN_FLIGHT_TTL_MS`               | 24h     | **Backend config** (`marine-licensing-backend/src/config.js`), listed here because the frontend lifecycle depends on it — it is _not_ a frontend flag. Sets the `expiresAt` value written on context creation; Mongo's TTL monitor deletes the doc that many ms after that timestamp. |
 
 ## Querying `self-service.json`
 

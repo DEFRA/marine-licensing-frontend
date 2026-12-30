@@ -101,7 +101,7 @@ An outcomeType that matches none of these is not a valid `continue` target
 and returns 404.
 
 For the exemption journey and MCMS, the snapshot link is the backend's
-`answersUrl`. For the self-service start page, the frontend builds it from
+`answersUrl`. For the self-service marine licence start page, the frontend builds it from
 `appBaseUrl` and the snapshot slug, because the start page only accepts
 answers links on this app's own host or on MCMS. The start page is public,
 validates the query string (`FAST_TRACK`, `ACTIVITY_TYPE` and

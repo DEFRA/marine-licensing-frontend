@@ -381,7 +381,7 @@ Named `WO_EXE_NOT_LICENSABLE_*` — the activity doesn't require a marine licenc
 
 ### Licence Required (~10 outcomes)
 
-Named `WO_STANDARD_TRACK_MLA*` or `WO_FAST_TRACK_MLA*` — launches the licence application module (`MMO_APP2_CONTROL`).
+Named `WO_STANDARD_TRACK_MLA*` or `WO_FAST_TRACK_MLA*` — launches the licence application module (`MMO_APP2_CONTROL`), except that `WO_FAST_TRACK_MLA` goes to the self-service marine licence start page when `selfServiceMarineLicence.enabled` is on.
 
 ### Download Template (6 outcomes)
 

@@ -20,7 +20,10 @@ import {
   buildHandoffRedirectUrl,
   buildMcmsHandoffQueryString,
   buildMcmsRedirectUrl,
-  HANDOFF_ALLOWLISTS
+  buildSelfServiceMarineLicenceQueryString,
+  resolveHandoffDestination,
+  HANDOFF_ALLOWLISTS,
+  HANDOFF_DESTINATIONS
 } from '#src/server/journey/self-service/services/application-handoff.js'
 import { config } from '#src/config/config.js'
 import { iatContextService } from '#src/services/iat-service/iat-context.service.js'
@@ -301,6 +304,29 @@ async function handleMcmsHandoff(request, h, slug, payload) {
   )
 }
 
+async function handleSelfServiceMarineLicenceHandoff(
+  request,
+  h,
+  slug,
+  payload
+) {
+  const minted = await mintOrThrow(request, slug, payload)
+  // The start page only accepts links on this app's own host, which the
+  // backend's answersUrl is not guaranteed to use
+  const answersUrl = new URL(
+    routes.OUTCOME_DOCUMENT.replace('{slug}', minted.slug),
+    config.get('appBaseUrl')
+  ).href
+  const queryString = buildSelfServiceMarineLicenceQueryString({
+    questionLog: request.app.iatDoc?.questionLog ?? [],
+    focusedOption: payload.focusedOption,
+    pdfDownloadUrl: answersUrl
+  })
+  return h.redirect(
+    `${routes.defraIdGuidance.SELF_SERVICE_MARINE_LICENCE}?${queryString}`
+  )
+}
+
 function rejectNonHandoff(request, outcomeRoute, outcomeTypeId) {
   reportRuntimeIssue(
     request,
@@ -328,14 +354,21 @@ export const outcomeContinueController = {
     )
 
     const payload = buildSnapshotPayload(outcome, outcomeRoute, outcomeTypeId)
-    const focusedOption = payload.focusedOption
+    const destination = resolveHandoffDestination(payload.focusedOption, {
+      selfServiceMarineLicenceEnabled: config.get(
+        'selfServiceMarineLicence.enabled'
+      )
+    })
 
-    if (focusedOption.overrideCtaButtonUrl) {
-      return handleExemptionHandoff(request, h, slug, payload)
+    switch (destination) {
+      case HANDOFF_DESTINATIONS.SELF_SERVICE_MARINE_LICENCE:
+        return handleSelfServiceMarineLicenceHandoff(request, h, slug, payload)
+      case HANDOFF_DESTINATIONS.EXEMPTION:
+        return handleExemptionHandoff(request, h, slug, payload)
+      case HANDOFF_DESTINATIONS.MCMS:
+        return handleMcmsHandoff(request, h, slug, payload)
+      default:
+        return rejectNonHandoff(request, outcomeRoute, outcomeTypeId)
     }
-    if (focusedOption.module) {
-      return handleMcmsHandoff(request, h, slug, payload)
-    }
-    return rejectNonHandoff(request, outcomeRoute, outcomeTypeId)
   }
 }

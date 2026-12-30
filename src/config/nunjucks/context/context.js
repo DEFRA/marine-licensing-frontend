@@ -45,7 +45,9 @@ const hideNavigationRoutesExemptionAlways = new Set([routes.UPLOAD_AND_WAIT])
 const isMarineLicencePath = (pagePath = '') => {
   return (
     pagePath.startsWith('/marine-licence') ||
-    pagePath === marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_INTERNAL_USER
+    pagePath ===
+      marineLicenceRoutes.MARINE_LICENCE_VIEW_DETAILS_INTERNAL_USER ||
+    pagePath === routes.defraIdGuidance.SELF_SERVICE_MARINE_LICENCE
   )
 }
 

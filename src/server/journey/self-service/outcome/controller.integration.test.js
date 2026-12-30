@@ -835,6 +835,18 @@ describe('GET /view-answers/:outcomeTypeId/:outcomePath', () => {
 
 describe('#outcomeContinueController (integration)', () => {
   config.set('selfService.enabled', true)
+
+  let previousFlag
+
+  beforeAll(() => {
+    previousFlag = config.get('selfServiceMarineLicence.enabled')
+    config.set('selfServiceMarineLicence.enabled', false)
+  })
+
+  afterAll(() => {
+    config.set('selfServiceMarineLicence.enabled', previousFlag)
+  })
+
   const getServer = setupTestServer()
 
   let journey
@@ -878,5 +890,86 @@ describe('#outcomeContinueController (integration)', () => {
     expect(response.headers.location).toContain(`journeyId=${journey.slug}`)
     expect(response.headers.location).toContain('viewAnswersUrl=')
     expect(response.headers.location).toContain('FAST_TRACK=true')
+  })
+})
+
+describe('#outcomeContinueController with the self-service marine licence enabled', () => {
+  let previousSelfService
+  let previousFlag
+
+  beforeAll(() => {
+    previousSelfService = config.get('selfService.enabled')
+    previousFlag = config.get('selfServiceMarineLicence.enabled')
+    config.set('selfService.enabled', true)
+    config.set('selfServiceMarineLicence.enabled', true)
+  })
+
+  afterAll(() => {
+    config.set('selfService.enabled', previousSelfService)
+    config.set('selfServiceMarineLicence.enabled', previousFlag)
+  })
+
+  const getServer = setupTestServer()
+
+  const startPage = routes.defraIdGuidance.SELF_SERVICE_MARINE_LICENCE
+
+  const continueFastTrack = async (questionLog) => {
+    const journey = mockIatContext(iatContextService, { questionLog })
+    iatOutcomeDocumentService.mint.mockResolvedValue({
+      slug: NEW_SLUG,
+      answersUrl: `https://fe.example/journey/self-service/outcome-document/${NEW_SLUG}`
+    })
+    return makeGetRequest({
+      url: journey.journeyUrl('/continue/WO_FAST_TRACK_MLA/fast-track-mla'),
+      server: getServer()
+    })
+  }
+
+  it('sends fast-track users to the start page, which accepts the hand-off', async () => {
+    const response = await continueFastTrack([
+      { mcmsAppFormMapping: 'ACTIVITY_TYPE', answers: [{ id: 'DREDGE' }] },
+      {
+        mcmsAppFormMapping: 'CLEARANCE_DREDGING_ACTIVITIES',
+        answers: [
+          { id: 'CLEARANCE_DREDGING_HERITAGE' },
+          { id: 'CLEARANCE_DREDGING_OPERATIONAL' }
+        ]
+      }
+    ])
+
+    expect(response.statusCode).toBe(statusCodes.redirect)
+    expect(response.headers.location.startsWith(`${startPage}?`)).toBe(true)
+
+    const page = await makeGetRequest({
+      url: response.headers.location,
+      server: getServer()
+    })
+
+    expect(page.statusCode).toBe(statusCodes.ok)
+    const link = Array.from(
+      new JSDOM(page.result).window.document.querySelectorAll('a')
+    ).find(
+      (a) =>
+        a.textContent.replace(/\s+/g, ' ').trim() ===
+        'View answers (opens in a new tab)'
+    )
+    expect(link.getAttribute('href')).toBe(
+      `http://localhost:3000/journey/self-service/outcome-document/${NEW_SLUG}`
+    )
+  })
+
+  it('redirects without an error when no activity type was recorded', async () => {
+    const response = await continueFastTrack([])
+
+    expect(response.statusCode).toBe(statusCodes.redirect)
+    expect(response.headers.location.startsWith(`${startPage}?`)).toBe(true)
+
+    const page = await makeGetRequest({
+      url: response.headers.location,
+      server: getServer()
+    })
+
+    expect(page.statusCode).toBe(statusCodes.redirect)
+    expect(page.headers.location).toBe(routes.SERVICE_HOME)
   })
 })

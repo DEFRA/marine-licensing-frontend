@@ -5,6 +5,8 @@ import {
   marineLicenceRoutes,
   routes
 } from '~/src/server/common/constants/routes.js'
+import { config } from '~/src/config/config.js'
+import { mcmsAnswersDownloadUrl } from '~/src/server/test-helpers/mocks/mcms.js'
 import {
   mockAssignableUsers,
   mockConsultation,
@@ -58,7 +60,17 @@ const applicationTaskOwnerSession = {
   contactId: mockApplicationTaskContactId
 }
 
+const selfServiceHandoffQuery = new URLSearchParams({
+  FAST_TRACK: 'true',
+  pdfDownloadUrl: mcmsAnswersDownloadUrl,
+  ACTIVITY_TYPE: 'DREDGE'
+})
+
 const marineLicencePages = [
+  {
+    url: `${routes.defraIdGuidance.SELF_SERVICE_MARINE_LICENCE}?${selfServiceHandoffQuery}`,
+    title: 'You need a marine licence'
+  },
   {
     url: routes.CONSULTATIONS,
     title: 'Consultations',
@@ -514,6 +526,22 @@ const dynamicPages = Object.entries(selectActivityVariants).map(
 )
 
 describe('Marine licence page accessibility checks (Axe)', () => {
+  let previousSelfServiceMarineLicence
+
+  beforeAll(() => {
+    previousSelfServiceMarineLicence = config.get(
+      'selfServiceMarineLicence.enabled'
+    )
+    config.set('selfServiceMarineLicence.enabled', true)
+  })
+
+  afterAll(() => {
+    config.set(
+      'selfServiceMarineLicence.enabled',
+      previousSelfServiceMarineLicence
+    )
+  })
+
   const getServer = setupTestServer()
 
   runPageAccessibilityTests({

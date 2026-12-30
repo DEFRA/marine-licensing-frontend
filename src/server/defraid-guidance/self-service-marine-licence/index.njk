@@ -1,0 +1,55 @@
+{% extends 'layouts/page.njk' %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block beforeContent %}
+  {{ super() }}
+  {{ appBackLinkHistory() }}
+{% endblock %}
+
+{% block content %}
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-xl">{{ heading }}</h1>
+
+      <p class="govuk-body">Based on your answers, you can get a self-service marine licence.</p>
+      <p class="govuk-body">A self-service marine licence:</p>
+      <ul class="govuk-list govuk-list--bullet">
+        <li>costs £50</li>
+        <li>is issued as soon as you've paid</li>
+      </ul>
+
+      <h2 class="govuk-heading-m">Before you start</h2>
+      {{ govukWarningText({
+        text: "Your activity must be completed within 12 months of your licence being issued. For a burial at sea, it must be completed within 3 months.",
+        iconFallbackText: "Warning"
+      }) }}
+      <p class="govuk-body">You cannot change your licence or get a refund after it's been issued, so check your answers carefully before you pay.</p>
+      <p class="govuk-body">You'll need:</p>
+      <ul class="govuk-list govuk-list--bullet">
+        <li>details of the site where the activity will take place</li>
+        <li>information about what the activity involves</li>
+      </ul>
+      <p class="govuk-body">You'll also need a Defra account. You can sign in with GOV.UK One Login or Government Gateway. If you do not have a Defra account, you'll be asked to create one after you sign in.</p>
+
+      <h2 class="govuk-heading-m">After you get your licence</h2>
+      <p class="govuk-body">You must tell us at least 24 hours before your activity starts.</p>
+      <p class="govuk-body">Your licence does not replace any other permissions you need, such as planning permission or permission from The Crown Estate.</p>
+
+      {{ govukButton({
+        text: "Continue",
+        href: "#"
+      }) }}
+
+      <p class="govuk-body">
+        {% if isPdf %}
+          <a class="govuk-link" href="{{ answersUrl }}">Download a PDF record of your answers</a>
+        {% else %}
+          <a class="govuk-link" href="{{ answersUrl }}" target="_blank" rel="noopener noreferrer">View answers (opens in a new tab)</a>
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+{% endblock %}

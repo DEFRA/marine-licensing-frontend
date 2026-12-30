@@ -308,6 +308,14 @@ export const config = convict({
       env: 'ENABLE_MARINE_LICENCE'
     }
   },
+  selfServiceMarineLicence: {
+    enabled: {
+      doc: 'Enable the self-service marine licence journey',
+      format: Boolean,
+      default: false,
+      env: 'ENABLE_SELF_SERVICE_MARINE_LICENCE'
+    }
+  },
   dashboard: {
     userCacheTtl: {
       doc: 'TTL for the cached owner name lookups',

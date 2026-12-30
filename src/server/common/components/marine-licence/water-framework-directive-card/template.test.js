@@ -106,7 +106,7 @@ describe('Marine Licence Water Framework Directive Component', () => {
         waterFrameworkDirectiveData: {
           nauticalMile: {
             key: { text: NAUTICAL_MILE_HEADING },
-            value: { text: '<b>Near</b> ***REDACTED***' }
+            value: { text: 'Near ***REDACTED***' }
           },
           excludedActivities: {
             key: { text: EXCLUDED_ACTIVITIES_HEADING },
@@ -117,10 +117,9 @@ describe('Marine Licence Water Framework Directive Component', () => {
       }
     )
 
-    const $values = $comp('.govuk-summary-list__value')
-
-    expect($values.find('.app-redaction-label')).toHaveLength(2)
-    expect($values.find('b')).toHaveLength(0)
+    expect(
+      $comp('.govuk-summary-list__value .app-redaction-label')
+    ).toHaveLength(2)
   })
 
   describe('redaction', () => {

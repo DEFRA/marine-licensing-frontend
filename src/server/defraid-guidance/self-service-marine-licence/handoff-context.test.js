@@ -142,27 +142,39 @@ describe('self-service marine licence hand-off', () => {
 
   test('keeps exemption and self-service hand-offs apart', () => {
     const store = new Map()
-    const exemptionRequest = createRequest(
-      {
-        ACTIVITY_TYPE: 'CON',
-        ARTICLE: '17',
-        pdfDownloadUrl: mcmsAnswersDownloadUrl
-      },
-      store
-    )
-    exemptionRequest.raw = {
-      req: {
-        url: exemptionRequest.url.pathname + exemptionRequest.url.search
+    const arriveOnExemption = (activityType, article) => {
+      const exemptionRequest = createRequest(
+        {
+          ACTIVITY_TYPE: activityType,
+          ARTICLE: article,
+          pdfDownloadUrl: mcmsAnswersDownloadUrl
+        },
+        store
+      )
+      exemptionRequest.raw = {
+        req: {
+          url: exemptionRequest.url.pathname + exemptionRequest.url.search
+        }
       }
+      cacheMcmsContextFromQueryParams(exemptionRequest)
     }
-    cacheMcmsContextFromQueryParams(exemptionRequest)
+    arriveOnExemption('CON', '17')
     const request = createRequest(validQuery, store)
     saveHandoffContext(request)
+    const saved = getHandoffContext(request)
 
     expect(getMcmsContextFromCache(request)).toMatchObject({
       activityType: 'CON',
       article: '17'
     })
+
+    arriveOnExemption('DEPOSIT', '25')
+
+    expect(getMcmsContextFromCache(request)).toMatchObject({
+      activityType: 'DEPOSIT',
+      article: '25'
+    })
+    expect(getHandoffContext(request)).toEqual(saved)
 
     clearMcmsContextCache(request)
 

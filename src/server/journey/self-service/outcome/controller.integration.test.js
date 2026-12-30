@@ -835,6 +835,18 @@ describe('GET /view-answers/:outcomeTypeId/:outcomePath', () => {
 
 describe('#outcomeContinueController (integration)', () => {
   config.set('selfService.enabled', true)
+
+  let previousFlag
+
+  beforeAll(() => {
+    previousFlag = config.get('selfServiceMarineLicence.enabled')
+    config.set('selfServiceMarineLicence.enabled', false)
+  })
+
+  afterAll(() => {
+    config.set('selfServiceMarineLicence.enabled', previousFlag)
+  })
+
   const getServer = setupTestServer()
 
   let journey

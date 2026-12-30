@@ -1,4 +1,12 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  beforeEach,
+  afterAll,
+  vi
+} from 'vitest'
 import {
   outcomeController,
   outcomePostController,
@@ -8,6 +16,7 @@ import {
 import { iatContextService } from '#src/services/iat-service/iat-context.service.js'
 import { iatOutcomeDocumentService } from '#src/services/iat-service/iat-outcome-document.service.js'
 import { routes } from '#src/server/common/constants/routes.js'
+import { config } from '#src/config/config.js'
 
 vi.mock('#src/services/iat-service/iat-context.service.js', () => ({
   iatContextService: { patch: vi.fn() }
@@ -195,7 +204,16 @@ describe('outcomeContinueController', () => {
   const OVERRIDE_URL =
     'https://get-permission-for-marine-work.defra.gov.uk/guidance/who-is-the-exemption-for/'
 
-  let redirect, h
+  let redirect, h, previousFlag
+
+  beforeAll(() => {
+    previousFlag = config.get('selfServiceMarineLicence.enabled')
+    config.set('selfServiceMarineLicence.enabled', false)
+  })
+
+  afterAll(() => {
+    config.set('selfServiceMarineLicence.enabled', previousFlag)
+  })
 
   beforeEach(() => {
     iatOutcomeDocumentService.mint.mockReset()

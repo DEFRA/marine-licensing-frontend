@@ -110,9 +110,9 @@
     "vitest": "5.1.2",
     "vitest-axe": "^0.1.0",
     "vitest-fetch-mock": "^0.4.5",
-    "webpack": "^5.114.2",
+    "webpack": "^5.114.3",
     "webpack-assets-manifest": "6.5.7",
-    "webpack-cli": "7.3.3"
+    "webpack-cli": "7.3.4"
   },
   "overrides": {
     "nanoid": "^3.3.18",
